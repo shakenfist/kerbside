@@ -180,10 +180,14 @@ https://www.spice-space.org/spice-protocol.html.
   [`docs/development.md`](docs/development.md).
 
 - **Every inline `<script>` and `<style>` in a template carries
-  `nonce="{{ csp_nonce }}"`.** The Content-Security-Policy admits
-  inline code only by that nonce, so one without it is silently
-  refused by the browser -- there is no browser in CI, and a unit test
-  refuses the omission in its place. See "Security headers" in
+  `nonce="{{ csp_nonce }}"`, and inline handlers and `style`
+  attributes are not available at all.** The Content-Security-Policy
+  admits inline code only by that nonce, so a block without it is
+  silently refused by the browser; an `onclick="..."` or a
+  `style="..."` cannot be nonced and is refused outright, so delegate
+  a listener from a nonced `<script>` and put the rule in a nonced
+  `<style>` block or in sfui. There is no browser in CI, and a unit
+  test refuses all three in its place. See "Security headers" in
   [`docs/development.md`](docs/development.md).
 
 - **Never attach an event listener to content on a polled page.**

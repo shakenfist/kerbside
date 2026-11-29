@@ -374,7 +374,9 @@ start it as the `kerbside` user.
    `Secure` attribute by default, and a browser will not return a
    `Secure` cookie to an `http://` origin: the login succeeds, the
    next request arrives unauthenticated, and the operator is handed
-   the login page again with nothing in the journal to explain it.
+   the login page again. The API log says so where the mismatch is
+   visible -- a cookie login which arrived over plain HTTP logs a
+   warning naming this setting -- but the browser shows nothing.
    Either of the two options above means the browser speaks HTTPS, so
    leave the default alone for both of them -- including the reverse
    proxy, where Kerbside itself is handed plain HTTP on loopback and

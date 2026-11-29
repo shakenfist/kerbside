@@ -13,6 +13,16 @@
     <script src="/static/sfui/sf-theme.js"></script>
     <link rel="stylesheet" href="/static/sfui/tokens.css">
     <link rel="stylesheet" href="/static/sfui/sf.css">
+    <!-- Must precede every lit component's module. A lit
+         component styles itself through a constructed stylesheet,
+         which style-src does not police, except on a browser with no
+         adoptedStyleSheets: there lit injects a <style> element into
+         the shadow root and nonces it from window.litNonce, and
+         without this the policy blocks it and the component renders
+         unstyled. -->
+    <script nonce="{{ csp_nonce }}">
+        window.litNonce = '{{ csp_nonce }}';
+    </script>
     <script type="module"
             src="/static/sfui/components/sf-theme-toggle.js"></script>
     {% if refresh %}

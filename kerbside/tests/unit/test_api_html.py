@@ -1,5 +1,6 @@
 import copy
 import datetime
+import flask
 import os
 import re
 from unittest import mock
@@ -120,10 +121,11 @@ class ExpiredSessionTestCase(testtools.TestCase):
     These go through the real verifier, since the point is which refusal
     the library raises and what kerbside does with it. No db mock is
     needed for the HTML cases: the redirect happens before any view
-    runs.
+    runs, which is also why the audit page costs nothing to include.
     """
 
-    PAGES = ('/console', '/session', '/source')
+    PAGES = ('/console', '/session', '/source',
+             '/console/sf1/u-1234/audit')
 
     def setUp(self):
         super().setUp()
@@ -141,14 +143,21 @@ class ExpiredSessionTestCase(testtools.TestCase):
             client.set_cookie('access_token_cookie', cookie)
         return client
 
-    def _assert_sent_to_login(self, resp, page):
+    def _assert_sent_to_login(self, resp, page, cleared=True):
         self.assertEqual(302, resp.status_code, page)
         self.assertTrue(resp.headers['Location'].endswith('/'), resp.headers)
-        # The refused session is cleared on the way out, so the next
-        # navigation is not refused for the same reason.
         cookies = ';'.join(
             resp.headers.getlist('Set-Cookie')).replace('"', '')
-        self.assertIn('access_token_cookie=;', cookies)
+        if cleared:
+            # The refused session is cleared on the way out, so the next
+            # navigation is not refused for the same reason.
+            self.assertIn('access_token_cookie=;', cookies)
+        else:
+            # Nothing was presented, so there is nothing to clear, and
+            # clearing anyway would let a cross site navigation -- which
+            # SameSite=Lax strips the cookie from, so it arrives here --
+            # log an operator out of a session it never saw.
+            self.assertEqual([], resp.headers.getlist('Set-Cookie'), page)
 
     def test_expired_session_redirects_a_page_to_the_login_page(self):
         for page in self.PAGES:
@@ -161,7 +170,7 @@ class ExpiredSessionTestCase(testtools.TestCase):
         for page in self.PAGES:
             resp = self._client().get(page, headers={'Accept': 'text/html'})
 
-            self._assert_sent_to_login(resp, page)
+            self._assert_sent_to_login(resp, page, cleared=False)
 
     def test_unusable_session_redirects_a_page_to_the_login_page(self):
         # Not expired but not a token either, which the library reports
@@ -187,11 +196,17 @@ class ExpiredSessionTestCase(testtools.TestCase):
             self.assertEqual(200, resp.status_code, repr(cookie))
             self.assertIn('text/html', resp.content_type)
             self.assertIn('Login', resp.get_data(as_text=True))
-            # The dead cookies are cleared with it, or every later
-            # navigation starts with the same refusal.
             cookies = ';'.join(
                 resp.headers.getlist('Set-Cookie')).replace('"', '')
-            self.assertIn('access_token_cookie=;', cookies)
+            if cookie is None:
+                # Nothing presented, nothing to clear: this is the
+                # ordinary first visit to the login page.
+                self.assertEqual(
+                    [], resp.headers.getlist('Set-Cookie'), repr(cookie))
+            else:
+                # The dead cookies are cleared with it, or every later
+                # navigation starts with the same refusal.
+                self.assertIn('access_token_cookie=;', cookies)
 
     def test_an_api_client_still_gets_a_json_refusal(self):
         # The other half of the fix, and the reason it is conditional on
@@ -580,10 +595,21 @@ class SecurityHeaderTestCase(testtools.TestCase):
     # Deliberately not an HTML parser, for the reason
     # StaticAssetReferenceTestCase gives: the invariant is about the
     # bytes the browser is handed.
+    # Comments first: a browser executes nothing inside one, so a
+    # template which mentions a tag in a comment -- base.html explains
+    # lit's style element fallback in one -- is not a page with an
+    # un-nonced block on it.
+    COMMENT_RE = re.compile(r'<!--.*?-->', re.DOTALL)
     INLINE_RE = re.compile(r'<(script|style)([^>]*)>', re.IGNORECASE)
     NONCE_RE = re.compile(r"'nonce-([A-Za-z0-9_-]+)'")
+    # A nonce cannot rescue either of these: the policy has no
+    # 'unsafe-inline' and no 'unsafe-hashes', so an inline handler or a
+    # style attribute is refused outright, nonce or no nonce.
+    HANDLER_RE = re.compile(r'\son[a-z]+\s*=', re.IGNORECASE)
+    STYLE_ATTR_RE = re.compile(r'\sstyle\s*=', re.IGNORECASE)
 
-    PAGES = ('/console', '/session', '/source')
+    PAGES = ('/console', '/session', '/source',
+             '/console/sf1/u-1234/audit')
 
     def setUp(self):
         super().setUp()
@@ -604,6 +630,22 @@ class SecurityHeaderTestCase(testtools.TestCase):
             return_value=copy.deepcopy(SESSIONS))
         sessions_patch.start()
         self.addCleanup(sessions_patch.stop)
+        # The audit page is the fifth HTML route, and renders
+        # refresh=True, so it carries base.html's and poll.html's
+        # inline blocks like the rest.
+        console_patch = mock.patch(
+            'kerbside.api.db.get_console', return_value=copy.deepcopy(CONSOLE))
+        console_patch.start()
+        self.addCleanup(console_patch.stop)
+        count_patch = mock.patch(
+            'kerbside.api.db.count_audit_events', return_value=42)
+        count_patch.start()
+        self.addCleanup(count_patch.stop)
+        events_patch = mock.patch(
+            'kerbside.api.db.get_audit_events',
+            return_value=[copy.deepcopy(AUDIT_EVENT)])
+        events_patch.start()
+        self.addCleanup(events_patch.stop)
 
     def _authenticate(self):
         # Not in setUp: the login page is the one page which must be
@@ -624,7 +666,7 @@ class SecurityHeaderTestCase(testtools.TestCase):
         self.assertEqual(200, resp.status_code, page)
 
         nonce = self._nonce(resp)
-        body = resp.get_data(as_text=True)
+        body = self.COMMENT_RE.sub('', resp.get_data(as_text=True))
         inline = [(tag, attrs) for tag, attrs
                   in self.INLINE_RE.findall(body)
                   if ' src=' not in attrs]
@@ -639,6 +681,43 @@ class SecurityHeaderTestCase(testtools.TestCase):
                 'enforcing the policy would refuse to run it'
                 % (tag, page))
 
+        # Both of these the policy refuses outright. The templates carry
+        # neither today; this is what keeps it that way, since the
+        # nonce assertion above cannot see them.
+        self.assertEqual(
+            [], self.HANDLER_RE.findall(body),
+            'an inline event handler on %s would be refused by the '
+            'policy, and no nonce can permit one: delegate a listener '
+            'from a nonced <script> instead' % page)
+        self.assertEqual(
+            [], self.STYLE_ATTR_RE.findall(body),
+            'a style attribute on %s would be refused by the policy, '
+            'and no nonce can permit one: put the rule in a nonced '
+            '<style> block or in sfui' % page)
+
+    def _assert_lit_has_the_nonce(self, page, resp):
+        # A lit component styles itself through a constructed
+        # stylesheet, which style-src does not police -- except on a
+        # browser with no adoptedStyleSheets, where lit injects a
+        # <style> element into the shadow root and nonces it from
+        # window.litNonce. Without this the policy blocks that
+        # fallback and sf-theme-toggle renders unstyled, on exactly
+        # the engines a Chromium check cannot see.
+        self.assertEqual(200, resp.status_code, page)
+        self.assertIn(
+            "window.litNonce = '%s';" % self._nonce(resp),
+            resp.get_data(as_text=True), page)
+
+    def test_the_lit_fallback_nonce_is_set_on_the_login_page(self):
+        self._assert_lit_has_the_nonce(
+            '/', self.client.get('/', headers={'Accept': 'text/html'}))
+
+    def test_the_lit_fallback_nonce_is_set_on_every_page(self):
+        self._authenticate()
+        for page in self.PAGES:
+            self._assert_lit_has_the_nonce(
+                page, self.client.get(page, headers={'Accept': 'text/html'}))
+
     def test_the_login_page_blocks_are_nonced(self):
         self._assert_inline_blocks_are_nonced(
             '/', self.client.get('/', headers={'Accept': 'text/html'}))
@@ -649,6 +728,25 @@ class SecurityHeaderTestCase(testtools.TestCase):
             self._assert_inline_blocks_are_nonced(
                 page,
                 self.client.get(page, headers={'Accept': 'text/html'}))
+
+    def test_the_nonce_is_minted_even_without_a_request_hook(self):
+        # The header and the markup read the same value through
+        # csp_nonce(), and it has no empty default: a request which
+        # reached the response before anything asked for a nonce --
+        # which is what a before_request short-circuiting with a
+        # response looks like -- would otherwise be served a policy
+        # saying 'nonce-' and markup saying nonce="", refusing every
+        # inline block on the page with nothing said anywhere.
+        with api.app.test_request_context('/'):
+            rendered = api.template_csp_nonce()['csp_nonce']
+            self.assertNotEqual('', rendered)
+
+        with api.app.test_request_context('/'):
+            policy = api.add_security_headers(
+                flask.Response('')).headers['Content-Security-Policy']
+            self.assertNotIn("'nonce-'", policy)
+            self.assertEqual(1, len(set(self.NONCE_RE.findall(policy))),
+                             policy)
 
     def test_the_nonce_is_fresh_on_every_response(self):
         # A nonce reused across responses is no better than

@@ -412,25 +412,47 @@ enumerated, and everything kerbside serves is first party. Inline
 scripts and styles are permitted by a per-response nonce rather than
 `'unsafe-inline'`, because the inline blocks are the point: permitting
 them wholesale would permit an injected one too, which is the attack
-the policy is for. sfui's lit components style themselves through
-constructed stylesheets, which `style-src` does not police, so they
-need nothing. An injected `<style>` is worth refusing on its own:
+the policy is for. An injected `<style>` is worth refusing on its own:
 without `style-src`, CSS alone can reposition or overlay a control an
 operator is about to click.
 
+Two things the nonce does not cover. An inline event handler
+(`onclick="..."`) and a `style="..."` attribute are refused outright
+and no nonce can permit either, so a listener is delegated from a
+nonced `<script>` and a rule goes in a nonced `<style>` block or in
+sfui; `SecurityHeaderTestCase` asserts that no rendered page carries
+one. And sfui's lit components style themselves through constructed
+stylesheets, which `style-src` does not police, *only* where
+`adoptedStyleSheets` exists: where it does not, lit injects a `style`
+element into the shadow root and takes its nonce from
+`window.litNonce`, so `base.html` sets that from the same per-response
+nonce ahead of every component module. Without it those components
+render unstyled on exactly the engines a Chromium check cannot see.
+
 `SecurityHeaderTestCase` in `kerbside/tests/unit/test_api_html.py`
 asserts that every inline block on every page carries the nonce the
-header names, that the nonce is fresh per response, and that the
-policy admits no wildcard or `unsafe-` keyword. That test is what
-makes a nonce policy safe to maintain in a tree with no browser in CI
+header names, that `window.litNonce` carries it too, that the nonce is
+fresh per response, and that the policy admits no wildcard or
+`unsafe-` keyword. That test is what makes a nonce policy safe to
+maintain in a tree with no browser in CI
 ([#764](https://github.com/shakenfist/kerbside/issues/764)): without
 it, a new inline script would be refused in a browser and nothing here
 would say so.
 
-Verified in Chromium when it landed: all four pages load with no CSP
-violation, and with the nonces stripped from the markup the same
-browser blocks four scripts and two styles, which is the control that
-makes the clean run mean something.
+Verified in Chromium when it landed: the login page and the console,
+session and source pages load with no CSP violation, and with the
+nonces stripped from the markup the same browser blocks four scripts
+and two styles, which is the control that makes the clean run mean
+something. The audit page was not loaded by hand; it carries
+`base.html`'s and `poll.html`'s blocks and nothing of its own, and is
+in both test matrices.
+
+What no test here can see is what the vendored assets do at runtime:
+the policy has no reporting endpoint, so a violation in a real
+deployment is visible only to whoever has devtools open. Re-vendoring
+sfui therefore means loading a page in a browser with the console
+visible, because a component which grows an inline block of its own
+would be refused with nothing in CI to say so.
 
 ### Navigation and the login page
 
@@ -511,6 +533,18 @@ mints a real token and goes through the real verifier rather than
 patching `verify_jwt_in_request` out as the rest of that file does. The
 GET row is asserted as a 405 by `TerminateApiTestCase`, since the
 routes refuse GET outright. Change this table and that test together.
+
+Every row runs for `Accept: text/html` as well as for
+`Accept: application/json`, because a browser is the only client the
+check applies to at all. A refused CSRF is answered with the 401 and
+the session cookies are left alone whichever was asked for: the session
+authenticated, so sending that operator to the login page instead
+would be indistinguishable from a session which had gone, and would
+log out anyone whose `csrf_access_token` cookie had merely gone stale.
+"When a session goes" below says how that split is kept. The accepted
+row differs by content type only in what success looks like: an
+accepted terminate answers a browser with a redirect back to the page
+it came from, and an API client with a 200 and the token list.
 "Previewing templates" below says where to look when a live terminate
 returns an unexpected 401.
 
@@ -541,13 +575,33 @@ that answered a browser with JSON until
 for everything else, which leaves the JSON refusals exactly where they
 were.
 
+"Everything else" is the load-bearing half, and `api.NO_SESSION` is
+an allowlist for that reason rather than flask-jwt-extended's
+exception base class: a refusal which is not about the session must
+reach `generic_wrapper`'s 401 rather than become a login page and a
+logout. `CSRFError` is the one that matters today -- see the matrix
+under "Destructive actions" above -- and the rest of the library's
+exceptions need a blocklist, a fresh-token requirement, a user loader,
+a claims verifier or a query string token location, none of which
+kerbside configures. `NoSessionTaxonomyTestCase` in
+`kerbside/tests/unit/test_api.py` fails when a library upgrade adds an
+exception that neither list has classified, which is the only moment
+anybody will think about it.
+
 `Root.get` recognises the same set, because it asks about a session
 rather than requiring one: it renders the login page itself rather
 than letting a dead cookie bounce off the generic wrapper and come
-back to `/` a second time. Every one of these paths clears the session
+back to `/` a second time. Each of these paths clears the session
 cookies on the way, so the next navigation is not refused for the same
-reason. `ExpiredSessionTestCase` in `kerbside/tests/unit/test_api_html.py`
-holds the whole matrix.
+reason -- but only if the request presented one. `SameSite=Lax`
+withholds the cookie from a cross site POST, so such a request arrives
+looking exactly like a session which is missing, and clearing
+unconditionally would let a hostile page log an operator out of a
+session it never saw. `clear_session_cookies` in `kerbside/api.py` is
+the one place that decides.
+`ExpiredSessionTestCase` in `kerbside/tests/unit/test_api_html.py`
+holds the whole matrix, over all four HTML pages including the audit
+page.
 
 ### Page polling
 

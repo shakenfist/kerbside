@@ -130,8 +130,13 @@
                 // morphing a login form into a console page or
                 // pinning a stale clock on a page the operator can no
                 // longer refresh.
+                // The fixed path, not resp.url: the only redirect
+                // a polled page can be answered with is that login
+                // one, and navigating to wherever the server pointed
+                // would be an open redirect the day some other route
+                // learns to redirect elsewhere.
                 if (resp.redirected) {
-                    window.location.href = resp.url;
+                    window.location.href = '/';
                     return null;
                 }
                 var ctype = resp.headers.get('content-type') || '';
