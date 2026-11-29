@@ -237,10 +237,6 @@
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
       "date": "2026-08-18"
     },
-    "etc/kerbside.conf.example": {
-      "sha": "54451ac19a944dde266b93b96670215f6dce150a",
-      "date": "2026-11-24"
-    },
     "etc/kolla-ci-globals-overlay.yml": {
       "sha": "5767de6b3958a1b4dea221cc8a2efcf8465c7129",
       "date": "2026-11-24"
@@ -261,28 +257,8 @@
       "sha": "df9c49a7d8649b41d437b8fd880bc8da4500a82c",
       "date": "2026-11-28"
     },
-    "kerbside/api/templates/base.html": {
-      "sha": "f9d9275b30961082fbd8c4e5adb93203f20f4b85",
-      "date": "2026-11-28"
-    },
-    "kerbside/api/templates/consoles.html": {
-      "sha": "44acba841104ade6f14eff89e63c741dd4eecfb7",
-      "date": "2026-11-28"
-    },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
-      "date": "2026-11-28"
-    },
-    "kerbside/api/templates/includes/poll.html": {
-      "sha": "2b30e2c77d509183ae3a054341cf31484e367682",
-      "date": "2026-11-28"
-    },
-    "kerbside/api/templates/includes/two-step-terminate.html": {
-      "sha": "0e2a333fc1dde41d995e2c17eff7b825335c3f63",
-      "date": "2026-11-28"
-    },
-    "kerbside/api/templates/login.html": {
-      "sha": "c282041afbb7c80a14f71bd8d9d2bf5b28b4067a",
       "date": "2026-11-28"
     },
     "kerbside/api/templates/sessions.html": {

@@ -488,10 +488,6 @@
       "author": "mikal"
     },
     {
-      "path": "etc/kerbside.conf.example",
-      "author": "mikal"
-    },
-    {
       "path": "etc/kolla-ci-globals-overlay.yml",
       "author": "mikal"
     },
@@ -592,23 +588,7 @@
       "author": "mikal"
     },
     {
-      "path": "etc",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/consoles.html",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/api/templates/audit.html",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/base.html",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/login.html",
       "author": "mikal"
     },
     {
@@ -617,18 +597,6 @@
     },
     {
       "path": "kerbside/api/templates/sources.html",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/includes/poll.html",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/includes/two-step-terminate.html",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/api/templates/includes",
       "author": "mikal"
     },
     {
