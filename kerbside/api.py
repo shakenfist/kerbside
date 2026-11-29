@@ -80,23 +80,49 @@ def require_configured_auth_secret_seed(seed):
 require_configured_auth_secret_seed(config.AUTH_SECRET_SEED)
 app.config['JWT_SECRET_KEY'] = config.AUTH_SECRET_SEED
 
-# NOTE(mikal): JWT_COOKIE_CSRF_PROTECT is already the flask-jwt-extended
-# default, so setting it changes nothing today. It is pinned here anyway
-# because the CSRF protection of every state changing endpoint rests on that
-# default, and dependency upgrades land automatically -- a future flip of the
-# library's default must not silently unprotect these routes.
-#
-# JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on cross-site
-# subrequests, which is the <img src=...> vector described by issue #133. That
-# matters for the one destructive GET which remains, ConsolesProxyVirtViewer,
-# tracked as issue #319. Lax rather than Strict because kerbside is linked to
-# from other console UIs, and under Strict following such a link would land
-# the operator on the login page.
-#
-# JWT_COOKIE_SECURE is deliberately not set: it would break the plain HTTP CI
-# lanes and local development; making it configurable is issue #759.
-app.config['JWT_COOKIE_CSRF_PROTECT'] = True
-app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
+
+def configure_session_cookies(flask_app):
+    """Set the attributes of the session cookies the web interface issues.
+
+    NOTE(mikal): JWT_COOKIE_CSRF_PROTECT is already the
+    flask-jwt-extended default, so setting it changes nothing today. It
+    is pinned here anyway because the CSRF protection of every state
+    changing endpoint rests on that default, and dependency upgrades land
+    automatically -- a future flip of the library's default must not
+    silently unprotect these routes. CsrfEnforcementTestCase asserts the
+    protection itself.
+
+    JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on
+    cross-site subrequests, which is the <img src=...> vector described
+    by issue #133. That matters for the one destructive GET which
+    remains, ConsolesProxyVirtViewer, tracked as issue #319. Lax rather
+    than Strict because kerbside is linked to from other console UIs, and
+    under Strict following such a link would land the operator on the
+    login page.
+
+    JWT_COOKIE_SECURE adds the Secure attribute to both session cookies,
+    so a browser will not send them over plain HTTP even if something
+    points it at an http:// URL for this host (issue #759). It follows
+    API_COOKIE_SECURE, which defaults on.
+
+    That is a setting rather than something read from the request because
+    neither answer is available here. Behind a TLS-terminating reverse
+    proxy -- the deployment the documentation recommends -- the browser
+    speaks HTTPS while Kerbside is handed plain HTTP on loopback, and
+    nothing is configured to forward the original scheme, so
+    request.is_secure would say no for a deployment which is HTTPS to
+    every browser it serves. Only the operator knows.
+
+    This is a function so that a test can rebuild the configuration from
+    a patched setting, rather than only being able to patch the Flask
+    configuration this writes.
+    """
+    flask_app.config['JWT_COOKIE_CSRF_PROTECT'] = True
+    flask_app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
+    flask_app.config['JWT_COOKIE_SECURE'] = config.API_COOKIE_SECURE
+
+
+configure_session_cookies(app)
 
 jwt = JWTManager(app)
 

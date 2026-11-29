@@ -1446,6 +1446,102 @@ class AuthAdminClaimTestCase(testtools.TestCase):
         self.create_token.assert_not_called()
 
 
+class SessionCookieTestCase(testtools.TestCase):
+    """The session cookies login sets carry Secure unless told otherwise.
+
+    The web interface authenticates with a cookie, so without the Secure
+    attribute a browser will send the session JWT over plain HTTP if
+    anything ever points it at an http:// URL for the same host (issue
+    #759). API_COOKIE_SECURE defaults on and configure_session_cookies()
+    is what carries it to the cookie.
+
+    Keystone is mocked at the lazily imported module globals, so a login
+    succeeds without one.
+    """
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+        keystone_exceptions = mock.MagicMock()
+        keystone_exceptions.http.NotFound = type(
+            'NotFound', (Exception,), {})
+        keystone_exceptions.http.Unauthorized = type(
+            'Unauthorized', (Exception,), {})
+        keystone_exceptions.connection.SSLError = type(
+            'SSLError', (Exception,), {})
+
+        keystone = mock.MagicMock()
+        group = mock.MagicMock()
+        group.name = 'kerbside'
+        group.id = 'kerbside-id'
+        keystone.groups.list.return_value = [group]
+        keystone_client = mock.MagicMock()
+        keystone_client.Client.return_value = keystone
+
+        keystone_session = mock.MagicMock()
+        keystone_session.Session.return_value.get_user_id.return_value = (
+            'user-id')
+        keystone_session.Session.return_value.get_token.return_value = (
+            'os-token')
+
+        for name, value in [
+                ('KEYSTONE_V3', mock.MagicMock()),
+                ('KEYSTONE_CLIENT', keystone_client),
+                ('KEYSTONE_EXCEPTIONS', keystone_exceptions),
+                ('KEYSTONE_SESSION', keystone_session)]:
+            patch = mock.patch.object(api, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        patch = mock.patch.object(
+            api.config, 'KEYSTONE_ACCESS_GROUP', 'kerbside')
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _cookie_login(self):
+        resp = self.client.post(
+            '/auth',
+            json={'username': 'alice', 'password': 'pw', 'as_cookie': True})
+        self.assertEqual(200, resp.status_code)
+        cookies = resp.headers.getlist('Set-Cookie')
+        # Both the session JWT and its CSRF double-submit value are set.
+        self.assertEqual(2, len(cookies), cookies)
+        return cookies
+
+    def _set_setting(self, value):
+        # The Flask configuration is built from the setting at import, so
+        # a test of the other value has to rebuild it, and put back what
+        # the rest of the suite expects afterwards. Cleanups run last in
+        # first out, so the rebuild is registered first: it has to happen
+        # after the setting is restored, not before, or the Flask
+        # configuration is left holding this test's value.
+        self.addCleanup(api.configure_session_cookies, api.app)
+        patch = mock.patch.object(api.config, 'API_COOKIE_SECURE', value)
+        patch.start()
+        self.addCleanup(patch.stop)
+        api.configure_session_cookies(api.app)
+
+    def test_cookies_are_secure_by_default(self):
+        # Deliberately configures nothing: this is the setting's default
+        # reaching the cookie, so flipping that default fails here rather
+        # than only in the example configuration's coverage test.
+        self.assertTrue(api.config.API_COOKIE_SECURE)
+
+        for cookie in self._cookie_login():
+            self.assertIn('Secure', cookie)
+
+    def test_cookies_are_not_secure_when_the_setting_is_off(self):
+        # A deployment served over plain HTTP: a browser would not return
+        # a Secure cookie to an http:// origin, so insisting on it there
+        # means nobody can log in at all.
+        self._set_setting(False)
+
+        for cookie in self._cookie_login():
+            self.assertNotIn('Secure', cookie)
+
+
 class DirectVirtViewerAdminTestCase(testtools.TestCase):
     """/console/direct hands out the hypervisor's own SPICE ticket and points
     the client past the proxy, so only administrators may use it (issue

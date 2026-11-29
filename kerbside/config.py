@@ -76,6 +76,15 @@ class Config(BaseSettings):
     API_TOKEN_DURATION: int = Field(
         60,
         description='Validitity duration for API access tokens in minutes')
+    API_COOKIE_SECURE: bool = Field(
+        True,
+        description=(
+            'Whether the session cookies the web interface sets carry the '
+            'Secure attribute, which stops a browser sending them over '
+            'plain HTTP. Turn it off only for a deployment served over '
+            'plain HTTP, where leaving it on means a browser keeps the '
+            'session cookie to itself and nobody can log in.'
+        ))
 
     # OpenStack authentication details, used for validating API and web interface
     # clients, but separate from the auth details used for the target OpenStack

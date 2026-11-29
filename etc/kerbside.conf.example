@@ -98,6 +98,14 @@ auth_secret_seed = ~~unconfigured~~
 # JWT can outlive the Keystone token it was minted from.
 # api_token_duration = 60
 
+# Whether the web interface's session cookies carry the Secure
+# attribute, so that a browser refuses to send them over plain HTTP.
+# Leave it on for any deployment served over HTTPS, which is every
+# real one. Turn it off only when the web interface is served over
+# plain HTTP, because a browser will not return a Secure cookie to an
+# http:// origin and nobody will be able to log in.
+# api_cookie_secure = true
+
 ####################################################################
 # TLS Settings
 ####################################################################
