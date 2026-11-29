@@ -6,15 +6,21 @@ permissions:
 # Smoke tier: the "Can enqueue: direct-qemu" gate below is a required status
 # check in the develop ruleset. The merge_group trigger exists only so the
 # required check reports (as skipped, which satisfies it) on queue entries --
-# the lane itself runs on PRs and nightly. The schedule bounds the accepted
-# risk that the merge queue never re-runs this lane against the merged tree: a
-# semantic conflict between independently-green PRs surfaces within a day
-# rather than on the next PR that happens to touch the proxy path.
+# the lane itself runs on PRs, nightly, and on dispatch. The schedule bounds
+# the accepted risk that the merge queue never re-runs this lane against the
+# merged tree: a semantic conflict between independently-green PRs surfaces
+# within a day rather than on the next PR that happens to touch the proxy
+# path.
 on:
   merge_group:
   pull_request:
     branches:
       - develop
+  # The Shaken Fist conductor's periodic tier dispatches this workflow as well
+  # as the cron, so an unattended nightly run does not depend solely on
+  # GitHub's scheduler. It takes no inputs: the lane needs none, and a dispatch
+  # of develop is the same run the cron would have made.
+  workflow_dispatch:
   schedule:
     # Nightly at 03:30 UTC, an hour after sf-e2e's schedule. sf-e2e
     # normally finishes in well under an hour, so the two l-runner
@@ -28,8 +34,23 @@ on:
 # required check now, so a superseded run is pure waste. Merge-group
 # refs are unique per queue entry, so this never cancels across
 # entries.
+#
+# The key names the event as well as the ref. A conductor dispatch of
+# develop and the nightly cron for develop are both unattended runs of
+# the same ref, so on a ref-only key one would cancel the other -- and
+# a cancelled lane makes failure() false, so the lost run would file no
+# tracking issue and the nightly would go quiet without anything going
+# red. That is the failure this workflow's issue-filing job exists to
+# prevent, so the two must not share a group. Pull request pushes still
+# supersede each other, having the same event and ref.
+#
+# The cost is that a cron run and a dispatch of develop may now overlap
+# instead of one cancelling the other, so the lane can hold two l-pool
+# slots for the overlap window. That is the intended trade: an hour of
+# pool contention is recoverable and a nightly that filed nothing is
+# not.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,8 +59,8 @@ jobs:
   # is a filter job rather than trigger-level paths-ignore because a
   # required check that never
   # reports blocks the merge forever, while a skipped one satisfies
-  # it. The filter only runs on pull_request; schedule runs default to
-  # code_changed=true. On merge_group the whole job skips -- nothing
+  # it. The filter only runs on pull_request; schedule and dispatch runs
+  # default to code_changed=true. On merge_group the whole job skips -- nothing
   # consumes its output there (the lane and gate skip on the event),
   # so running it would just burn a static-pool slot per queue entry.
   # Keep the filter list in sync with its other copies: the
@@ -360,10 +381,20 @@ jobs:
   # nobody. File or update a tracking issue instead. A separate job so
   # issues: write is never granted to the lane job, which runs PR
   # code.
+  #
+  # The Shaken Fist conductor's periodic tier dispatches this workflow
+  # as well as the cron, so a dispatched failure reports too. The gate
+  # is the ref as well as the trigger: a dispatch of develop reports on
+  # develop's coverage, whoever asked for it, while a dispatch of any
+  # other branch says nothing about develop and files nothing.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [direct-qemu-lane]
-    if: failure() && github.event_name == 'schedule'
+    if: >-
+      failure()
+      && (github.event_name == 'schedule'
+          || (github.event_name == 'workflow_dispatch'
+              && github.ref == 'refs/heads/develop'))
     permissions:
       contents: read
       issues: write
@@ -371,7 +402,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      # The job's failure() is true when any ancestor failed, and
+      # check_paths is one -- which left the lane skipped. Report the
+      # lane only when the lane itself is what broke, as the cloud
+      # lanes' steps do.
       - name: File or update the tracking issue
+        if: needs.direct-qemu-lane.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

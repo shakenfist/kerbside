@@ -899,7 +899,12 @@ nightly rather than in the merge queue (see "CI tiers" in
 ran on or after the commit you are tagging. If not, dispatch
 `functional-tests.yml` on `develop` with both cloud targets selected,
 and `proxmox-functional.yml` on `develop` when its last nightly
-predates the commit, and tag once they pass. A merge
+predates the commit, and tag once they pass. A dispatch of `develop`
+reports on `develop` exactly as the cron does, so one of these checks
+failing files the same `Nightly ... lane failing` issue a nightly
+would have -- which then blocks the release until you close it, once
+the lane is green again. That is the intended behaviour: `develop`
+really is red. Expect to close the issue you caused. A merge
 that bypassed the queue has no merge queue run, so it cannot be
 released until a later non-docs queue entry has gone through the queue:
 one that changes something outside `docs/`, so the code lanes run. A
