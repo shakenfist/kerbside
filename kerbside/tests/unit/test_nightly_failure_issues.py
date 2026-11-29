@@ -130,3 +130,40 @@ class NightlyFailureIssueTestCase(testtools.TestCase):
             set(),
             self._filed(check_paths='success', sanity_checks='success',
                         ovirt_matrix='success', openstack_matrix='success'))
+
+    def test_a_dispatch_that_skipped_a_lane_does_not_file_it(self):
+        # A dispatch may select one cloud target, which leaves the other
+        # matrix skipped. Reporting anything that was not a success
+        # named a lane that had never been provisioned -- #626's shape,
+        # reached from the dispatch the periodic tier now sends.
+        self.assertEqual(
+            {'OpenStack'},
+            self._filed(check_paths='success', sanity_checks='success',
+                        ovirt_matrix='skipped', openstack_matrix='failure'))
+        self.assertEqual(
+            {'oVirt'},
+            self._filed(check_paths='success', sanity_checks='success',
+                        ovirt_matrix='failure', openstack_matrix='skipped'))
+
+    def test_a_cancelled_lane_is_not_filed(self):
+        """Deliberate, and recorded in the guard's comment.
+
+        Testing for failure rather than for not-success also excludes a
+        cancelled matrix. A wholly cancelled run never reaches this job,
+        and fail-fast is off so one leg cannot cancel another, which
+        leaves only this case: the lane that actually failed is filed
+        and a human reading it has the run.
+        """
+        self.assertEqual(
+            {'OpenStack'},
+            self._filed(check_paths='success', sanity_checks='success',
+                        ovirt_matrix='cancelled',
+                        openstack_matrix='failure'))
+        # Both directions, because each matrix has its own step and a
+        # test that exercises only one leaves the other's guard free to
+        # drift back to reporting anything that was not a success.
+        self.assertEqual(
+            {'oVirt'},
+            self._filed(check_paths='success', sanity_checks='success',
+                        ovirt_matrix='failure',
+                        openstack_matrix='cancelled'))

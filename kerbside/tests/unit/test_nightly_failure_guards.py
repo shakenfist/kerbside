@@ -1,17 +1,23 @@
-from pathlib import Path
+import os
 
 import testtools
 import yaml
 
+# The workflows are repository data, not package data, so no wheel
+# carries them.
+from kerbside.tests.unit.test_docs_links import _repo_root
 
-_ROOT = Path(__file__).resolve().parents[3]
-_WORKFLOWS = _ROOT / '.github' / 'workflows'
 
-# The issue-filing script is the thing that makes a nightly failure reach
-# a human. Any workflow that calls it is a lane whose guard has to be
-# right, so the set is discovered from the call rather than listed here:
-# a new nightly lane that files issues is covered the day it is added.
-_FILER = 'file-nightly-failure-issue.sh'
+_ROOT = _repo_root()
+_WORKFLOWS = os.path.join(
+    _ROOT, '.github', 'workflows') if _ROOT else None
+
+# The issue-filing script is what makes a nightly failure reach a
+# human. Any workflow that calls it is a lane whose guard has to be
+# right, so the set is discovered from the call rather than listed
+# here: a new nightly lane that files issues is covered the day it is
+# added.
+_FILER = 'tools/file-nightly-failure-issue.sh'
 
 _GUARD_JOB = 'nightly_failure_issue'
 
@@ -24,34 +30,41 @@ _EXPECTED_GUARD = (
     "|| (github.event_name == 'workflow_dispatch' "
     "&& github.ref == 'refs/heads/develop'))")
 
+# yaml.safe_load resolves the YAML 1.1 plain scalar `on` to True, so a
+# workflow's triggers live under the boolean key and not under 'on'.
+_ON = True
+
 
 def _normalise(expression):
-    """Collapse the YAML block scalar's wrapping to one line."""
+    """Collapse a YAML block scalar's wrapping to one line."""
     return ' '.join(expression.split())
 
 
-def _filing_workflows():
-    found = {}
-    for path in sorted(_WORKFLOWS.glob('*.yml')):
-        text = path.read_text()
-        if _FILER in text:
-            found[path.name] = yaml.safe_load(text)
-    return found
-
-
 class NightlyFailureGuardCase(testtools.TestCase):
-    """Hold the four nightly lanes' failure-issue guards in step.
+    """Hold the nightly lanes' failure-issue guards in step.
 
-    Every one of these failures presents at run time as an absence: the
-    lane runs, breaks, and files nothing, with no red anywhere to
-    notice. Reviewing four copies of three lines is how the drift was
-    meant to be caught, which is why it is worth pinning here instead.
+    Every failure here presents at run time as an absence: the lane
+    runs, breaks, and files nothing, with no red anywhere to notice.
+    Reviewing four copies of three lines is how the drift was meant to
+    be caught, which is why it is pinned instead.
     """
 
     def setUp(self):
         super().setUp()
-        self.workflows = _filing_workflows()
-        # If this is ever empty the other assertions pass vacuously.
+        if _ROOT is None or not os.path.isdir(_WORKFLOWS):
+            self.skipTest('not running from a repository checkout')
+        self.workflows = {}
+        for name in sorted(os.listdir(_WORKFLOWS)):
+            if not name.endswith('.yml'):
+                continue
+            path = os.path.join(_WORKFLOWS, name)
+            with open(path) as f:
+                text = f.read()
+            # The run: line, not a passing mention in a comment.
+            if any(_FILER in line and not line.lstrip().startswith('#')
+                   for line in text.splitlines()):
+                self.workflows[name] = yaml.safe_load(text)
+        # Otherwise every assertion below passes vacuously.
         self.assertNotEqual({}, self.workflows)
 
     def test_every_lane_that_files_an_issue_has_the_guard_job(self):
@@ -73,21 +86,53 @@ class NightlyFailureGuardCase(testtools.TestCase):
                 _EXPECTED_GUARD,
                 _normalise(document['jobs'][_GUARD_JOB]['if']), name)
 
-    def test_the_guard_job_reports_only_what_actually_failed(self):
-        """A skipped job is not a failed one.
+    def test_both_triggers_the_guard_names_exist(self):
+        """The dispatch half of the guard is inert without the trigger.
 
-        A dispatch can select one cloud target, which leaves the other
-        matrix skipped. A step that reported anything other than success
-        would then file an issue naming a lane that was never
-        provisioned, so every step guarded on a matrix tests for
-        failure.
+        A lane whose workflow_dispatch trigger is dropped keeps a guard
+        that reads as though the conductor could reach it, and a lane
+        whose schedule is dropped before the tier dispatches it runs on
+        nothing at all.
         """
-        document = self.workflows['functional-tests.yml']
-        steps = document['jobs'][_GUARD_JOB]['steps']
-        matrix_guards = [
-            _normalise(step['if']) for step in steps
-            if 'if' in step and '_matrix.result' in step['if']]
-        self.assertEqual(2, len(matrix_guards))
-        for guard in matrix_guards:
-            self.assertIn("_matrix.result == 'failure'", guard)
-            self.assertNotIn("_matrix.result != 'success'", guard)
+        for name, document in self.workflows.items():
+            triggers = document[_ON]
+            self.assertIn('schedule', triggers, name)
+            self.assertIn('workflow_dispatch', triggers, name)
+
+    def test_a_workflow_level_group_keys_on_the_event(self):
+        """A cron and a dispatch of develop must not cancel each other.
+
+        cancel-in-progress with a ref-only key puts the two unattended
+        runs of develop in one group, and a cancelled lane makes
+        failure() false, so the lost run files nothing. Only the
+        workflows that take a workflow-level group are checked; the
+        cloud lanes key per job instead.
+        """
+        checked = 0
+        for name, document in self.workflows.items():
+            concurrency = document.get('concurrency')
+            if not concurrency or not concurrency.get('cancel-in-progress'):
+                continue
+            self.assertIn('github.event_name', concurrency['group'], name)
+            checked += 1
+        self.assertNotEqual(0, checked)
+
+    def test_a_smoke_lane_reports_only_its_own_lane(self):
+        """failure() is true when any ancestor failed, not just the lane.
+
+        check_paths is an ancestor, and a check_paths failure leaves the
+        lane skipped, so an unguarded step filed an issue naming a lane
+        that never ran -- #626's class. The cloud lanes guard each step
+        on its own matrix; these two guard their single step.
+        """
+        for name, document in self.workflows.items():
+            job = document['jobs'][_GUARD_JOB]
+            if len(job['needs']) != 1:
+                continue
+            lane = job['needs'][0]
+            filing = [step for step in job['steps']
+                      if _FILER in step.get('run', '')]
+            self.assertEqual(1, len(filing), name)
+            self.assertEqual(
+                "needs.%s.result == 'failure'" % lane,
+                _normalise(filing[0]['if']), name)

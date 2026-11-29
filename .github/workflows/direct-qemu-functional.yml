@@ -7,10 +7,10 @@ permissions:
 # check in the develop ruleset. The merge_group trigger exists only so the
 # required check reports (as skipped, which satisfies it) on queue entries --
 # the lane itself runs on PRs, nightly, and on dispatch. The schedule bounds
-# the accepted
-# risk that the merge queue never re-runs this lane against the merged tree: a
-# semantic conflict between independently-green PRs surfaces within a day
-# rather than on the next PR that happens to touch the proxy path.
+# the accepted risk that the merge queue never re-runs this lane against the
+# merged tree: a semantic conflict between independently-green PRs surfaces
+# within a day rather than on the next PR that happens to touch the proxy
+# path.
 on:
   merge_group:
   pull_request:
@@ -43,6 +43,12 @@ on:
 # red. That is the failure this workflow's issue-filing job exists to
 # prevent, so the two must not share a group. Pull request pushes still
 # supersede each other, having the same event and ref.
+#
+# The cost is that a cron run and a dispatch of develop may now overlap
+# instead of one cancelling the other, so the lane can hold two l-pool
+# slots for the overlap window. That is the intended trade: an hour of
+# pool contention is recoverable and a nightly that filed nothing is
+# not.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -396,7 +402,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      # The job's failure() is true when any ancestor failed, and
+      # check_paths is one -- which left the lane skipped. Report the
+      # lane only when the lane itself is what broke, as the cloud
+      # lanes' steps do.
       - name: File or update the tracking issue
+        if: needs.direct-qemu-lane.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

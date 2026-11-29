@@ -40,6 +40,12 @@ on:
 # red. That is the failure this workflow's issue-filing job exists to
 # prevent, so the two must not share a group. Pull request pushes still
 # supersede each other, having the same event and ref.
+#
+# The cost is that a cron run and a dispatch of develop may now overlap
+# instead of one cancelling the other, so the lane can hold two l-pool
+# slots for the overlap window. That is the intended trade: an hour of
+# pool contention is recoverable and a nightly that filed nothing is
+# not.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -297,7 +303,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      # The job's failure() is true when any ancestor failed, and
+      # check_paths is one -- which left the lane skipped. Report the
+      # lane only when the lane itself is what broke, as the cloud
+      # lanes' steps do.
       - name: File or update the tracking issue
+        if: needs.sf-e2e.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

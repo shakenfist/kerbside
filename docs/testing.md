@@ -982,7 +982,17 @@ cron, and the Shaken Fist conductor's periodic tier, which dispatches
 it on develop. The tier dispatches all four nightly lanes, and each
 one's failure-issue job fires on its cron and on a dispatch of
 develop, so the four guards are deliberately identical; a unit test
-holds them so. A failing run against develop files or updates the
+holds them so.
+
+Which lanes the tier dispatches is decided in private-ci, by the
+target list in its `conductor/periodic.py`, and nothing here detects
+drift between the two. A lane missing from that list simply keeps its
+cron, and its `workflow_dispatch` clause does nothing; retiring a
+cron here while the lane is missing there is the case that costs
+something, because the lane then runs on nothing at all and the
+absence has no symptom. So a cron is retired here only once a
+dispatch of that workflow has been seen to arrive, and a change to
+either side is a change to both. A failing run against develop files or updates the
 "Nightly sf-e2e lane failing" tracking issue, because nothing else
 runs the lane against develop itself and a red entry in the Actions
 tab alerts nobody. A dispatch on any other ref is the interactive

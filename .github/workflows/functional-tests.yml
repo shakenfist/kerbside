@@ -1298,6 +1298,13 @@ jobs:
   # provisioned -- #626's confusion reached by a different route.
   # check_paths and sanity_checks keep the not-success test, because
   # both run on every event that reaches this job.
+  #
+  # Testing for failure also means a cancelled matrix is not reported,
+  # which is deliberate rather than an oversight: do not widen it back.
+  # A wholly cancelled run never reaches this job at all, fail-fast is
+  # off so one leg cannot cancel another, and the case that remains --
+  # one matrix cancelled by hand while the other fails -- files the
+  # lane that actually broke and leaves a human looking at the run.
   nightly_failure_issue:
     name: "File nightly failure issues"
     needs: [check_paths, sanity_checks, ovirt_matrix, openstack_matrix]

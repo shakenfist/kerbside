@@ -317,7 +317,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         timeout-minutes: 5
+      # Report the lane only when the lane itself is what broke. The
+      # job's failure() is true when any ancestor failed, and this
+      # workflow happens to have no job but the lane, so today the
+      # guard is redundant -- the sibling lanes all grew a path filter
+      # whose failure left their lane skipped and filed an issue
+      # naming a lane that never ran, and this keeps the four in step
+      # if one is ever added here.
       - name: File or update the tracking issue
+        if: needs.proxmox.result == 'failure'
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
