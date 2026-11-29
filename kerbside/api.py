@@ -10,8 +10,9 @@ import flask
 from flask_jwt_extended import (
     JWTManager, verify_jwt_in_request,
     create_access_token, set_access_cookies, unset_jwt_cookies)
-from flask_jwt_extended.exceptions import NoAuthorizationError
+from flask_jwt_extended.exceptions import JWTExtendedException
 from flask_request_id import RequestID
+import jwt as pyjwt
 import flask_restful
 import importlib
 import json
@@ -127,6 +128,39 @@ configure_session_cookies(app)
 jwt = JWTManager(app)
 
 
+# The exceptions raised when a request carries no usable session: the
+# library's own (a missing token, a token of the wrong type, a bad
+# header) and PyJWT's (expired, malformed, a signature which does not
+# verify). Root.get asks about a session rather than requiring one, so it
+# has to recognise all of them, not just the missing case.
+NO_SESSION = (JWTExtendedException, pyjwt.exceptions.PyJWTError)
+
+
+def wants_html():
+    """Whether this request asked for a page rather than JSON."""
+    return flask.request.headers.get(
+        'Accept', 'text/html').find('text/html') != -1
+
+
+def login_redirect():
+    """Send a browser whose session has gone back to the login page.
+
+    The cookies are cleared on the way out, so that "/" is reached
+    without the session which was just refused.
+
+    shakenfist_utilities' generic_wrapper already answers an expired or
+    malformed JWT this way for a request which asked for HTML, which is
+    why an operator whose session expired did land on the login page
+    rather than on JSON. It does not do so for a *missing* one, the case
+    an operator reaches by navigating to a page after their cookie was
+    cleared or their session expired on another tab, and nothing in
+    kerbside made the choice for itself.
+    """
+    resp = flask.redirect('/', code=302)
+    unset_jwt_cookies(resp)
+    return resp
+
+
 OPENSTACK_CLIENT = None
 
 # The Keystone catalogue interfaces an OpenStack source may name.
@@ -143,12 +177,19 @@ KEYSTONE_SESSION = None
 # A decorator to protect endpoints which require authentication
 def verify_token(func):
     def wrapper(*args, **kwargs):
-        # Ensure there is a valid JWT with a correct signature
+        # Ensure there is a valid JWT with a correct signature. A request
+        # for a page which has no usable session is sent to the login
+        # page; anything else is re-raised for shakenfist_utilities'
+        # generic_wrapper, which is what turns it into the JSON refusal
+        # the API consumers and the CI lanes are written against (issue
+        # #762).
         try:
             _, jwt_data = verify_jwt_in_request(
                 False, False, False, ['headers', 'cookies'], True)
-        except NoAuthorizationError as e:
-            raise e
+        except NO_SESSION:
+            if wants_html():
+                return login_redirect()
+            raise
 
         # Keep the verified claims for session_is_admin() and
         # session_username()
@@ -240,8 +281,14 @@ class Root(sf_api.Resource):
         try:
             _, jwt_data = verify_jwt_in_request(
                 False, False, False, ['headers', 'cookies'], True)
-        except NoAuthorizationError:
-            # Login request
+        except NO_SESSION:
+            # Login request. Every no-session case lands here, not just
+            # the missing one, because this is where verify_token sends
+            # a browser whose session has gone. An expired cookie which
+            # raised past this point used to reach the generic wrapper,
+            # which redirected back to "/" again, so the login page
+            # took a second round trip and arrived only because that
+            # redirect cleared the cookie on its way (issue #762).
             resp = flask.Response(
                 flask.render_template(
                     'login.html',
@@ -249,6 +296,10 @@ class Root(sf_api.Resource):
                     refresh=False, when=datetime.datetime.now()),
                 mimetype='text/html')
             resp.status_code = 200
+            # Whatever was presented is of no further use, and leaving it
+            # in the browser means every later navigation starts with the
+            # same refusal.
+            unset_jwt_cookies(resp)
 
         if not resp:
             return flask.redirect('/source', code=302)

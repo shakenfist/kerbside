@@ -42,10 +42,11 @@
     }
 
     // A failed poll reports staleness and returns: the next tick
-    // retries. Deliberately no reload -- an expired token answers
-    // these routes with a JSON 401, so reloading would trade a
-    // readable page for an error body. The pinned time is what tells
-    // an operator how far behind the numbers they are reading are.
+    // retries. Deliberately no reload -- a poll that fails for any
+    // reason other than an expired session (handled below) would
+    // trade a readable page for an error body. The pinned time is
+    // what tells an operator how far behind the numbers they are
+    // reading are.
     function noteFailure() {
         document.getElementById('kb-refresh-status').textContent =
             'stale since ' + lastSuccessTime;
@@ -122,13 +123,28 @@
         return fetch(window.location.href,
                      {headers: {'Accept': 'text/html'}})
             .then(function (resp) {
+                // An expired or missing session answers an HTML
+                // request with a redirect to the login page, which
+                // fetch follows, so the body here would be the login
+                // page rather than this one. Go there instead of
+                // morphing a login form into a console page or
+                // pinning a stale clock on a page the operator can no
+                // longer refresh.
+                if (resp.redirected) {
+                    window.location.href = resp.url;
+                    return null;
+                }
                 var ctype = resp.headers.get('content-type') || '';
                 if (!resp.ok || ctype.indexOf('text/html') === -1) {
                     throw new Error('not an HTML page');
                 }
                 return resp.text();
             })
-            .then(applyContent)
+            .then(function (text) {
+                if (text !== null) {
+                    applyContent(text);
+                }
+            })
             .catch(noteFailure);
     };
 

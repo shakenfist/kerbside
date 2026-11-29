@@ -482,6 +482,32 @@ replacing a browser-native download on the product's core path with a
 `SameSite=Lax` cookie set in `kerbside/api.py`, and the residual risk
 is [#319](https://github.com/shakenfist/kerbside/issues/319).
 
+### When a session goes
+
+An operator's session can be expired, missing (the cookie cleared, or
+never set in this browser) or unusable (a cookie which is not a token
+at all). All three put a request which asked for HTML on the login
+page and answer a request which asked for JSON with a 401, and
+`verify_token` is where kerbside chooses between the two.
+
+`shakenfist_utilities`' `generic_wrapper`, which wraps every resource
+method, already redirected the expired and unusable cases for an HTML
+request. It does not do so for a missing one, which is the case an
+operator meets by navigating to a page after their session went, so
+that answered a browser with JSON until
+[#762](https://github.com/shakenfist/kerbside/issues/762).
+`verify_token` now makes the choice itself for all three and re-raises
+for everything else, which leaves the JSON refusals exactly where they
+were.
+
+`Root.get` recognises the same set, because it asks about a session
+rather than requiring one: it renders the login page itself rather
+than letting a dead cookie bounce off the generic wrapper and come
+back to `/` a second time. Every one of these paths clears the session
+cookies on the way, so the next navigation is not refused for the same
+reason. `ExpiredSessionTestCase` in `kerbside/tests/unit/test_api_html.py`
+holds the whole matrix.
+
 ### Page polling
 
 Every page rendered with `refresh=True` polls instead of reloading.
@@ -501,10 +527,14 @@ Two consequences bind anything added to a polled page:
   one accumulates a duplicate on every tick. Delegate from
   `#kb-content` or above it, which is what every listener on those
   pages does.
-- **A failed poll reports staleness rather than reloading.** An
-  expired token answers these routes with a JSON 401, so a reload
-  would trade a readable page for an error body. The refresh stamp
-  becomes `stale since <time>` and the next tick retries.
+- **A failed poll reports staleness rather than reloading.** A
+  reload would trade a readable page for an error body, so the
+  refresh stamp becomes `stale since <time>` and the next tick
+  retries. A session which has gone is the exception: it answers an
+  HTML request with a redirect to the login page, and the poll
+  follows that (`resp.redirected`) by navigating there, rather than
+  pinning a clock on a page the operator can no longer refresh or
+  morphing a login form into a console table.
 
 morphdom does not preserve a `<details>` element's open state by
 itself. Version 2.7.7 special-cases only form fields, and its attribute

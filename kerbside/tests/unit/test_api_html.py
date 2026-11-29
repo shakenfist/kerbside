@@ -102,6 +102,110 @@ class LoginPageTestCase(testtools.TestCase):
         self.assertNotIn('kb-refresh-status', body)
 
 
+class ExpiredSessionTestCase(testtools.TestCase):
+    """A session which is gone sends a browser to the login page.
+
+    Three ways a session can be unusable -- expired, missing, and a
+    cookie which is not a token at all -- must all put an operator who
+    asked for a page on the login page, and must all still answer an API
+    client with the JSON refusal it has always had (issue #762).
+
+    `shakenfist_utilities`' generic_wrapper, which wraps every resource
+    method, already redirected the expired and malformed cases for an
+    HTML request, so those two are pinned here rather than fixed. The
+    missing case it answers with JSON whatever was asked for, which is
+    what an operator meets by navigating to a page after their session
+    went: that is the one that moves.
+
+    These go through the real verifier, since the point is which refusal
+    the library raises and what kerbside does with it. No db mock is
+    needed for the HTML cases: the redirect happens before any view
+    runs.
+    """
+
+    PAGES = ('/console', '/session', '/source')
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+        with api.app.app_context():
+            self.expired = api.create_access_token(
+                identity='alice',
+                expires_delta=datetime.timedelta(seconds=-10))
+
+    def _client(self, cookie=None):
+        client = api.app.test_client()
+        if cookie is not None:
+            client.set_cookie('access_token_cookie', cookie)
+        return client
+
+    def _assert_sent_to_login(self, resp, page):
+        self.assertEqual(302, resp.status_code, page)
+        self.assertTrue(resp.headers['Location'].endswith('/'), resp.headers)
+        # The refused session is cleared on the way out, so the next
+        # navigation is not refused for the same reason.
+        cookies = ';'.join(
+            resp.headers.getlist('Set-Cookie')).replace('"', '')
+        self.assertIn('access_token_cookie=;', cookies)
+
+    def test_expired_session_redirects_a_page_to_the_login_page(self):
+        for page in self.PAGES:
+            resp = self._client(self.expired).get(
+                page, headers={'Accept': 'text/html'})
+
+            self._assert_sent_to_login(resp, page)
+
+    def test_missing_session_redirects_a_page_to_the_login_page(self):
+        for page in self.PAGES:
+            resp = self._client().get(page, headers={'Accept': 'text/html'})
+
+            self._assert_sent_to_login(resp, page)
+
+    def test_unusable_session_redirects_a_page_to_the_login_page(self):
+        # Not expired but not a token either, which the library reports
+        # as invalid rather than missing, and answers with a 422 by
+        # default -- an even worse page to land on than the 401.
+        for page in self.PAGES:
+            resp = self._client('not-a-jwt').get(
+                page, headers={'Accept': 'text/html'})
+
+            self._assert_sent_to_login(resp, page)
+
+    def test_a_dead_session_on_root_renders_the_login_page(self):
+        # The destination of that redirect. "/" asks about a session
+        # rather than requiring one, and recognised only the missing
+        # case: an expired or malformed cookie fell through to the
+        # generic wrapper, which redirected back to "/" again, so the
+        # login page took a second round trip and arrived only because
+        # that redirect had cleared the cookie first.
+        for cookie in (self.expired, None, 'not-a-jwt'):
+            resp = self._client(cookie).get(
+                '/', headers={'Accept': 'text/html'})
+
+            self.assertEqual(200, resp.status_code, repr(cookie))
+            self.assertIn('text/html', resp.content_type)
+            self.assertIn('Login', resp.get_data(as_text=True))
+            # The dead cookies are cleared with it, or every later
+            # navigation starts with the same refusal.
+            cookies = ';'.join(
+                resp.headers.getlist('Set-Cookie')).replace('"', '')
+            self.assertIn('access_token_cookie=;', cookies)
+
+    def test_an_api_client_still_gets_a_json_refusal(self):
+        # The other half of the fix, and the reason it is conditional on
+        # what was asked for: an API client must still be refused in
+        # JSON, with the 401 the consumers and the CI lanes are written
+        # against, for all three cases.
+        for cookie in (self.expired, None, 'not-a-jwt'):
+            resp = self._client(cookie).get(
+                '/console', headers={'Accept': 'application/json'})
+
+            self.assertEqual(401, resp.status_code, repr(cookie))
+            self.assertIn('application/json', resp.content_type)
+
+
 class HtmlPagesTestCase(testtools.TestCase):
     """Smoke tests for the authenticated HTML pages and the HTML-mode
     terminate redirects.
