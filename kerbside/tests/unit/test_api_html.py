@@ -580,7 +580,7 @@ class SecurityHeaderTestCase(testtools.TestCase):
     # Deliberately not an HTML parser, for the reason
     # StaticAssetReferenceTestCase gives: the invariant is about the
     # bytes the browser is handed.
-    INLINE_RE = re.compile(r'<(script|style)([^>]*)>')
+    INLINE_RE = re.compile(r'<(script|style)([^>]*)>', re.IGNORECASE)
     NONCE_RE = re.compile(r"'nonce-([A-Za-z0-9_-]+)'")
 
     PAGES = ('/console', '/session', '/source')
