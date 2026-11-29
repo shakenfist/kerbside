@@ -18,6 +18,7 @@ import importlib
 import json
 import os
 import requests
+import secrets
 import unicodedata
 from webargs import fields
 from webargs.flaskparser import use_kwargs
@@ -134,6 +135,73 @@ jwt = JWTManager(app)
 # verify). Root.get asks about a session rather than requiring one, so it
 # has to recognise all of them, not just the missing case.
 NO_SESSION = (JWTExtendedException, pyjwt.exceptions.PyJWTError)
+
+
+# The pages send no security headers at all before this (issue #761).
+# They render strings which come from the clouds kerbside talks to --
+# console and source names, audit messages -- so Jinja's autoescaping
+# was the only thing between a hostile name and markup injection, and
+# nothing stopped an authenticated page being framed by another origin.
+#
+# default-src 'none' makes every kind of subresource an explicit
+# decision, and everything kerbside serves is first party: the vendored
+# sfui scripts and stylesheets, the logo, and fetches to its own routes
+# by the poll, the login and the terminate buttons.
+#
+# script-src and style-src take a per-response nonce rather than
+# 'unsafe-inline' because the inline blocks are the point: there are
+# five inline scripts and three inline <style> blocks across these
+# templates, kept inline on purpose (docs/development.md, "Template
+# conventions"), and 'unsafe-inline' to permit them would permit an
+# injected one too, which is the whole attack this is for. sfui's lit
+# components style themselves through constructed stylesheets, which
+# style-src does not police, so they need nothing here.
+CSP = ("default-src 'none'; "
+       "script-src 'self' 'nonce-%(nonce)s'; "
+       "style-src 'self' 'nonce-%(nonce)s'; "
+       "img-src 'self'; "
+       "font-src 'self'; "
+       "connect-src 'self'; "
+       "form-action 'self'; "
+       "base-uri 'none'; "
+       "frame-ancestors 'none'")
+
+# X-Frame-Options repeats what CSP's frame-ancestors already says, for
+# a browser which honours only the older header. The other two are
+# unconditional: there is nothing kerbside serves which should be
+# sniffed as a type it did not declare, and nothing a referrer should
+# leak a console uuid to.
+SECURITY_HEADERS = {
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+}
+
+
+@app.before_request
+def mint_csp_nonce():
+    """A nonce for this response's inline scripts and styles.
+
+    Per response, and unpredictable, or it is no better than
+    'unsafe-inline': an attacker who can guess it can label an injected
+    script with it.
+    """
+    flask.g.csp_nonce = secrets.token_urlsafe(16)
+
+
+@app.context_processor
+def template_csp_nonce():
+    """Hand the nonce to the templates, which label their own tags."""
+    return {'csp_nonce': flask.g.get('csp_nonce', '')}
+
+
+@app.after_request
+def add_security_headers(resp):
+    resp.headers['Content-Security-Policy'] = CSP % {
+        'nonce': flask.g.get('csp_nonce', '')}
+    for header, value in SECURITY_HEADERS.items():
+        resp.headers[header] = value
+    return resp
 
 
 def wants_html():

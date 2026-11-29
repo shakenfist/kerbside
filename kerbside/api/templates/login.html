@@ -3,7 +3,7 @@
 {% block title %}Kerbside login{% endblock %}
 
 {% block styles %}
-<style>
+<style nonce="{{ csp_nonce }}">
     /* Local classes are kb-, never sf-, per the convention set in
        base.html. A login form is a single short column, so
        the card is narrowed and centred rather than spanning the
@@ -64,7 +64,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
     // A real form with a submit button, so the Enter key works
     // without a keypress listener reimplementing it.
     var loginForm = document.getElementById('login-form');

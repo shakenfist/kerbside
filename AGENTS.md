@@ -179,6 +179,13 @@ https://www.spice-space.org/spice-protocol.html.
   isolated document. See "Vendored web assets" in
   [`docs/development.md`](docs/development.md).
 
+- **Every inline `<script>` and `<style>` in a template carries
+  `nonce="{{ csp_nonce }}"`.** The Content-Security-Policy admits
+  inline code only by that nonce, so one without it is silently
+  refused by the browser -- there is no browser in CI, and a unit test
+  refuses the omission in its place. See "Security headers" in
+  [`docs/development.md`](docs/development.md).
+
 - **Never attach an event listener to content on a polled page.**
   Every `refresh=True` page morphs a freshly fetched `#kb-content`
   onto the live one every 30 seconds rather than reloading, so live

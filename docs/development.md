@@ -387,9 +387,50 @@ change that does not touch `kerbside/api.py`.
   shared fragment under `templates/includes/`, written in the
   style already there (`var`, function statements, no arrow functions
   or template literals). `kerbside/api/static/` holds only the vendored
-  copy. Moving them into files is part of adding a
-  Content-Security-Policy
-  ([#761](https://github.com/shakenfist/kerbside/issues/761)).
+  copy.
+- **Every inline `<script>` and `<style>` carries
+  `nonce="{{ csp_nonce }}"`.** The Content-Security-Policy permits
+  inline code only by that nonce, so one without it is silently
+  refused by the browser while every unit test still passes. See
+  "Security headers" below, which also names the test that refuses
+  the omission.
+
+### Security headers
+
+Every response carries a `Content-Security-Policy`, plus
+`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`, from the `after_request` hook in
+`kerbside/api.py`. The pages send these because they render strings
+which come from the clouds -- console and source names, audit
+messages -- so Jinja's autoescaping was the only thing between a
+hostile name and markup injection, and nothing stopped an
+authenticated page being framed by another origin
+([#761](https://github.com/shakenfist/kerbside/issues/761)).
+
+The policy is `default-src 'none'` with every kind of subresource
+enumerated, and everything kerbside serves is first party. Inline
+scripts and styles are permitted by a per-response nonce rather than
+`'unsafe-inline'`, because the inline blocks are the point: permitting
+them wholesale would permit an injected one too, which is the attack
+the policy is for. sfui's lit components style themselves through
+constructed stylesheets, which `style-src` does not police, so they
+need nothing. An injected `<style>` is worth refusing on its own:
+without `style-src`, CSS alone can reposition or overlay a control an
+operator is about to click.
+
+`SecurityHeaderTestCase` in `kerbside/tests/unit/test_api_html.py`
+asserts that every inline block on every page carries the nonce the
+header names, that the nonce is fresh per response, and that the
+policy admits no wildcard or `unsafe-` keyword. That test is what
+makes a nonce policy safe to maintain in a tree with no browser in CI
+([#764](https://github.com/shakenfist/kerbside/issues/764)): without
+it, a new inline script would be refused in a browser and nothing here
+would say so.
+
+Verified in Chromium when it landed: all four pages load with no CSP
+violation, and with the nonces stripped from the markup the same
+browser blocks four scripts and two styles, which is the control that
+makes the clean run mean something.
 
 ### Navigation and the login page
 

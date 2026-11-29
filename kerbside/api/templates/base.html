@@ -22,7 +22,7 @@
     <script src="/static/sfui/morphdom-umd.js"></script>
     {% endif %}
 
-    <style>
+    <style nonce="{{ csp_nonce }}">
         /* Local classes are kb-, never sf-, so a reader can tell
            at a glance whether a class comes from the design
            system or from kerbside, and so no local name can ever
@@ -121,7 +121,7 @@
 
     {% block scripts %}{% endblock %}
 
-    <script>
+    <script nonce="{{ csp_nonce }}">
         // Theme wiring. The toggle is a dumb component: it shows
         // the stored preference and reports the user's choice;
         // sf-theme.js owns the cookie and the document element.
@@ -138,7 +138,7 @@
     </script>
 
     {% if navitems %}
-    <script>
+    <script nonce="{{ csp_nonce }}">
         // Auth.delete has no @verify_token, so flask-jwt-extended's
         // cookie CSRF protection does not apply to it and this
         // needs no CSRF header.

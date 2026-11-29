@@ -556,3 +556,134 @@ class StaticAssetReferenceTestCase(testtools.TestCase):
         self._assert_static_references_resolve(
             self.client.get('/console/sf1/u-1234/audit',
                             headers={'Accept': 'text/html'}))
+
+
+class SecurityHeaderTestCase(testtools.TestCase):
+    """Every response carries a CSP, and every inline block is nonced.
+
+    The pages carried no security headers at all before #761. They
+    render strings which come from the clouds -- console and source
+    names, audit messages -- so Jinja's autoescaping was the only thing
+    between a hostile name and markup injection, and nothing stopped an
+    authenticated page being framed by another origin.
+
+    This class is exempt from the markup rule the page tests follow, on
+    the same terms as StaticAssetReferenceTestCase: it names no
+    particular tag or class, and asserts a referential invariant between
+    whatever markup exists and the policy in the header. A rewrite which
+    moves or rewrites a script passes it unchanged; one which adds an
+    inline script a browser would then refuse to run fails it, which is
+    the whole reason a policy with nonces in it can be trusted in a tree
+    with no browser in CI (#764).
+    """
+
+    # Deliberately not an HTML parser, for the reason
+    # StaticAssetReferenceTestCase gives: the invariant is about the
+    # bytes the browser is handed.
+    INLINE_RE = re.compile(r'<(script|style)([^>]*)>')
+    NONCE_RE = re.compile(r"'nonce-([A-Za-z0-9_-]+)'")
+
+    PAGES = ('/console', '/session', '/source')
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+        sources_patch = mock.patch(
+            'kerbside.api.db.get_sources',
+            return_value=[copy.deepcopy(SOURCE)])
+        sources_patch.start()
+        self.addCleanup(sources_patch.stop)
+        consoles_patch = mock.patch(
+            'kerbside.api.db.get_consoles',
+            return_value=[copy.deepcopy(CONSOLE)])
+        consoles_patch.start()
+        self.addCleanup(consoles_patch.stop)
+        sessions_patch = mock.patch(
+            'kerbside.api.db.get_sessions',
+            return_value=copy.deepcopy(SESSIONS))
+        sessions_patch.start()
+        self.addCleanup(sessions_patch.stop)
+
+    def _authenticate(self):
+        # Not in setUp: the login page is the one page which must be
+        # fetched without a session, and it carries inline blocks too.
+        jwt_patch = mock.patch(
+            'kerbside.api.verify_jwt_in_request', return_value=(None, {}))
+        jwt_patch.start()
+        self.addCleanup(jwt_patch.stop)
+
+    def _nonce(self, resp):
+        policy = resp.headers['Content-Security-Policy']
+        nonces = set(self.NONCE_RE.findall(policy))
+        # One value, used for both script-src and style-src.
+        self.assertEqual(1, len(nonces), policy)
+        return nonces.pop()
+
+    def _assert_inline_blocks_are_nonced(self, page, resp):
+        self.assertEqual(200, resp.status_code, page)
+
+        nonce = self._nonce(resp)
+        body = resp.get_data(as_text=True)
+        inline = [(tag, attrs) for tag, attrs
+                  in self.INLINE_RE.findall(body)
+                  if ' src=' not in attrs]
+
+        # A page with no inline blocks would pass vacuously; every page
+        # includes at least base.html's.
+        self.assertNotEqual([], inline, page)
+        for tag, attrs in inline:
+            self.assertIn(
+                'nonce="%s"' % nonce, attrs,
+                'an inline <%s> on %s is not nonced, so a browser '
+                'enforcing the policy would refuse to run it'
+                % (tag, page))
+
+    def test_the_login_page_blocks_are_nonced(self):
+        self._assert_inline_blocks_are_nonced(
+            '/', self.client.get('/', headers={'Accept': 'text/html'}))
+
+    def test_every_authenticated_page_blocks_are_nonced(self):
+        self._authenticate()
+        for page in self.PAGES:
+            self._assert_inline_blocks_are_nonced(
+                page,
+                self.client.get(page, headers={'Accept': 'text/html'}))
+
+    def test_the_nonce_is_fresh_on_every_response(self):
+        # A nonce reused across responses is no better than
+        # 'unsafe-inline' for a page an attacker can see once.
+        first = self._nonce(self.client.get(
+            '/', headers={'Accept': 'text/html'}))
+        second = self._nonce(self.client.get(
+            '/', headers={'Accept': 'text/html'}))
+
+        self.assertNotEqual(first, second)
+
+    def test_the_policy_allows_only_first_party_subresources(self):
+        self._authenticate()
+        resp = self.client.get('/console', headers={'Accept': 'text/html'})
+        policy = resp.headers['Content-Security-Policy']
+
+        self.assertIn("default-src 'none'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertNotIn("'unsafe-inline'", policy)
+        self.assertNotIn("'unsafe-eval'", policy)
+        self.assertNotIn('*', policy)
+
+    def test_the_other_security_headers_are_present(self):
+        # Including on a JSON answer and on a static file, neither of
+        # which renders a template: the headers are added to every
+        # response rather than to the pages only.
+        self._authenticate()
+        for path, accept in (('/console', 'text/html'),
+                             ('/console', 'application/json'),
+                             ('/static/sfui/sf.css', '*/*')):
+            resp = self.client.get(path, headers={'Accept': accept})
+
+            self.assertEqual('DENY', resp.headers['X-Frame-Options'], path)
+            self.assertEqual(
+                'nosniff', resp.headers['X-Content-Type-Options'], path)
+            self.assertEqual(
+                'no-referrer', resp.headers['Referrer-Policy'], path)
+            self.assertIn('Content-Security-Policy', resp.headers, path)
