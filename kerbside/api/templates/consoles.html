@@ -160,15 +160,23 @@
                         {# Labelled because the visible summary is a
                            bare number and the icon beside it is
                            aria-hidden, so nothing else says what the
-                           number counts. #}
-                        <summary aria-label="{{ console.token_count }} active authentication tokens">
+                           number counts.
+
+                           One variable serves both the label and the
+                           visible sentence below, so a console with a
+                           single token cannot read "1 tokens" in one
+                           place and "1 token" in the other (#763). #}
+                        {% set token_s = '' if console.token_count == 1 else 's' %}
+                        <summary aria-label="{{ console.token_count }} active authentication token{{ token_s }}">
                             <span class="kb-summary-label"
                                   >{{ console.token_count }}{% include 'icons/tokens.svg' %}</span>
                         </summary>
                         <div class="kb-disclosure-body">
                             <p>
-                                There are {{ console.token_count }} active
-                                authentication tokens for this console.
+                                There {{ 'is' if console.token_count == 1 else 'are' }}
+                                {{ console.token_count }} active
+                                authentication token{{ token_s }} for this
+                                console.
                             </p>
 
                             <p>

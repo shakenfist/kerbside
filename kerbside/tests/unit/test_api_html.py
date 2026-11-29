@@ -195,6 +195,41 @@ class HtmlPagesTestCase(testtools.TestCase):
         self.assertIn('quietvm', body)
         self.assertNotIn('sekrit-hypervisor-ticket', body)
 
+    @mock.patch('kerbside.api.db.get_consoles')
+    def test_consoles_page_counts_one_token_in_the_singular(
+            self, mock_get_consoles):
+        # The count appears twice on the page -- in the disclosure's
+        # accessible label and in the sentence inside it -- and both read
+        # "1 active authentication tokens" before #763. Asserting the
+        # absence of the plural phrase covers both without naming either
+        # piece of markup.
+        one_token = copy.deepcopy(CONSOLE)
+        one_token['token_count'] = 1
+        mock_get_consoles.return_value = [one_token]
+
+        resp = self.client.get('/console', headers={'Accept': 'text/html'})
+
+        self.assertEqual(200, resp.status_code)
+        body = resp.get_data(as_text=True)
+        self.assertIn('There is', body)
+        self.assertIn('1 active authentication token', body)
+        self.assertNotIn('active authentication tokens', body)
+
+    @mock.patch('kerbside.api.db.get_consoles')
+    def test_consoles_page_counts_two_tokens_in_the_plural(
+            self, mock_get_consoles):
+        # The pair to the test above: the singular fix must not make
+        # every count singular. CONSOLE carries token_count 2.
+        mock_get_consoles.return_value = [copy.deepcopy(CONSOLE)]
+
+        resp = self.client.get('/console', headers={'Accept': 'text/html'})
+
+        self.assertEqual(200, resp.status_code)
+        body = resp.get_data(as_text=True)
+        self.assertIn('There are', body)
+        self.assertIn('2 active authentication tokens', body)
+        self.assertNotIn('There is', body)
+
     @mock.patch('kerbside.api.db.get_sessions')
     def test_sessions_page_renders(self, mock_get_sessions):
         mock_get_sessions.return_value = copy.deepcopy(SESSIONS)
