@@ -356,10 +356,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/proxmox-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
@@ -533,14 +529,6 @@
     },
     {
       "path": "demo",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/direct-qemu-functional.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/sf-e2e-functional.yml",
       "author": "mikal"
     },
     {

@@ -13,10 +13,6 @@
       "sha": "de759456f2cb3f1f1995bbe1dd43755ccb619a3c",
       "date": "2026-11-23"
     },
-    ".github/workflows/direct-qemu-functional.yml": {
-      "sha": "ddfe654d68f31d4acf89b26ae3d877c992ffc37b",
-      "date": "2026-11-27"
-    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
@@ -33,10 +29,6 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
-    ".github/workflows/proxmox-functional.yml": {
-      "sha": "03d8ea99b5d11517e3c2cea1361718f9836a1b18",
-      "date": "2026-11-23"
-    },
     ".github/workflows/pypi-storage-check.yml": {
       "sha": "b4ea2a75e61abba4bcfd122d9f0d8222f1b25607",
       "date": "2026-08-24"
@@ -44,10 +36,6 @@
     ".github/workflows/rust.yml": {
       "sha": "c6816b6f94d21ed3173e8829534722bb5f5ae61d",
       "date": "2026-11-23"
-    },
-    ".github/workflows/sf-e2e-functional.yml": {
-      "sha": "0b70191d7a0b73677131c490941dc4fa23ad1dc1",
-      "date": "2026-11-27"
     },
     ".skillsaw.yaml": {
       "sha": "7f2245e1fb8311d66a1aac849346283ee7441425",
