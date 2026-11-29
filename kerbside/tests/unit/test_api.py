@@ -1,3 +1,4 @@
+import flask_jwt_extended
 import json
 import os
 from sqlalchemy import create_engine
@@ -227,6 +228,95 @@ class TerminateApiTestCase(testtools.TestCase):
 
         self.assertEqual(405, resp.status_code)
         mock_request.assert_not_called()
+
+
+class CsrfEnforcementTestCase(testtools.TestCase):
+    """The terminate POSTs must refuse a cookie session with no CSRF token.
+
+    Protection against the blind CSRF of #133 rests on
+    flask-jwt-extended's double-submit check: a browser authenticates
+    with the JWT cookie, so a cross-site POST cannot also carry the
+    matching X-CSRF-TOKEN header. Every other test in this file stubs
+    verify_jwt_in_request out, so until now that behaviour was proven
+    only by a throwaway probe against flask-jwt-extended 4.7.4 in August
+    2026, and nothing would notice kerbside's own wiring changing -- the
+    locations passed to verify_jwt_in_request, the cookie names, or the
+    library's semantics moving under Renovate (#760).
+
+    This class therefore mints a real token with create_access_token and
+    goes through the real verifier. The matrix is the one recorded in
+    docs/development.md under "Destructive actions". The db layer is
+    still mocked, so a regression fails as a status code mismatch rather
+    than as a database error.
+    """
+
+    ROUTES = (
+        ('/console/src/u/terminate', 'kerbside.db.get_tokens_by_console',
+         [{'token': 'tok', 'session_id': 'sess-1', 'source': 'src',
+           'uuid': 'u'}]),
+        ('/session/sess-2/terminate', 'kerbside.db.get_token_by_session_id',
+         {'token': 'tok', 'session_id': 'sess-2', 'source': 'src',
+          'uuid': 'u'}),
+    )
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+        for target in ('kerbside.db.request_session_termination',
+                       'kerbside.db.add_audit_event',
+                       'kerbside.db.remove_session'):
+            patch = mock.patch(target)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        with api.app.app_context():
+            self.token = api.create_access_token(
+                identity='alice', additional_claims={'kerbside_admin': True})
+            self.csrf = flask_jwt_extended.get_csrf_token(self.token)
+
+    def _post(self, route, cookie=False, csrf_header=None, bearer=False):
+        headers = {'Accept': 'application/json'}
+        if csrf_header is not None:
+            headers['X-CSRF-TOKEN'] = csrf_header
+        if bearer:
+            headers['Authorization'] = 'Bearer %s' % self.token
+
+        client = api.app.test_client()
+        if cookie:
+            client.set_cookie('access_token_cookie', self.token)
+        return client.post(route, headers=headers)
+
+    def test_cookie_post_without_csrf_header_is_refused(self):
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(route, cookie=True)
+            self.assertEqual(401, resp.status_code, route)
+            self.assertIn('CSRF', resp.get_data(as_text=True), route)
+
+    def test_cookie_post_with_the_right_csrf_header_is_allowed(self):
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(route, cookie=True, csrf_header=self.csrf)
+            self.assertEqual(200, resp.status_code, route)
+
+    def test_cookie_post_with_a_wrong_csrf_header_is_refused(self):
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(
+                    route, cookie=True, csrf_header='not-the-csrf-token')
+            self.assertEqual(401, resp.status_code, route)
+
+    def test_bearer_post_needs_no_csrf_header(self):
+        # An API client sending the JWT in a header is not a browser
+        # attached to a cookie, so the double-submit check does not apply
+        # and must not be made to apply: the CI lanes and the client
+        # library POST this way.
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(route, bearer=True)
+            self.assertEqual(200, resp.status_code, route)
 
 
 class SfTokenApiTestCase(testtools.TestCase):

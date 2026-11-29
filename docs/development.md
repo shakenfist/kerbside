@@ -454,8 +454,7 @@ The browser authenticates with the JWT cookie, so these POSTs are
 covered by flask-jwt-extended's double-submit CSRF check, which is
 what fixed the blind CSRF of
 [#133](https://github.com/shakenfist/kerbside/issues/133). With
-kerbside's wiring, measured against flask-jwt-extended 4.7.4 in August
-2026:
+kerbside's wiring:
 
 | Request | Result |
 |---------|--------|
@@ -465,9 +464,12 @@ kerbside's wiring, measured against flask-jwt-extended 4.7.4 in August
 | POST with the cookie and a wrong token | 401 `CSRF double submit tokens do not match` |
 | POST with `Authorization: Bearer`, no cookie | 200 |
 
-The unit tests patch `verify_jwt_in_request` out, so nothing in CI
-asserts that table yet
-([#760](https://github.com/shakenfist/kerbside/issues/760)).
+Every row but the first is asserted in CI by
+`CsrfEnforcementTestCase` in `kerbside/tests/unit/test_api.py`, which
+mints a real token and goes through the real verifier rather than
+patching `verify_jwt_in_request` out as the rest of that file does. The
+GET row is asserted as a 405 by `TerminateApiTestCase`, since the
+routes refuse GET outright. Change this table and that test together.
 "Previewing templates" below says where to look when a live terminate
 returns an unexpected 401.
 
