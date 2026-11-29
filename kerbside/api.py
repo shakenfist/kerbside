@@ -10,13 +10,16 @@ import flask
 from flask_jwt_extended import (
     JWTManager, verify_jwt_in_request,
     create_access_token, set_access_cookies, unset_jwt_cookies)
-from flask_jwt_extended.exceptions import NoAuthorizationError
+from flask_jwt_extended.exceptions import (
+    InvalidHeaderError, JWTDecodeError, NoAuthorizationError, WrongTokenError)
 from flask_request_id import RequestID
+import jwt as pyjwt
 import flask_restful
 import importlib
 import json
 import os
 import requests
+import secrets
 import unicodedata
 from webargs import fields
 from webargs.flaskparser import use_kwargs
@@ -80,25 +83,226 @@ def require_configured_auth_secret_seed(seed):
 require_configured_auth_secret_seed(config.AUTH_SECRET_SEED)
 app.config['JWT_SECRET_KEY'] = config.AUTH_SECRET_SEED
 
-# NOTE(mikal): JWT_COOKIE_CSRF_PROTECT is already the flask-jwt-extended
-# default, so setting it changes nothing today. It is pinned here anyway
-# because the CSRF protection of every state changing endpoint rests on that
-# default, and dependency upgrades land automatically -- a future flip of the
-# library's default must not silently unprotect these routes.
-#
-# JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on cross-site
-# subrequests, which is the <img src=...> vector described by issue #133. That
-# matters for the one destructive GET which remains, ConsolesProxyVirtViewer,
-# tracked as issue #319. Lax rather than Strict because kerbside is linked to
-# from other console UIs, and under Strict following such a link would land
-# the operator on the login page.
-#
-# JWT_COOKIE_SECURE is deliberately not set: it would break the plain HTTP CI
-# lanes and local development; making it configurable is issue #759.
-app.config['JWT_COOKIE_CSRF_PROTECT'] = True
-app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
+
+def configure_session_cookies(flask_app):
+    """Set the attributes of the session cookies the web interface issues.
+
+    NOTE(mikal): JWT_COOKIE_CSRF_PROTECT is already the
+    flask-jwt-extended default, so setting it changes nothing today. It
+    is pinned here anyway because the CSRF protection of every state
+    changing endpoint rests on that default, and dependency upgrades land
+    automatically -- a future flip of the library's default must not
+    silently unprotect these routes. CsrfEnforcementTestCase asserts the
+    protection itself.
+
+    JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on
+    cross-site subrequests, which is the <img src=...> vector described
+    by issue #133. That matters for the one destructive GET which
+    remains, ConsolesProxyVirtViewer, tracked as issue #319. Lax rather
+    than Strict because kerbside is linked to from other console UIs, and
+    under Strict following such a link would land the operator on the
+    login page.
+
+    JWT_COOKIE_SECURE adds the Secure attribute to both session cookies,
+    so a browser will not send them over plain HTTP even if something
+    points it at an http:// URL for this host (issue #759). It follows
+    API_COOKIE_SECURE, which defaults on.
+
+    That is a setting rather than something read from the request because
+    neither answer is available here. Behind a TLS-terminating reverse
+    proxy -- the deployment the documentation recommends -- the browser
+    speaks HTTPS while Kerbside is handed plain HTTP on loopback, and
+    nothing is configured to forward the original scheme, so
+    request.is_secure would say no for a deployment which is HTTPS to
+    every browser it serves. Only the operator knows.
+
+    This is a function so that a test can rebuild the configuration from
+    a patched setting, rather than only being able to patch the Flask
+    configuration this writes.
+    """
+    flask_app.config['JWT_COOKIE_CSRF_PROTECT'] = True
+    flask_app.config['JWT_COOKIE_SAMESITE'] = 'Lax'
+    flask_app.config['JWT_COOKIE_SECURE'] = config.API_COOKIE_SECURE
+
+
+configure_session_cookies(app)
 
 jwt = JWTManager(app)
+
+
+# The exceptions raised when a request carries no usable session: the
+# library's own (a missing token, an unreadable Authorization header, a
+# token which decodes but is not a usable access token) and PyJWT's
+# (expired, malformed, a signature which does not verify). Root.get asks
+# about a session rather than requiring one, so it has to recognise all
+# of them, not just the missing case.
+#
+# Deliberately an allowlist rather than JWTExtendedException, so that a
+# refusal which is not about the session re-raises into the JSON path
+# instead of becoming a login redirect and a logout. CSRFError is the
+# one that matters today: a session which authenticated perfectly well
+# and a POST which failed the double submit check must be answered with
+# the 401 naming the CSRF problem, for a browser as much as for an API
+# client, or an operator with a stale csrf_access_token cookie is logged
+# out with no explanation and the matrix under "Destructive actions" in
+# docs/development.md is false for text/html. The library's remaining
+# exceptions need a blocklist, a fresh-token requirement, a user loader,
+# a claims verifier or a query string token location, none of which
+# kerbside configures; generic_wrapper answers all of them with a 401 if
+# they ever appear. NoSessionTaxonomyTestCase refuses a library upgrade
+# which adds one neither list has classified.
+NO_SESSION = (
+    NoAuthorizationError,
+    InvalidHeaderError,
+    JWTDecodeError,
+    WrongTokenError,
+    pyjwt.exceptions.PyJWTError,
+)
+
+
+# The pages send no security headers at all before this (issue #761).
+# They render strings which come from the clouds kerbside talks to --
+# console and source names, audit messages -- so Jinja's autoescaping
+# was the only thing between a hostile name and markup injection, and
+# nothing stopped an authenticated page being framed by another origin.
+#
+# default-src 'none' makes every kind of subresource an explicit
+# decision, and everything kerbside serves is first party: the vendored
+# sfui scripts and stylesheets, the logo, and fetches to its own routes
+# by the poll, the login and the terminate buttons.
+#
+# script-src and style-src take a per-response nonce rather than
+# 'unsafe-inline' because the inline blocks are the point: there are
+# five inline scripts and three inline <style> blocks across these
+# templates, kept inline on purpose (docs/development.md, "Template
+# conventions"), and 'unsafe-inline' to permit them would permit an
+# injected one too, which is the whole attack this is for.
+#
+# sfui's lit components style themselves through constructed
+# stylesheets, which style-src does not police -- but only where
+# adoptedStyleSheets exists. Where it does not, lit falls back to
+# injecting a <style> element into the shadow root and nonces it from
+# window.litNonce, which base.html sets, so that fallback is permitted
+# too rather than leaving the components unstyled on that browser.
+CSP = ("default-src 'none'; "
+       "script-src 'self' 'nonce-%(nonce)s'; "
+       "style-src 'self' 'nonce-%(nonce)s'; "
+       "img-src 'self'; "
+       "font-src 'self'; "
+       "connect-src 'self'; "
+       "form-action 'self'; "
+       "base-uri 'none'; "
+       "frame-ancestors 'none'")
+
+# X-Frame-Options repeats what CSP's frame-ancestors already says, for
+# a browser which honours only the older header. The other two are
+# unconditional: there is nothing kerbside serves which should be
+# sniffed as a type it did not declare, and nothing a referrer should
+# leak a console uuid to.
+SECURITY_HEADERS = {
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+}
+
+
+def csp_nonce():
+    """This response's nonce for its inline scripts and styles.
+
+    Per response, and unpredictable, or it is no better than
+    'unsafe-inline': an attacker who can guess it can label an injected
+    script with it. Both callers come through here, so the markup and
+    the header cannot disagree.
+
+    Minted on demand rather than in a before_request read with a
+    default, because there is no good value for that default: a
+    before_request which short-circuited with a response -- RequestID
+    is registered ahead of anything kerbside could add -- would leave
+    the header saying 'nonce-', an invalid source expression a browser
+    discards, and the templates emitting nonce="", which refuses every
+    inline block on the page with nothing said anywhere.
+    """
+    nonce = flask.g.get('csp_nonce', None)
+    if not nonce:
+        nonce = secrets.token_urlsafe(16)
+        flask.g.csp_nonce = nonce
+    return nonce
+
+
+@app.context_processor
+def template_csp_nonce():
+    """Hand the nonce to the templates, which label their own tags."""
+    return {'csp_nonce': csp_nonce()}
+
+
+@app.after_request
+def add_security_headers(resp):
+    resp.headers['Content-Security-Policy'] = CSP % {'nonce': csp_nonce()}
+    for header, value in SECURITY_HEADERS.items():
+        resp.headers[header] = value
+    return resp
+
+
+def wants_html():
+    """Whether this request asked for a page rather than JSON.
+
+    A request with no Accept header at all is treated as a browser,
+    which is the convention every one of these endpoints has followed
+    since they learnt to render HTML. curl and requests both send */*,
+    so an API client is unaffected either way.
+    """
+    return flask.request.headers.get(
+        'Accept', 'text/html').find('text/html') != -1
+
+
+def session_cookie_will_be_discarded():
+    """Whether the browser will throw the session cookie away.
+
+    The one failure mode of api_cookie_secure an operator cannot
+    diagnose from the browser: the login succeeds, the browser discards
+    a Secure cookie which did not arrive over HTTPS, the next request
+    arrives unauthenticated and the login page comes back with nothing
+    said anywhere. The TLS-terminating reverse proxy case is the normal
+    deployment and must not warn, so a request which says it was HTTPS
+    at the proxy counts as secure here even though configure_session_cookies
+    deliberately does not read it (a header a client can set must not
+    decide whether the cookie is protected).
+    """
+    return (config.API_COOKIE_SECURE
+            and not flask.request.is_secure
+            and flask.request.headers.get('X-Forwarded-Proto', '') != 'https')
+
+
+def clear_session_cookies(resp):
+    """Clear the session cookies, if this request presented one.
+
+    Only if it did: SameSite=Lax withholds the cookie from a cross site
+    POST, so a hostile page which submits one at a protected route
+    reaches the no-session path, and clearing unconditionally there
+    would let it log an operator out of a session it never saw. Nothing
+    is gained by clearing credentials which were not presented.
+    """
+    cookie = flask.current_app.config['JWT_ACCESS_COOKIE_NAME']
+    if flask.request.cookies.get(cookie) is not None:
+        unset_jwt_cookies(resp)
+    return resp
+
+
+def login_redirect():
+    """Send a browser whose session has gone back to the login page.
+
+    The cookies are cleared on the way out, so that "/" is reached
+    without the session which was just refused.
+
+    shakenfist_utilities' generic_wrapper already answers an expired or
+    malformed JWT this way for a request which asked for HTML, which is
+    why an operator whose session expired did land on the login page
+    rather than on JSON. It does not do so for a *missing* one, the case
+    an operator reaches by navigating to a page after their cookie was
+    cleared or their session expired on another tab, and nothing in
+    kerbside made the choice for itself.
+    """
+    return clear_session_cookies(flask.redirect('/', code=302))
 
 
 OPENSTACK_CLIENT = None
@@ -117,12 +321,19 @@ KEYSTONE_SESSION = None
 # A decorator to protect endpoints which require authentication
 def verify_token(func):
     def wrapper(*args, **kwargs):
-        # Ensure there is a valid JWT with a correct signature
+        # Ensure there is a valid JWT with a correct signature. A request
+        # for a page which has no usable session is sent to the login
+        # page; anything else is re-raised for shakenfist_utilities'
+        # generic_wrapper, which is what turns it into the JSON refusal
+        # the API consumers and the CI lanes are written against (issue
+        # #762).
         try:
             _, jwt_data = verify_jwt_in_request(
                 False, False, False, ['headers', 'cookies'], True)
-        except NoAuthorizationError as e:
-            raise e
+        except NO_SESSION:
+            if wants_html():
+                return login_redirect()
+            raise
 
         # Keep the verified claims for session_is_admin() and
         # session_username()
@@ -199,7 +410,7 @@ def get_nav_items(current):
 class Root(sf_api.Resource):
     def get(self):
         # For API clients, we are just a static page here
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') == -1:
+        if not wants_html():
             resp = flask.Response(
                 json.dumps({
                     'capabilities': [],
@@ -214,8 +425,14 @@ class Root(sf_api.Resource):
         try:
             _, jwt_data = verify_jwt_in_request(
                 False, False, False, ['headers', 'cookies'], True)
-        except NoAuthorizationError:
-            # Login request
+        except NO_SESSION:
+            # Login request. Every no-session case lands here, not just
+            # the missing one, because this is where verify_token sends
+            # a browser whose session has gone. An expired cookie which
+            # raised past this point used to reach the generic wrapper,
+            # which redirected back to "/" again, so the login page
+            # took a second round trip and arrived only because that
+            # redirect cleared the cookie on its way (issue #762).
             resp = flask.Response(
                 flask.render_template(
                     'login.html',
@@ -223,6 +440,11 @@ class Root(sf_api.Resource):
                     refresh=False, when=datetime.datetime.now()),
                 mimetype='text/html')
             resp.status_code = 200
+            # Whatever was presented is of no further use, and leaving it
+            # in the browser means every later navigation starts with the
+            # same refusal. A request which presented nothing has nothing
+            # to clear.
+            clear_session_cookies(resp)
 
         if not resp:
             return flask.redirect('/source', code=302)
@@ -366,6 +588,18 @@ class Auth(sf_api.Resource):
             'expires_in': config.API_TOKEN_DURATION * 60
         }
         if as_cookie:
+            if session_cookie_will_be_discarded():
+                LOG.with_fields({
+                    'request-id': flask.request.environ.get(
+                        'FLASK_REQUEST_ID', 'none'),
+                    }).warning(
+                    'Issuing a Secure session cookie to a login which '
+                    'arrived over plain HTTP; the browser will discard it '
+                    'and the operator will be returned to the login page. '
+                    'Set api_cookie_secure = false if this deployment '
+                    'really is served over HTTP, or terminate TLS in front '
+                    'of kerbside and pass X-Forwarded-Proto.')
+
             resp = flask.Response(
                 json.dumps(result, indent=4, sort_keys=True),
                 mimetype='application/json')
@@ -394,7 +628,7 @@ class Auth(sf_api.Resource):
 class Consoles(sf_api.Resource):
     @verify_token
     def get(self):
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             resp = flask.Response(
                 flask.render_template(
                     'consoles.html', consoles=db.get_consoles(),
@@ -437,7 +671,7 @@ class ConsolesAudit(sf_api.Resource):
     @verify_token
     @use_kwargs(get_args, location='query')
     def get(self, source=None, uuid=None, limit=20):
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             resp = flask.Response(
                 flask.render_template(
                     'audit.html', console=db.get_console(source, uuid),
@@ -779,7 +1013,7 @@ class ConsolesTerminate(sf_api.Resource):
                 reason='console terminated by request')
             tokens.append(token['token'])
 
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             return flask.redirect('/console', code=302)
 
         resp = flask.Response(
@@ -1047,7 +1281,7 @@ class SfToken(sf_api.Resource):
 class Sessions(sf_api.Resource):
     @verify_token
     def get(self):
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             resp = flask.Response(
                 flask.render_template(
                     'sessions.html', sessions=db.get_sessions(),
@@ -1074,7 +1308,7 @@ class SessionTerminate(sf_api.Resource):
             token['session_id'], token['source'], token['uuid'],
             reason='session terminated by request')
 
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             return flask.redirect('/session', code=302)
 
         resp = flask.Response(
@@ -1090,7 +1324,7 @@ class SessionTerminate(sf_api.Resource):
 class Sources(sf_api.Resource):
     @verify_token
     def get(self):
-        if flask.request.headers.get('Accept', 'text/html').find('text/html') != -1:
+        if wants_html():
             resp = flask.Response(
                 flask.render_template(
                     'sources.html', sources=db.get_sources(),

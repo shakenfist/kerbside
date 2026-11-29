@@ -1,3 +1,6 @@
+import flask_jwt_extended
+from flask_jwt_extended import exceptions as jwt_exceptions
+import inspect
 import json
 import os
 from sqlalchemy import create_engine
@@ -227,6 +230,185 @@ class TerminateApiTestCase(testtools.TestCase):
 
         self.assertEqual(405, resp.status_code)
         mock_request.assert_not_called()
+
+
+class CsrfEnforcementTestCase(testtools.TestCase):
+    """The terminate POSTs must refuse a cookie session with no CSRF token.
+
+    Protection against the blind CSRF of #133 rests on
+    flask-jwt-extended's double-submit check: a browser authenticates
+    with the JWT cookie, so a cross-site POST cannot also carry the
+    matching X-CSRF-TOKEN header. Every other test in this file stubs
+    verify_jwt_in_request out, so until now that behaviour was proven
+    only by a throwaway probe against flask-jwt-extended 4.7.4 in August
+    2026, and nothing would notice kerbside's own wiring changing -- the
+    locations passed to verify_jwt_in_request, the cookie names, or the
+    library's semantics moving under Renovate (#760).
+
+    This class therefore mints a real token with create_access_token and
+    goes through the real verifier. The matrix is the one recorded in
+    docs/development.md under "Destructive actions". The db layer is
+    still mocked, so a regression fails as a status code mismatch rather
+    than as a database error.
+
+    Every row runs for both content types. A browser is the only client
+    the CSRF check applies to, so the Accept: text/html case is the one
+    that matters most, and it is the one a catch of the library's
+    exception base class quietly turned into a login redirect and a
+    logout: refused either way, but indistinguishable from a session
+    which had gone, and an operator carrying a stale csrf_access_token
+    cookie logged out rather than told why.
+    """
+
+    ROUTES = (
+        ('/console/src/u/terminate', 'kerbside.db.get_tokens_by_console',
+         [{'token': 'tok', 'session_id': 'sess-1', 'source': 'src',
+           'uuid': 'u'}]),
+        ('/session/sess-2/terminate', 'kerbside.db.get_token_by_session_id',
+         {'token': 'tok', 'session_id': 'sess-2', 'source': 'src',
+          'uuid': 'u'}),
+    )
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+        for target in ('kerbside.db.request_session_termination',
+                       'kerbside.db.add_audit_event',
+                       'kerbside.db.remove_session'):
+            patch = mock.patch(target)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        with api.app.app_context():
+            self.token = api.create_access_token(
+                identity='alice', additional_claims={'kerbside_admin': True})
+            self.csrf = flask_jwt_extended.get_csrf_token(self.token)
+
+    def _post(self, route, cookie=False, csrf_header=None, bearer=False,
+              accept='application/json'):
+        headers = {'Accept': accept}
+        if csrf_header is not None:
+            headers['X-CSRF-TOKEN'] = csrf_header
+        if bearer:
+            headers['Authorization'] = 'Bearer %s' % self.token
+
+        client = api.app.test_client()
+        if cookie:
+            client.set_cookie('access_token_cookie', self.token)
+        return client.post(route, headers=headers)
+
+    def test_cookie_post_without_csrf_header_is_refused(self):
+        for accept in ('application/json', 'text/html'):
+            for route, db_call, value in self.ROUTES:
+                with mock.patch(db_call, return_value=value):
+                    resp = self._post(route, cookie=True, accept=accept)
+                where = '%s as %s' % (route, accept)
+                self.assertEqual(401, resp.status_code, where)
+                self.assertIn('CSRF', resp.get_data(as_text=True), where)
+
+    def test_cookie_post_with_the_right_csrf_header_is_allowed(self):
+        # The HTML answer to an accepted terminate is the redirect back
+        # to the page the operator was on, not a 200 body: what is being
+        # asserted here is that the check passed, which either status
+        # says and a 401 does not.
+        for accept, allowed in (('application/json', 200), ('text/html', 302)):
+            for route, db_call, value in self.ROUTES:
+                with mock.patch(db_call, return_value=value):
+                    resp = self._post(route, cookie=True,
+                                      csrf_header=self.csrf, accept=accept)
+                self.assertEqual(allowed, resp.status_code,
+                                 '%s as %s' % (route, accept))
+
+    def test_cookie_post_with_a_wrong_csrf_header_is_refused(self):
+        for accept in ('application/json', 'text/html'):
+            for route, db_call, value in self.ROUTES:
+                with mock.patch(db_call, return_value=value):
+                    resp = self._post(
+                        route, cookie=True, csrf_header='not-the-csrf-token',
+                        accept=accept)
+                where = '%s as %s' % (route, accept)
+                self.assertEqual(401, resp.status_code, where)
+                self.assertIn('CSRF', resp.get_data(as_text=True), where)
+
+    def test_a_refused_csrf_does_not_clear_the_session(self):
+        # The session authenticated; the request did not. Clearing the
+        # cookies here would log out an operator whose csrf_access_token
+        # cookie had gone stale, on a page which then offers them a
+        # login form instead of saying what was wrong.
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(route, cookie=True, accept='text/html')
+            self.assertEqual([], resp.headers.getlist('Set-Cookie'), route)
+
+    def test_bearer_post_needs_no_csrf_header(self):
+        # An API client sending the JWT in a header is not a browser
+        # attached to a cookie, so the double-submit check does not apply
+        # and must not be made to apply: the CI lanes and the client
+        # library POST this way.
+        for route, db_call, value in self.ROUTES:
+            with mock.patch(db_call, return_value=value):
+                resp = self._post(route, bearer=True)
+            self.assertEqual(200, resp.status_code, route)
+
+
+class NoSessionTaxonomyTestCase(testtools.TestCase):
+    """Every JWT refusal is either a dead session or is not.
+
+    api.NO_SESSION is what decides whether a refusal becomes a login
+    page or the JSON 401 the API consumers and the CI lanes are written
+    against, so the membership is behaviour, not housekeeping. It was
+    the library's exception base class until a review pointed out that
+    this swept up CSRFError with it.
+
+    The second test is the one with a future: it fails when a
+    flask-jwt-extended upgrade introduces an exception that neither list
+    has considered, which is the only moment at which anybody will.
+    """
+
+    # Refusals which are about this request rather than about the
+    # session, and so must reach generic_wrapper's 401 rather than the
+    # login page. CSRFError is the live one; the rest need a blocklist,
+    # a fresh-token requirement, a user loader, a claims verifier or a
+    # query string token location, none of which kerbside configures.
+    NOT_A_DEAD_SESSION = {
+        'CSRFError',
+        'FreshTokenRequired',
+        'InvalidQueryParamError',
+        'RevokedTokenError',
+        'UserClaimsVerificationError',
+        'UserLookupError',
+    }
+
+    def test_a_csrf_refusal_is_not_a_dead_session(self):
+        self.assertFalse(
+            issubclass(jwt_exceptions.CSRFError, api.NO_SESSION),
+            'a CSRF refusal would become a login redirect and a logout')
+        # The cases which are, including the one #762 was about.
+        for exc in (jwt_exceptions.NoAuthorizationError,
+                    jwt_exceptions.JWTDecodeError,
+                    jwt_exceptions.InvalidHeaderError,
+                    jwt_exceptions.WrongTokenError):
+            self.assertTrue(issubclass(exc, api.NO_SESSION), exc.__name__)
+
+    def test_every_library_exception_is_classified(self):
+        library = {
+            name for name, obj in vars(jwt_exceptions).items()
+            if inspect.isclass(obj)
+            and issubclass(obj, jwt_exceptions.JWTExtendedException)
+            and obj is not jwt_exceptions.JWTExtendedException}
+        dead = {cls.__name__ for cls in api.NO_SESSION}
+
+        self.assertEqual(
+            set(), library - (dead | self.NOT_A_DEAD_SESSION),
+            'flask-jwt-extended has an exception kerbside has not decided '
+            'about: either it means the session is unusable, and belongs in '
+            'api.NO_SESSION, or it does not, and belongs in '
+            'NOT_A_DEAD_SESSION here')
+        self.assertEqual(
+            set(), dead & self.NOT_A_DEAD_SESSION,
+            'an exception is in both lists')
 
 
 class SfTokenApiTestCase(testtools.TestCase):
@@ -1354,6 +1536,167 @@ class AuthAdminClaimTestCase(testtools.TestCase):
 
         self.assertEqual(500, resp.status_code)
         self.create_token.assert_not_called()
+
+
+class SessionCookieTestCase(testtools.TestCase):
+    """The session cookies login sets carry Secure unless told otherwise.
+
+    The web interface authenticates with a cookie, so without the Secure
+    attribute a browser will send the session JWT over plain HTTP if
+    anything ever points it at an http:// URL for the same host (issue
+    #759). API_COOKIE_SECURE defaults on and configure_session_cookies()
+    is what carries it to the cookie.
+
+    Keystone is mocked at the lazily imported module globals, so a login
+    succeeds without one.
+    """
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+        keystone_exceptions = mock.MagicMock()
+        keystone_exceptions.http.NotFound = type(
+            'NotFound', (Exception,), {})
+        keystone_exceptions.http.Unauthorized = type(
+            'Unauthorized', (Exception,), {})
+        keystone_exceptions.connection.SSLError = type(
+            'SSLError', (Exception,), {})
+
+        keystone = mock.MagicMock()
+        group = mock.MagicMock()
+        group.name = 'kerbside'
+        group.id = 'kerbside-id'
+        keystone.groups.list.return_value = [group]
+        keystone_client = mock.MagicMock()
+        keystone_client.Client.return_value = keystone
+
+        keystone_session = mock.MagicMock()
+        keystone_session.Session.return_value.get_user_id.return_value = (
+            'user-id')
+        keystone_session.Session.return_value.get_token.return_value = (
+            'os-token')
+
+        for name, value in [
+                ('KEYSTONE_V3', mock.MagicMock()),
+                ('KEYSTONE_CLIENT', keystone_client),
+                ('KEYSTONE_EXCEPTIONS', keystone_exceptions),
+                ('KEYSTONE_SESSION', keystone_session)]:
+            patch = mock.patch.object(api, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        patch = mock.patch.object(
+            api.config, 'KEYSTONE_ACCESS_GROUP', 'kerbside')
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def _cookie_login(self):
+        resp = self.client.post(
+            '/auth',
+            json={'username': 'alice', 'password': 'pw', 'as_cookie': True})
+        self.assertEqual(200, resp.status_code)
+        cookies = resp.headers.getlist('Set-Cookie')
+        # Both the session JWT and its CSRF double-submit value are set.
+        self.assertEqual(2, len(cookies), cookies)
+        return cookies
+
+    def _set_setting(self, value):
+        # The Flask configuration is built from the setting at import, so
+        # a test of the other value has to rebuild it, and put back what
+        # the rest of the suite expects afterwards. Cleanups run last in
+        # first out, so the rebuild is registered first: it has to happen
+        # after the setting is restored, not before, or the Flask
+        # configuration is left holding this test's value.
+        self.addCleanup(api.configure_session_cookies, api.app)
+        patch = mock.patch.object(api.config, 'API_COOKIE_SECURE', value)
+        patch.start()
+        self.addCleanup(patch.stop)
+        api.configure_session_cookies(api.app)
+
+    def test_cookies_are_secure_by_default(self):
+        # Deliberately configures nothing: this is the setting's default
+        # reaching the cookie, so flipping that default fails here rather
+        # than only in the example configuration's coverage test.
+        self.assertTrue(api.config.API_COOKIE_SECURE)
+
+        for cookie in self._cookie_login():
+            self.assertIn('Secure', cookie)
+
+    def test_cookies_are_not_secure_when_the_setting_is_off(self):
+        # A deployment served over plain HTTP: a browser would not return
+        # a Secure cookie to an http:// origin, so insisting on it there
+        # means nobody can log in at all.
+        self._set_setting(False)
+
+        for cookie in self._cookie_login():
+            self.assertNotIn('Secure', cookie)
+
+    def test_the_warning_is_silent_when_the_setting_is_off(self):
+        # Nothing to warn about: the cookie is not Secure, so a browser
+        # on an http:// origin returns it.
+        self._set_setting(False)
+
+        with mock.patch.object(api, 'LOG') as mock_log:
+            self._cookie_login()
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_a_plain_http_cookie_login_says_so(self):
+        # The failure this setting causes is invisible from the browser:
+        # the login succeeds, the cookie is discarded, the next request
+        # arrives unauthenticated and the login page comes back. One
+        # journal line turns that into a self service fix.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            self._cookie_login()
+
+        warnings = ' '.join(
+            str(call) for call
+            in mock_log.with_fields.return_value.warning.call_args_list)
+        self.assertIn('api_cookie_secure', warnings)
+        self.assertIn('plain HTTP', warnings)
+
+    def test_an_https_cookie_login_is_silent(self):
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth',
+                json={'username': 'alice', 'password': 'pw',
+                      'as_cookie': True},
+                base_url='https://kerbside.example.com')
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_the_reverse_proxy_case_is_silent(self):
+        # The normal deployment: the browser spoke HTTPS to the proxy
+        # and kerbside was handed plain HTTP, so the cookie is returned
+        # and there is nothing to warn about. The header is read here
+        # and deliberately not by configure_session_cookies, which
+        # must not let a client header decide whether the cookie is
+        # protected at all.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth',
+                json={'username': 'alice', 'password': 'pw',
+                      'as_cookie': True},
+                headers={'X-Forwarded-Proto': 'https'})
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_a_token_login_is_silent(self):
+        # No cookie is set, so there is no cookie to be discarded.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth', json={'username': 'alice', 'password': 'pw'})
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
 
 
 class DirectVirtViewerAdminTestCase(testtools.TestCase):
