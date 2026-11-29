@@ -15,6 +15,11 @@ on:
   pull_request:
     branches:
       - develop
+  # The Shaken Fist conductor's periodic tier dispatches this workflow as well
+  # as the cron, so an unattended nightly run does not depend solely on
+  # GitHub's scheduler. It takes no inputs: the lane needs none, and a dispatch
+  # of develop is the same run the cron would have made.
+  workflow_dispatch:
   schedule:
     # Nightly at 03:30 UTC, an hour after sf-e2e's schedule. sf-e2e
     # normally finishes in well under an hour, so the two l-runner
@@ -360,10 +365,21 @@ jobs:
   # nobody. File or update a tracking issue instead. A separate job so
   # issues: write is never granted to the lane job, which runs PR
   # code.
+  #
+  # The Shaken Fist conductor's periodic tier dispatches this workflow
+  # as well as the cron, so a dispatched failure reports too. The gate
+  # is then the ref as well as the trigger: a dispatch of develop is
+  # unattended and stands in for the cron, while a dispatch of any
+  # other branch is interactive and says nothing about develop's
+  # coverage, so it files nothing.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [direct-qemu-lane]
-    if: failure() && github.event_name == 'schedule'
+    if: >-
+      failure()
+      && (github.event_name == 'schedule'
+          || (github.event_name == 'workflow_dispatch'
+              && github.ref == 'refs/heads/develop'))
     permissions:
       contents: read
       issues: write

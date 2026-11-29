@@ -291,10 +291,22 @@ jobs:
   # nothing. File or update one tracking issue instead, as the other
   # nightlies do. A separate job so issues: write is never granted to the
   # lane job.
+  #
+  # The Shaken Fist conductor's periodic tier dispatches this workflow as well
+  # as the cron, so a dispatched failure reports too -- which matters here
+  # because docs/development.md makes an open proxmox nightly issue a release
+  # blocker. The gate is then the ref as well as the trigger: a dispatch of
+  # develop is unattended and stands in for the cron, while a dispatch of any
+  # other branch is interactive and says nothing about develop's coverage, so
+  # it files nothing.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [proxmox]
-    if: failure() && github.event_name == 'schedule'
+    if: >-
+      failure()
+      && (github.event_name == 'schedule'
+          || (github.event_name == 'workflow_dispatch'
+              && github.ref == 'refs/heads/develop'))
     permissions:
       contents: read
       issues: write

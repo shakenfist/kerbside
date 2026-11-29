@@ -1279,10 +1279,21 @@ jobs:
   # that broke unnamed (#626). Hence the guards: a job is reported only
   # when everything it needed succeeded, so exactly one link in the
   # chain is named and it is the one that failed.
+  #
+  # The Shaken Fist conductor's periodic tier dispatches this workflow
+  # as well as the cron, so a dispatched failure reports too. The gate is
+  # then the ref as well as the trigger: a dispatch of develop is
+  # unattended and stands in for the cron, while a dispatch of any other
+  # branch is interactive and says nothing about develop's coverage, so
+  # it files nothing.
   nightly_failure_issue:
     name: "File nightly failure issues"
     needs: [check_paths, sanity_checks, ovirt_matrix, openstack_matrix]
-    if: failure() && github.event_name == 'schedule'
+    if: >-
+      failure()
+      && (github.event_name == 'schedule'
+          || (github.event_name == 'workflow_dispatch'
+              && github.ref == 'refs/heads/develop'))
     permissions:
       contents: read
       issues: write
