@@ -31,8 +31,17 @@ on:
 # stacking 120-minute-timeout jobs on the small l pool. Merge-group
 # refs are unique per queue entry, so this never cancels across
 # entries.
+#
+# The key names the event as well as the ref. A conductor dispatch of
+# develop and the nightly cron for develop are both unattended runs of
+# the same ref, so on a ref-only key one would cancel the other -- and
+# a cancelled lane makes failure() false, so the lost run would file no
+# tracking issue and the nightly would go quiet without anything going
+# red. That is the failure this workflow's issue-filing job exists to
+# prevent, so the two must not share a group. Pull request pushes still
+# supersede each other, having the same event and ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

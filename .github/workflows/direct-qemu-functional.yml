@@ -6,7 +6,8 @@ permissions:
 # Smoke tier: the "Can enqueue: direct-qemu" gate below is a required status
 # check in the develop ruleset. The merge_group trigger exists only so the
 # required check reports (as skipped, which satisfies it) on queue entries --
-# the lane itself runs on PRs and nightly. The schedule bounds the accepted
+# the lane itself runs on PRs, nightly, and on dispatch. The schedule bounds
+# the accepted
 # risk that the merge queue never re-runs this lane against the merged tree: a
 # semantic conflict between independently-green PRs surfaces within a day
 # rather than on the next PR that happens to touch the proxy path.
@@ -33,8 +34,17 @@ on:
 # required check now, so a superseded run is pure waste. Merge-group
 # refs are unique per queue entry, so this never cancels across
 # entries.
+#
+# The key names the event as well as the ref. A conductor dispatch of
+# develop and the nightly cron for develop are both unattended runs of
+# the same ref, so on a ref-only key one would cancel the other -- and
+# a cancelled lane makes failure() false, so the lost run would file no
+# tracking issue and the nightly would go quiet without anything going
+# red. That is the failure this workflow's issue-filing job exists to
+# prevent, so the two must not share a group. Pull request pushes still
+# supersede each other, having the same event and ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,8 +53,8 @@ jobs:
   # is a filter job rather than trigger-level paths-ignore because a
   # required check that never
   # reports blocks the merge forever, while a skipped one satisfies
-  # it. The filter only runs on pull_request; schedule runs default to
-  # code_changed=true. On merge_group the whole job skips -- nothing
+  # it. The filter only runs on pull_request; schedule and dispatch runs
+  # default to code_changed=true. On merge_group the whole job skips -- nothing
   # consumes its output there (the lane and gate skip on the event),
   # so running it would just burn a static-pool slot per queue entry.
   # Keep the filter list in sync with its other copies: the
@@ -368,10 +378,9 @@ jobs:
   #
   # The Shaken Fist conductor's periodic tier dispatches this workflow
   # as well as the cron, so a dispatched failure reports too. The gate
-  # is then the ref as well as the trigger: a dispatch of develop is
-  # unattended and stands in for the cron, while a dispatch of any
-  # other branch is interactive and says nothing about develop's
-  # coverage, so it files nothing.
+  # is the ref as well as the trigger: a dispatch of develop reports on
+  # develop's coverage, whoever asked for it, while a dispatch of any
+  # other branch says nothing about develop and files nothing.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [direct-qemu-lane]

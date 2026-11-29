@@ -294,11 +294,13 @@ jobs:
   #
   # The Shaken Fist conductor's periodic tier dispatches this workflow as well
   # as the cron, so a dispatched failure reports too -- which matters here
-  # because docs/development.md makes an open proxmox nightly issue a release
-  # blocker. The gate is then the ref as well as the trigger: a dispatch of
-  # develop is unattended and stands in for the cron, while a dispatch of any
-  # other branch is interactive and says nothing about develop's coverage, so
-  # it files nothing.
+  # because an open proxmox nightly issue blocks a release. The gate is the ref
+  # as well as the trigger: a dispatch of develop reports on develop's
+  # coverage, whether it came from the conductor or from the pre-tag check run
+  # by hand, while a dispatch of any other branch says nothing about develop
+  # and files nothing. So a failed pre-tag dispatch files the issue the nightly
+  # would have, and that issue blocks a release until the lane is green again;
+  # see "Releasing" in the development guide.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [proxmox]

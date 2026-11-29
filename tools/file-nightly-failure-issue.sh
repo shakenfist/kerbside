@@ -3,7 +3,7 @@
 # Usage: file-nightly-failure-issue.sh <lane> <run-url>
 #
 # Called by a lane whose run against develop failed -- the nightly cron
-# in every case, and for sf-e2e also a conductor periodic dispatch of
+# in every case, and for every lane a conductor periodic dispatch of
 # develop. Those runs are load-bearing: the merge queue never re-runs the
 # direct-qemu and sf-e2e lanes against the merged tree, and the oVirt and
 # OpenStack cloud lanes run nowhere else at all. A red entry in the

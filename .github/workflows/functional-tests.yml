@@ -1281,11 +1281,23 @@ jobs:
   # chain is named and it is the one that failed.
   #
   # The Shaken Fist conductor's periodic tier dispatches this workflow
-  # as well as the cron, so a dispatched failure reports too. The gate is
-  # then the ref as well as the trigger: a dispatch of develop is
-  # unattended and stands in for the cron, while a dispatch of any other
-  # branch is interactive and says nothing about develop's coverage, so
-  # it files nothing.
+  # as well as the cron, so a dispatched failure reports too. The gate
+  # is the ref as well as the trigger: a dispatch of develop reports on
+  # develop's coverage, whether it came from the conductor or from the
+  # pre-tag check run by hand, while a dispatch of any other branch
+  # says nothing about develop and files nothing. So a failed pre-tag
+  # dispatch files the issue the nightly would have, and that issue
+  # blocks a release until the lane is green again; see "Releasing" in
+  # the development guide.
+  #
+  # The conductor selects both cloud targets, so a dispatched run
+  # covers the two lanes the cron covers. The two matrix steps below
+  # test for failure rather than for anything that is not success: a
+  # dispatch that selected one target leaves the other matrix skipped,
+  # and reporting a skipped matrix would name a lane that was never
+  # provisioned -- #626's confusion reached by a different route.
+  # check_paths and sanity_checks keep the not-success test, because
+  # both run on every event that reaches this job.
   nightly_failure_issue:
     name: "File nightly failure issues"
     needs: [check_paths, sanity_checks, ovirt_matrix, openstack_matrix]
@@ -1319,7 +1331,7 @@ jobs:
         if: >-
           needs.check_paths.result == 'success'
           && needs.sanity_checks.result == 'success'
-          && needs.ovirt_matrix.result != 'success'
+          && needs.ovirt_matrix.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: tools/file-nightly-failure-issue.sh oVirt "$RUN_URL"
@@ -1327,7 +1339,7 @@ jobs:
         if: >-
           needs.check_paths.result == 'success'
           && needs.sanity_checks.result == 'success'
-          && needs.openstack_matrix.result != 'success'
+          && needs.openstack_matrix.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: tools/file-nightly-failure-issue.sh OpenStack "$RUN_URL"
