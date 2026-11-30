@@ -116,7 +116,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history: setuptools_scm counts commits since the last v* tag
           # to derive the dev version, and a shallow clone would silently
@@ -128,7 +128,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config git python3-venv
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       - name: Install maturin, ziglang and setuptools_scm
         run: |
@@ -145,7 +145,7 @@ jobs:
         run: tools/build-proxy-wheel.sh ${{ matrix.target }}
 
       - name: Upload proxy wheel
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: proxy-wheel-${{ matrix.target }}
           path: dist/proxy-wheels/*.whl
@@ -189,22 +189,22 @@ jobs:
       # release.yml's publish jobs explain why the download stays in the
       # workspace rather than moving to runner.temp.
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Download proxy wheel artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: proxy-wheel-*
           merge-multiple: true
           path: dist/
 
       - name: Generate attestations for artifacts
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: 'dist/*'
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           # Idempotent republish: a re-run (or a replayed dispatch) of a
           # commit whose wheels PyPI already has must not hard-error.

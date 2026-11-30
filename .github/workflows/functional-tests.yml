@@ -102,9 +102,9 @@ jobs:
     outputs:
       code_changed: ${{ steps.filter.outputs.code || 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
@@ -178,7 +178,7 @@ jobs:
       # against a shallow clone rather than reporting a clean history it
       # never looked at.
       - name: Checkout code with full history
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -215,7 +215,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Five phases of the use-case docs overstated the backend leg's
       # TLS and pinning; this trips on the sixth rather than leaving it
@@ -272,7 +272,7 @@ jobs:
 
     steps:
       - name: Checkout code with two commits
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -481,7 +481,7 @@ jobs:
           tox -ecover
           zip -r cover.zip cover
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         with:
           name: coverage
@@ -583,14 +583,14 @@ jobs:
           echo "SHAKENFIST_NAMESPACE=$(hostname)" >> $GITHUB_ENV
 
       - name: Checkout the actions repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: shakenfist/actions
           path: actions
           fetch-depth: 0
 
       - name: Checkout kerbside
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: kerbside
           fetch-depth: 0
@@ -601,7 +601,7 @@ jobs:
       # must be resolvable on this runner. It is built from a shakenfist
       # repository checkout.
       - name: Checkout the shakenfist repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: shakenfist/shakenfist
           path: shakenfist
@@ -904,7 +904,7 @@ jobs:
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
             libx11-dev libssl-dev
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       - name: Install maturin and ziglang
         run: |
@@ -988,7 +988,7 @@ jobs:
               ${{ matrix.test.baseuser }}@10.0.2.2 \
               /srv/github/artifacts
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         if: always()
         with:
@@ -1012,7 +1012,7 @@ jobs:
       # sources.yaml (holds the oVirt source password, which is why
       # gen-sources.py writes it 0600); do not add them here. The daemon
       # log already reports which source it loaded and why it errored.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         if: always()
         with:
@@ -1103,7 +1103,7 @@ jobs:
       # when "Setup test environment" fails. setup-kerbside-environment
       # checks out into other paths and leaves this one alone.
       - name: Checkout kerbside
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: kerbside
           fetch-depth: 0
@@ -1156,7 +1156,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       - name: Install maturin and ziglang
         run: |
@@ -1273,7 +1273,7 @@ jobs:
               ${{ matrix.test.baseuser }}@10.0.2.2 \
               /tmp/kolla-logs
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         if: always()
         with:
@@ -1348,7 +1348,7 @@ jobs:
     env:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: File or update the check-paths tracking issue
         if: needs.check_paths.result != 'success'
         env:
