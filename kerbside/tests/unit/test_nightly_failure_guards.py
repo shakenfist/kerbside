@@ -1,4 +1,5 @@
 import os
+import re
 
 import testtools
 import yaml
@@ -89,7 +90,7 @@ class NightlyFailureGuardCase(testtools.TestCase):
                 _EXPECTED_GUARD,
                 _normalise(document['jobs'][_GUARD_JOB]['if']), name)
 
-    def test_the_dispatch_trigger_the_guard_names_exists(self):
+    def test_the_guards_dispatch_trigger_exists(self):
         """The dispatch half of the guard is inert without the trigger.
 
         A lane whose workflow_dispatch trigger is dropped keeps a guard
@@ -140,3 +141,95 @@ class NightlyFailureGuardCase(testtools.TestCase):
             self.assertEqual(
                 "needs.%s.result == 'failure'" % lane,
                 _normalise(filing[0]['if']), name)
+
+
+# A job that selects itself on a dispatch input, as the cloud lanes do
+# with `contains(inputs.target, '<lane>')`.
+_SELECTOR = re.compile(r"contains\(inputs\.([A-Za-z0-9_-]+),\s*'([^']+)'\)")
+
+
+class NightlyLaneSelectionCase(testtools.TestCase):
+    """An input-less dispatch must still run every lane it can select.
+
+    The nightly lanes are dispatched rather than timed, and a job that
+    picks itself out of a dispatch input runs only when that input
+    names it. So the input's own default decides what an unattended
+    dispatch covers when it sends no inputs -- a renamed input, a
+    misconfigured dispatcher -- and a default naming fewer lanes than
+    the workflow has means the rest stop running with no red run and
+    no tracking issue. A cron could not do this: its runs matched the
+    schedule clause whatever the inputs said.
+    """
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None or not os.path.isdir(_WORKFLOWS):
+            self.skipTest('not running from a repository checkout')
+        self.selectors = {}
+        for name in sorted(os.listdir(_WORKFLOWS)):
+            if not name.endswith('.yml'):
+                continue
+            with open(os.path.join(_WORKFLOWS, name)) as f:
+                document = yaml.safe_load(f.read())
+            if not isinstance(document, dict):
+                continue
+            found = {}
+            for job in document.get('jobs', {}).values():
+                if not isinstance(job, dict) or 'if' not in job:
+                    continue
+                for inp, lane in _SELECTOR.findall(_normalise(job['if'])):
+                    found.setdefault(inp, set()).add(lane)
+            if found:
+                self.selectors[name] = (document, found)
+        # Otherwise every assertion below passes vacuously.
+        self.assertNotEqual({}, self.selectors)
+
+    def test_the_default_selects_every_lane(self):
+        for name, (document, found) in self.selectors.items():
+            inputs = document[_ON]['workflow_dispatch']['inputs']
+            for inp, lanes in found.items():
+                default = inputs[inp]['default']
+                for lane in sorted(lanes):
+                    self.assertIn(lane, default, '%s: %s' % (name, inp))
+
+    def test_the_default_is_one_of_the_offered_choices(self):
+        """A choice input whose default is not an option cannot dispatch.
+
+        GitHub refuses the dispatch, which the conductor records as a
+        failed one, so the lane is not served at all.
+        """
+        for name, (document, found) in self.selectors.items():
+            inputs = document[_ON]['workflow_dispatch']['inputs']
+            for inp in found:
+                spec = inputs[inp]
+                if spec.get('type') != 'choice':
+                    continue
+                self.assertIn(spec['default'], spec['options'],
+                              '%s: %s' % (name, inp))
+
+    def test_a_selected_lane_is_a_real_matrix_entry(self):
+        """The literal and the matrix entry it stands for must agree.
+
+        A job-level if: cannot read the matrix context, so the lane
+        name is written out twice: once in the condition and once as
+        the matrix entry's name. Renaming one and not the other leaves
+        a lane that no dispatch can select, and nothing else notices.
+        """
+        checked = 0
+        for name, (document, found) in self.selectors.items():
+            for job_name, job in document.get('jobs', {}).items():
+                if not isinstance(job, dict) or 'if' not in job:
+                    continue
+                lanes = {lane for _, lane
+                         in _SELECTOR.findall(_normalise(job['if']))}
+                if not lanes:
+                    continue
+                entries = job.get('strategy', {}).get('matrix', {}).get('test')
+                if not entries:
+                    continue
+                names = {entry['name'] for entry in entries
+                         if isinstance(entry, dict) and 'name' in entry}
+                self.assertEqual(names, lanes,
+                                 '%s: %s' % (name, job_name))
+                checked += 1
+        self.assertNotEqual(0, checked)

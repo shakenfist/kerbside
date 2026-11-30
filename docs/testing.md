@@ -241,6 +241,16 @@ rendering one token. Diagnose it in that order: check that the run's
 then the claim log in private-ci. The provisioning side must be
 deployed before a new bound job merges, not after.
 
+The nightly lanes reach this path from one more direction since their
+crons were retired. Their staggered cron times used to keep them off
+each other in the pool; what replaces that is private-ci's periodic
+tier, which dispatches a test lane only when its ledger shows room for
+that lane's claim in every dimension (`conductor/periodic.py`). So if
+two nightlies run at once, or one never arrives, that admission is
+where to look -- and the quiet non-run above is the shape the failure
+takes, because a run cancelled after a day pending makes `failure()`
+false and files nothing.
+
 Two invariants hold the mechanism up, and both are invisible in a
 workflow file: no job's label set may be a subset of a bound runner's,
 and no two bound jobs may render the same token in one run — which,
@@ -446,16 +456,25 @@ keep building whole clouds against sfcbr, starving the one group that
 can still merge.
 
 So on `merge_group` the group is keyed on the base branch instead, and
-on every other event on `github.ref` as usual. The two cloud lanes, which
-no longer run in the queue, key on the event as well as the ref, so a
-dispatch on develop -- the pre-tag check -- and the nightly never cancel
-one another; a nightly cancelled that way would file no tracking issue. That is only safe
-because the develop ruleset sets `max_entries_to_build: 1`: the queue
-builds one entry at a time, so any other in-flight `merge_group` run is
-by definition superseded and GitHub has already abandoned its queue
-branch. **Raising `max_entries_to_build` above 1 would make this wrong**
-— speculative groups for different entries would then cancel each other
-— so that setting and this concurrency key have to move together.
+on every other event on `github.ref` as usual. Keying on the base
+branch is only safe because the develop ruleset sets
+`max_entries_to_build: 1`: the queue builds one entry at a time, so any
+other in-flight `merge_group` run is by definition superseded and
+GitHub has already abandoned its queue branch. **Raising
+`max_entries_to_build` above 1 would make this wrong** — speculative
+groups for different entries would then cancel each other — so that
+setting and this concurrency key have to move together.
+
+The two cloud lanes, which no longer run in the queue, key on the event
+as well as the ref. That component was added while a nightly cron and a
+dispatch were the two unattended runs of `develop`, and with the cron
+retired it guards against one returning. What it does not separate is
+the conductor's nightly dispatch from a pre-tag dispatch of `develop`:
+those share an event as well as a ref, so one cancels the other, and a
+cancelled lane files no tracking issue. These are the lanes
+[Releasing](development.md#releasing) asks you to dispatch by hand, so
+it is the overlap worth knowing about -- a hand dispatch while the
+nightly is running replaces it rather than adding to it.
 
 Only a run's first attempt takes the base-branch key. A re-run keeps
 its original `merge_group` event, so with that key a "Re-run jobs" on
@@ -995,7 +1014,7 @@ being careful about, because these four lanes have no cron to fall
 back on: a lane dropped from that target list, or a conductor that
 stops dispatching, leaves the lane running against develop on nothing
 at all, and that absence has no symptom -- no red run, no tracking
-issue, nothing in the Actions tab. A change to either side is a change
+issue, nothing in the Actions tab. Issue #793 tracks giving it one. A change to either side is a change
 to both, and a cron was retired here only once a dispatch of that
 workflow had been seen to arrive.
 

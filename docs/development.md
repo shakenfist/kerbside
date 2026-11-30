@@ -896,7 +896,15 @@ nightly rather than in the merge queue (see "CI tiers" in
 [testing.md](testing.md#ci-tiers)). Before tagging, check that no
 `Nightly oVirt lane failing`, `Nightly OpenStack lane failing` or
 `Nightly proxmox lane failing` issue is open and that the last nightly
-ran on or after the commit you are tagging. If not, dispatch
+ran on or after the commit you are tagging. Since the crons were
+retired there is no `schedule` badge marking that run, and the
+conductor dispatches with the same account a person does, so its runs
+are not distinguishable by actor either. That does not matter here:
+any `workflow_dispatch` run of `develop` at or after the commit covers
+it, whoever asked for it. What to confirm instead is that the run
+exercised the lanes you need -- for `functional-tests.yml` both cloud
+lanes rather than one, since a hand dispatch may have selected a
+single target. If not, dispatch
 `functional-tests.yml` on `develop` with both cloud targets selected,
 and `proxmox-functional.yml` on `develop` when its last nightly
 predates the commit, and tag once they pass. A dispatch of `develop`

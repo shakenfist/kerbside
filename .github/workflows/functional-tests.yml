@@ -31,7 +31,17 @@ on:
         # on a commit before tagging it, because neither lane gates a
         # merge any more.
         - '["ovirt-45-rocky-8", "kolla-ansible-master-debian-13"]'
-        default: '["kolla-ansible-master-debian-13"]'
+        # Both lanes is also the default, which is a coverage decision
+        # rather than a convenience. The nightly is now entirely a
+        # conductor dispatch and these conditions select on this input,
+        # so a dispatch that omits it -- an input renamed on one side, a
+        # misconfiguration -- runs whatever the default says. Defaulting
+        # to one lane would let the other stop happening with no red run
+        # and no tracking issue, which is the symptomless absence the
+        # rest of this file's nightly wiring exists to avoid. Under the
+        # retired cron the schedule clause ran both lanes whatever the
+        # inputs said, so this could not happen.
+        default: '["ovirt-45-rocky-8", "kolla-ansible-master-debian-13"]'
         required: true
       retention:
         description: 'How long to retain the environment after the workflow run in minutes'
@@ -475,7 +485,9 @@ jobs:
   ovirt_matrix:
     # Nightly tier: runs on workflow_dispatch -- the conductor's
     # nightly dispatch, or one by hand -- and never on pull_request or
-    # in the merge queue. On a workflow_dispatch run, skip this job
+    # in the merge queue. The schedule clause is kept against a cron
+    # returning, as the guard jobs' is. On a workflow_dispatch run,
+    # skip this job
     # cleanly (neutral) when its target was not selected, rather than
     # running a step that calls core.setFailed --
     # which reported an unselected target as red and then left the
@@ -1024,8 +1036,9 @@ jobs:
 
   openstack_matrix:
     # Nightly tier, like ovirt_matrix: runs on workflow_dispatch and
-    # never on pull_request or in the merge queue, and skips cleanly on
-    # a dispatch that did not select it. The target
+    # never on pull_request or in the merge queue, keeps the schedule
+    # clause against a cron returning, and skips cleanly on a dispatch
+    # that did not select it. The target
     # name is a literal because the matrix context is not available in
     # a job-level if:; it mirrors the single matrix entry below.
     if: >-
