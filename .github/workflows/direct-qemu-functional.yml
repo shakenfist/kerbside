@@ -6,26 +6,25 @@ permissions:
 # Smoke tier: the "Can enqueue: direct-qemu" gate below is a required status
 # check in the develop ruleset. The merge_group trigger exists only so the
 # required check reports (as skipped, which satisfies it) on queue entries --
-# the lane itself runs on PRs, nightly, and on dispatch. The schedule bounds
+# the lane itself runs on PRs and on dispatch. An unattended daily run bounds
 # the accepted risk that the merge queue never re-runs this lane against the
 # merged tree: a semantic conflict between independently-green PRs surfaces
 # within a day rather than on the next PR that happens to touch the proxy
-# path.
+# path. The Shaken Fist conductor's periodic tier is what makes that run.
 on:
   merge_group:
   pull_request:
     branches:
       - develop
-  # The Shaken Fist conductor's periodic tier dispatches this workflow as well
-  # as the cron, so an unattended nightly run does not depend solely on
-  # GitHub's scheduler. It takes no inputs: the lane needs none, and a dispatch
-  # of develop is the same run the cron would have made.
+  # The Shaken Fist conductor's periodic tier dispatches this workflow, and
+  # since the cron was retired that dispatch is the whole nightly. The cron
+  # times were staggered an hour apart to keep the nightly lanes off each
+  # other in the l runner pool; the tier does not reproduce that spacing --
+  # it dispatched three of these lanes 43 seconds apart the first time it
+  # ran -- and instead admits a lane only when the cluster has room for its
+  # claim, which is the stronger check. It takes no inputs: the lane needs
+  # none, and a dispatch of develop is the same run the cron made.
   workflow_dispatch:
-  schedule:
-    # Nightly at 03:30 UTC, an hour after sf-e2e's schedule. sf-e2e
-    # normally finishes in well under an hour, so the two l-runner
-    # lanes are usually (not guaranteedly) clear of each other.
-    - cron: '30 3 * * *'
 
 # A superseded push cancels the whole run -- gate included, so it
 # reports cancelled rather than red on the old SHA (the gate's
@@ -35,20 +34,23 @@ on:
 # refs are unique per queue entry, so this never cancels across
 # entries.
 #
-# The key names the event as well as the ref. A conductor dispatch of
-# develop and the nightly cron for develop are both unattended runs of
-# the same ref, so on a ref-only key one would cancel the other -- and
-# a cancelled lane makes failure() false, so the lost run would file no
-# tracking issue and the nightly would go quiet without anything going
-# red. That is the failure this workflow's issue-filing job exists to
-# prevent, so the two must not share a group. Pull request pushes still
-# supersede each other, having the same event and ref.
+# The key names the event as well as the ref. It was added when the
+# nightly cron and a conductor dispatch of develop were two unattended
+# runs of the same ref, either able to cancel the other -- and a
+# cancelled lane makes failure() false, so the lost run files no
+# tracking issue and the nightly goes quiet without anything going red.
+# That is the failure this workflow's issue-filing job exists to
+# prevent. The cron is retired and the dispatch is the only unattended
+# trigger left, so the event component now guards against that pairing
+# coming back rather than one that exists today. Pull request pushes
+# still supersede each other, having the same event and ref.
 #
-# The cost is that a cron run and a dispatch of develop may now overlap
-# instead of one cancelling the other, so the lane can hold two l-pool
-# slots for the overlap window. That is the intended trade: an hour of
-# pool contention is recoverable and a nightly that filed nothing is
-# not.
+# What it does not separate is two dispatches of develop: the
+# conductor's nightly and the pre-tag dispatch described in
+# docs/development.md share an event as well as a ref, so one can still
+# cancel the other and file nothing. That pairing is rare, and visible
+# to whoever asked for the second run, which is why it is accepted
+# rather than keyed around.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -59,8 +61,8 @@ jobs:
   # is a filter job rather than trigger-level paths-ignore because a
   # required check that never
   # reports blocks the merge forever, while a skipped one satisfies
-  # it. The filter only runs on pull_request; schedule and dispatch runs
-  # default to code_changed=true. On merge_group the whole job skips -- nothing
+  # it. The filter only runs on pull_request; a dispatch run defaults
+  # to code_changed=true. On merge_group the whole job skips -- nothing
   # consumes its output there (the lane and gate skip on the event),
   # so running it would just burn a static-pool slot per queue entry.
   # Keep the filter list in sync with its other copies: the
@@ -374,7 +376,7 @@ jobs:
       - name: Check outcomes
         run: "[ $ALL_SUCCESS == true ]"
 
-  # The nightly schedule is load-bearing: it bounds the accepted
+  # The unattended nightly run is load-bearing: it bounds the accepted
   # risk that the merge queue never re-runs this lane against the
   # merged tree (see "Why the gates are shaped this way" in
   # docs/testing.md), and a red entry in the Actions tab alerts
@@ -382,8 +384,9 @@ jobs:
   # issues: write is never granted to the lane job, which runs PR
   # code.
   #
-  # The Shaken Fist conductor's periodic tier dispatches this workflow
-  # as well as the cron, so a dispatched failure reports too. The gate
+  # The Shaken Fist conductor's periodic tier is what dispatches that
+  # run now the cron is retired, so a dispatched failure reports. The
+  # schedule clause below is kept against a cron returning. The gate
   # is the ref as well as the trigger: a dispatch of develop reports on
   # develop's coverage, whoever asked for it, while a dispatch of any
   # other branch says nothing about develop and files nothing.

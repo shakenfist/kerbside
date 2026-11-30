@@ -24,7 +24,10 @@ _GUARD_JOB = 'nightly_failure_issue'
 # A cron run, or an unattended dispatch of develop by the Shaken Fist
 # conductor's periodic tier. The ref test is load-bearing: without it a
 # hand dispatch of a topic branch would file an issue against develop's
-# history.
+# history. The lanes this covers today carry no cron -- the tier
+# dispatches them -- so the schedule half admits an event they cannot
+# receive; it is kept so that a lane which does carry one is covered
+# the day it appears.
 _EXPECTED_GUARD = (
     "failure() && (github.event_name == 'schedule' "
     "|| (github.event_name == 'workflow_dispatch' "
@@ -86,27 +89,28 @@ class NightlyFailureGuardCase(testtools.TestCase):
                 _EXPECTED_GUARD,
                 _normalise(document['jobs'][_GUARD_JOB]['if']), name)
 
-    def test_both_triggers_the_guard_names_exist(self):
+    def test_the_dispatch_trigger_the_guard_names_exists(self):
         """The dispatch half of the guard is inert without the trigger.
 
         A lane whose workflow_dispatch trigger is dropped keeps a guard
-        that reads as though the conductor could reach it, and a lane
-        whose schedule is dropped before the tier dispatches it runs on
-        nothing at all.
+        that reads as though the conductor could reach it. Since these
+        lanes' crons were retired that trigger is the only unattended
+        one they have, so losing it leaves the lane running against
+        develop on nothing at all -- and an absence has no symptom.
         """
         for name, document in self.workflows.items():
-            triggers = document[_ON]
-            self.assertIn('schedule', triggers, name)
-            self.assertIn('workflow_dispatch', triggers, name)
+            self.assertIn('workflow_dispatch', document[_ON], name)
 
     def test_a_workflow_level_group_keys_on_the_event(self):
-        """A cron and a dispatch of develop must not cancel each other.
+        """Unattended runs of develop must not cancel each other.
 
-        cancel-in-progress with a ref-only key puts the two unattended
-        runs of develop in one group, and a cancelled lane makes
-        failure() false, so the lost run files nothing. Only the
-        workflows that take a workflow-level group are checked; the
-        cloud lanes key per job instead.
+        cancel-in-progress with a ref-only key puts every unattended
+        run of develop in one group, and a cancelled lane makes
+        failure() false, so the lost run files nothing. That pairing
+        was a cron against a dispatch; with the crons retired the key
+        holds the line against one returning. Only the workflows that
+        take a workflow-level group are checked; the cloud lanes key
+        per job instead.
         """
         checked = 0
         for name, document in self.workflows.items():

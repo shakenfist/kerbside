@@ -4,6 +4,21 @@ permissions:
   contents: read
 
 on:
+  # The nightly tier: both cloud lanes against develop, once a day.
+  # These lanes used to run in the merge queue, and kerbside-patches
+  # also dispatched the Kolla one on every push to its develop, so
+  # that lane ran some 200 times a month -- most of them for
+  # kerbside-patches, whose own merge queue had just deployed the same
+  # code with Kolla. Their failures are mostly upstream and
+  # under-cloud churn rather than Kerbside regressions, which made
+  # them expensive gates; once a day is enough to see either. A
+  # failure files a tracking issue (nightly_failure_issue below).
+  #
+  # That daily run is a dispatch by the Shaken Fist conductor's
+  # periodic tier, which selects both cloud lanes through the target
+  # input below. It replaced the 04:30 UTC cron this workflow used to
+  # carry, so a run of both lanes is now something the tier is asked
+  # for rather than something GitHub times.
   workflow_dispatch:
     inputs:
       target:
@@ -22,18 +37,6 @@ on:
         description: 'How long to retain the environment after the workflow run in minutes'
         required: true
         default: '0'
-  # The nightly tier: both cloud lanes against develop, at 04:30 UTC,
-  # after the sf-e2e (02:30) and direct-qemu (03:30) nightlies. These
-  # lanes used to run in the merge queue, and kerbside-patches also
-  # dispatched the Kolla one on every push to its develop, so that lane
-  # ran some 200 times a month -- most of them for kerbside-patches,
-  # whose own merge queue had just deployed the same code with Kolla.
-  # Their failures are mostly upstream and under-cloud churn rather
-  # than Kerbside regressions, which made them expensive gates; once a
-  # day is enough to see either. A failure files a tracking issue
-  # (nightly_failure_issue below).
-  schedule:
-    - cron: '30 4 * * *'
   merge_group:
   pull_request:
     branches:
@@ -48,10 +51,10 @@ jobs:
   # required check that never reports blocks the merge forever. With a
   # filter job the workflow always reports, the heavy jobs skip on its
   # output, and a skipped required check counts as satisfied. On
-  # workflow_dispatch and schedule the filter step is skipped and the
-  # output defaults to code_changed=true so all selected tests run: a
-  # scheduled run has no diff to filter, and the filter would compare
-  # develop with itself and skip everything.
+  # workflow_dispatch the filter step is skipped and the output
+  # defaults to code_changed=true so all selected tests run: an
+  # unattended run of develop has no diff to filter, and the filter
+  # would compare develop with itself and skip everything.
   #
   # Unlike the sibling smoke workflows, the filter here deliberately also runs
   # on merge_group: sanity_checks consumes its output there, so a
@@ -470,10 +473,11 @@ jobs:
           path: cover.zip
 
   ovirt_matrix:
-    # Nightly tier: runs on the schedule and on workflow_dispatch, never
-    # on pull_request or in the merge queue. On a workflow_dispatch
-    # run, skip this job cleanly (neutral) when its target was not
-    # selected, rather than running a step that calls core.setFailed --
+    # Nightly tier: runs on workflow_dispatch -- the conductor's
+    # nightly dispatch, or one by hand -- and never on pull_request or
+    # in the merge queue. On a workflow_dispatch run, skip this job
+    # cleanly (neutral) when its target was not selected, rather than
+    # running a step that calls core.setFailed --
     # which reported an unselected target as red and then left the
     # always() artifact steps to time out against a guest that was
     # never provisioned. The target name is a literal because the
@@ -1019,9 +1023,9 @@ jobs:
           MINUTES: ${{ inputs.retention }}
 
   openstack_matrix:
-    # Nightly tier, like ovirt_matrix: runs on the schedule and on
-    # workflow_dispatch, never on pull_request or in the merge queue,
-    # and skips cleanly on a dispatch that did not select it. The target
+    # Nightly tier, like ovirt_matrix: runs on workflow_dispatch and
+    # never on pull_request or in the merge queue, and skips cleanly on
+    # a dispatch that did not select it. The target
     # name is a literal because the matrix context is not available in
     # a job-level if:; it mirrors the single matrix entry below.
     if: >-
@@ -1280,8 +1284,9 @@ jobs:
   # when everything it needed succeeded, so exactly one link in the
   # chain is named and it is the one that failed.
   #
-  # The Shaken Fist conductor's periodic tier dispatches this workflow
-  # as well as the cron, so a dispatched failure reports too. The gate
+  # The Shaken Fist conductor's periodic tier is what dispatches this
+  # workflow now the cron is retired, so a dispatched failure reports;
+  # the schedule clause is kept against a cron returning. The gate
   # is the ref as well as the trigger: a dispatch of develop reports on
   # develop's coverage, whether it came from the conductor or from the
   # pre-tag check run by hand, while a dispatch of any other branch
@@ -1290,9 +1295,10 @@ jobs:
   # blocks a release until the lane is green again; see "Releasing" in
   # the development guide.
   #
-  # The conductor selects both cloud targets, so a dispatched run
-  # covers the two lanes the cron covers. The two matrix steps below
-  # test for failure rather than for anything that is not success: a
+  # The conductor selects both cloud targets, so its dispatched run
+  # covers both cloud lanes, as the cron did. The two matrix steps
+  # below test for failure rather than for anything that is not
+  # success: a
   # dispatch that selected one target leaves the other matrix skipped,
   # and reporting a skipped matrix would name a lane that was never
   # provisioned -- #626's confusion reached by a different route.
