@@ -278,8 +278,8 @@ jobs:
   # develop's coverage and nothing else. One thing runs this lane
   # against develop: the Shaken Fist conductor's periodic tier, which
   # dispatches it there and sends no inputs. It is unattended, so it
-  # must file; the schedule clause is kept against a cron returning,
-  # which would be unattended too. A dispatch on any
+  # must file; the github.event_name == 'schedule' term is kept against
+  # a cron returning, which would be unattended too. A dispatch on any
   # other ref is the interactive debugging case the retention input
   # exists for: it says nothing about develop's coverage and files
   # nothing. Nor does a pull request, whose red is already visible

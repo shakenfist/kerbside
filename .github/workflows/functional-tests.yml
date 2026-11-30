@@ -39,8 +39,15 @@ on:
         # to one lane would let the other stop happening with no red run
         # and no tracking issue, which is the symptomless absence the
         # rest of this file's nightly wiring exists to avoid. Under the
-        # retired cron the schedule clause ran both lanes whatever the
+        # retired cron the schedule trigger ran both lanes whatever the
         # inputs said, so this could not happen.
+        #
+        # The cost is the other way round: dispatching from the UI to
+        # debug one lane now books both by default, an l runner with a
+        # nested oVirt and an m runner with a nested Kolla, so pick the
+        # single-lane option when that is what you want. A wasted pair
+        # of runners is recoverable; a lane that quietly stopped
+        # running is not.
         default: '["ovirt-45-rocky-8", "kolla-ansible-master-debian-13"]'
         required: true
       retention:
@@ -485,16 +492,16 @@ jobs:
   ovirt_matrix:
     # Nightly tier: runs on workflow_dispatch -- the conductor's
     # nightly dispatch, or one by hand -- and never on pull_request or
-    # in the merge queue. The schedule clause is kept against a cron
-    # returning, as the guard jobs' is. On a workflow_dispatch run,
-    # skip this job
-    # cleanly (neutral) when its target was not selected, rather than
-    # running a step that calls core.setFailed --
-    # which reported an unselected target as red and then left the
-    # always() artifact steps to time out against a guest that was
-    # never provisioned. The target name is a literal because the
-    # matrix context is not available in a job-level if:; it mirrors
-    # the single matrix entry below ('ovirt-45-rocky-8').
+    # in the merge queue. The github.event_name == 'schedule' term in
+    # the condition is kept against a cron returning, as the guard
+    # jobs' is; nothing in this repository schedules this lane now. On
+    # a workflow_dispatch run, skip this job cleanly (neutral) when its
+    # target was not selected, rather than running a step that calls
+    # core.setFailed -- which reported an unselected target as red and
+    # then left the always() artifact steps to time out against a guest
+    # that was never provisioned. The target name is a literal because
+    # the matrix context is not available in a job-level if:; it
+    # mirrors the single matrix entry below ('ovirt-45-rocky-8').
     if: >-
       (github.event_name == 'schedule'
        || (github.event_name == 'workflow_dispatch'
@@ -1036,11 +1043,12 @@ jobs:
 
   openstack_matrix:
     # Nightly tier, like ovirt_matrix: runs on workflow_dispatch and
-    # never on pull_request or in the merge queue, keeps the schedule
-    # clause against a cron returning, and skips cleanly on a dispatch
-    # that did not select it. The target
-    # name is a literal because the matrix context is not available in
-    # a job-level if:; it mirrors the single matrix entry below.
+    # never on pull_request or in the merge queue, keeps the
+    # github.event_name == 'schedule' term against a cron returning,
+    # and skips cleanly on a dispatch that did not select it. The
+    # target name is a literal because the matrix context is not
+    # available in a job-level if:; it mirrors the single matrix entry
+    # below.
     if: >-
       (github.event_name == 'schedule'
        || (github.event_name == 'workflow_dispatch'
@@ -1299,22 +1307,22 @@ jobs:
   #
   # The Shaken Fist conductor's periodic tier is what dispatches this
   # workflow now the cron is retired, so a dispatched failure reports;
-  # the schedule clause is kept against a cron returning. The gate
-  # is the ref as well as the trigger: a dispatch of develop reports on
-  # develop's coverage, whether it came from the conductor or from the
-  # pre-tag check run by hand, while a dispatch of any other branch
-  # says nothing about develop and files nothing. So a failed pre-tag
-  # dispatch files the issue the nightly would have, and that issue
-  # blocks a release until the lane is green again; see "Releasing" in
-  # the development guide.
+  # the github.event_name == 'schedule' term is kept against a cron
+  # returning. The gate is the ref as well as the trigger: a dispatch of
+  # develop reports on develop's coverage, whether it came from the
+  # conductor or from the pre-tag check run by hand, while a dispatch of
+  # any other branch says nothing about develop and files nothing. So a
+  # failed pre-tag dispatch files the issue the nightly would have, and
+  # that issue blocks a release until the lane is green again; see
+  # "Releasing" in the development guide.
   #
   # The conductor selects both cloud targets, so its dispatched run
   # covers both cloud lanes, as the cron did. The two matrix steps
   # below test for failure rather than for anything that is not
-  # success: a
-  # dispatch that selected one target leaves the other matrix skipped,
-  # and reporting a skipped matrix would name a lane that was never
-  # provisioned -- #626's confusion reached by a different route.
+  # success: a dispatch that selected one target leaves the other
+  # matrix skipped, and reporting a skipped matrix would name a lane
+  # that was never provisioned -- #626's confusion reached by a
+  # different route.
   # check_paths and sanity_checks keep the not-success test, because
   # both run on every event that reaches this job.
   #

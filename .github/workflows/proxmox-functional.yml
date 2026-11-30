@@ -292,11 +292,11 @@ jobs:
   # The Shaken Fist conductor's periodic tier is what dispatches this workflow
   # now the cron is retired, so a dispatched failure reports -- which matters
   # here because an open proxmox nightly issue blocks a release, and this lane
-  # has no cron left to file one. The schedule clause is kept against a cron
-  # returning. The gate is the ref as well as the trigger: a dispatch of
-  # develop reports on develop's coverage, whether it came from the conductor
-  # or from the pre-tag check run by hand, while a dispatch of any other
-  # branch says nothing about develop
+  # has no cron left to file one. The github.event_name == 'schedule' term is
+  # kept against a cron returning. The gate is the ref as well as the trigger:
+  # a dispatch of develop reports on develop's coverage, whether it came from
+  # the conductor or from the pre-tag check run by hand, while a dispatch of
+  # any other branch says nothing about develop
   # and files nothing. So a failed pre-tag dispatch files the issue the nightly
   # would have, and that issue blocks a release until the lane is green again;
   # see "Releasing" in the development guide.

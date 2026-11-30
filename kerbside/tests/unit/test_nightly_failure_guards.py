@@ -44,6 +44,26 @@ def _normalise(expression):
     return ' '.join(expression.split())
 
 
+def _load_workflows():
+    """Every workflow in the repository, as (text, parsed document).
+
+    One loader for the cases below that walk the workflows: the text is
+    what a comment-versus-code check needs, and the document is what
+    everything else does. A file that does not parse to a mapping is
+    not a workflow and is left out.
+    """
+    loaded = {}
+    for name in sorted(os.listdir(_WORKFLOWS)):
+        if not name.endswith('.yml'):
+            continue
+        with open(os.path.join(_WORKFLOWS, name)) as f:
+            text = f.read()
+        document = yaml.safe_load(text)
+        if isinstance(document, dict):
+            loaded[name] = (text, document)
+    return loaded
+
+
 class NightlyFailureGuardCase(testtools.TestCase):
     """Hold the nightly lanes' failure-issue guards in step.
 
@@ -58,16 +78,11 @@ class NightlyFailureGuardCase(testtools.TestCase):
         if _ROOT is None or not os.path.isdir(_WORKFLOWS):
             self.skipTest('not running from a repository checkout')
         self.workflows = {}
-        for name in sorted(os.listdir(_WORKFLOWS)):
-            if not name.endswith('.yml'):
-                continue
-            path = os.path.join(_WORKFLOWS, name)
-            with open(path) as f:
-                text = f.read()
+        for name, (text, document) in _load_workflows().items():
             # The run: line, not a passing mention in a comment.
             if any(_FILER in line and not line.lstrip().startswith('#')
                    for line in text.splitlines()):
-                self.workflows[name] = yaml.safe_load(text)
+                self.workflows[name] = document
         # Otherwise every assertion below passes vacuously.
         self.assertNotEqual({}, self.workflows)
 
@@ -144,8 +159,13 @@ class NightlyFailureGuardCase(testtools.TestCase):
 
 
 # A job that selects itself on a dispatch input, as the cloud lanes do
-# with `contains(inputs.target, '<lane>')`.
-_SELECTOR = re.compile(r"contains\(inputs\.([A-Za-z0-9_-]+),\s*'([^']+)'\)")
+# with `contains(inputs.target, '<lane>')`. The optional
+# `github.event.` prefix is matched so that a job which switched to the
+# payload form is still found rather than dropping silently out of
+# every check below; that form is then rejected outright, because it
+# does not see the input's default.
+_SELECTOR = re.compile(
+    r"contains\((github\.event\.)?inputs\.([A-Za-z0-9_-]+),\s*'([^']+)'\)")
 
 
 class NightlyLaneSelectionCase(testtools.TestCase):
@@ -166,19 +186,19 @@ class NightlyLaneSelectionCase(testtools.TestCase):
         if _ROOT is None or not os.path.isdir(_WORKFLOWS):
             self.skipTest('not running from a repository checkout')
         self.selectors = {}
-        for name in sorted(os.listdir(_WORKFLOWS)):
-            if not name.endswith('.yml'):
-                continue
-            with open(os.path.join(_WORKFLOWS, name)) as f:
-                document = yaml.safe_load(f.read())
-            if not isinstance(document, dict):
-                continue
+        self.payload_form = []
+        for name, (_, document) in _load_workflows().items():
             found = {}
-            for job in document.get('jobs', {}).values():
+            for job_name, job in document.get('jobs', {}).items():
                 if not isinstance(job, dict) or 'if' not in job:
                     continue
-                for inp, lane in _SELECTOR.findall(_normalise(job['if'])):
+                for prefix, inp, lane in _SELECTOR.findall(
+                        _normalise(job['if'])):
                     found.setdefault(inp, set()).add(lane)
+                    if prefix:
+                        self.payload_form.append(
+                            '%s: %s reads github.event.inputs.%s'
+                            % (name, job_name, inp))
             if found:
                 self.selectors[name] = (document, found)
         # Otherwise every assertion below passes vacuously.
@@ -220,7 +240,7 @@ class NightlyLaneSelectionCase(testtools.TestCase):
             for job_name, job in document.get('jobs', {}).items():
                 if not isinstance(job, dict) or 'if' not in job:
                     continue
-                lanes = {lane for _, lane
+                lanes = {lane for _, _, lane
                          in _SELECTOR.findall(_normalise(job['if']))}
                 if not lanes:
                     continue
@@ -233,3 +253,15 @@ class NightlyLaneSelectionCase(testtools.TestCase):
                                  '%s: %s' % (name, job_name))
                 checked += 1
         self.assertNotEqual(0, checked)
+
+    def test_a_selector_reads_the_input_and_not_the_event_payload(self):
+        """The payload form defeats the default the tests above hold.
+
+        `inputs.<name>` is populated from the input's declared default
+        when a dispatch omits it. `github.event.inputs.<name>` is only
+        what the dispatch actually sent, so it is empty, and a job
+        selecting on it runs for nothing on an input-less dispatch --
+        the default protects it no longer, and the lane stops with no
+        red run and no tracking issue.
+        """
+        self.assertEqual([], self.payload_form)

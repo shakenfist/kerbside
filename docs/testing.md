@@ -476,6 +476,14 @@ cancelled lane files no tracking issue. These are the lanes
 it is the overlap worth knowing about -- a hand dispatch while the
 nightly is running replaces it rather than adding to it.
 
+Closing that would mean not cancelling dispatches at all, as
+`cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}`,
+which keeps superseding pull request pushes and merge group entries and
+stops two unattended runs of `develop` racing. It is not done here
+because cancellation on `merge_group` is load-bearing in its own right,
+as the rest of this section describes, and the overlap it would fix
+needs someone to dispatch a lane that is already running.
+
 Only a run's first attempt takes the base-branch key. A re-run keeps
 its original `merge_group` event, so with that key a "Re-run jobs" on
 an old queue run (see [Releasing](development.md#releasing) for when a
@@ -1014,9 +1022,9 @@ being careful about, because these four lanes have no cron to fall
 back on: a lane dropped from that target list, or a conductor that
 stops dispatching, leaves the lane running against develop on nothing
 at all, and that absence has no symptom -- no red run, no tracking
-issue, nothing in the Actions tab. Issue #793 tracks giving it one. A change to either side is a change
-to both, and a cron was retired here only once a dispatch of that
-workflow had been seen to arrive.
+issue, nothing in the Actions tab. Issue #793 tracks giving it one. A
+change to either side is a change to both, and a cron was retired here
+only once a dispatch of that workflow had been seen to arrive.
 
 A failing run against develop files or updates the "Nightly sf-e2e
 lane failing" tracking issue, because nothing else runs the lane
