@@ -85,9 +85,9 @@ jobs:
     outputs:
       code_changed: ${{ steps.filter.outputs.code || 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: github.event_name == 'pull_request'
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'pull_request'
         with:
@@ -124,7 +124,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history: the proxy-wheel build dev-stamps with
           # setuptools_scm, which counts commits since the last v* tag.
@@ -262,7 +262,7 @@ jobs:
 
       - name: Upload artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         with:
           name: direct-qemu-artifacts-${{ github.run_id }}
@@ -300,7 +300,7 @@ jobs:
 
       - name: Upload host-subject-checks artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         with:
           name: direct-qemu-host-subject-artifacts-${{ github.run_id }}
@@ -332,7 +332,7 @@ jobs:
 
       - name: Upload tunnel-checks artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         with:
           name: direct-qemu-tunnel-artifacts-${{ github.run_id }}
@@ -401,7 +401,7 @@ jobs:
     runs-on: [self-hosted, static]
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # The job's failure() is true when any ancestor failed, and
       # check_paths is one -- which left the lane skipped. Report the
       # lane only when the lane itself is what broke, as the cloud

@@ -82,9 +82,9 @@ jobs:
     outputs:
       code_changed: ${{ steps.filter.outputs.code || 'true' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: github.event_name == 'pull_request'
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'pull_request'
         with:
@@ -137,7 +137,7 @@ jobs:
       # lives in this checkout, installs its ansible/ collection, and hands
       # the role this pull request's wheels.
       - name: Checkout kerbside
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: kerbside
           fetch-depth: 0
@@ -147,7 +147,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       - name: Build the PR's kerbside and proxy wheels
         run: |
@@ -214,7 +214,7 @@ jobs:
 
       - name: Upload artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: true  # a failed upload must not fail a lane that passed (#403)
         with:
           name: sf-e2e-artifacts-${{ github.run_id }}
@@ -302,7 +302,7 @@ jobs:
     runs-on: [self-hosted, static]
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # The job's failure() is true when any ancestor failed, and
       # check_paths is one -- which left the lane skipped. Report the
       # lane only when the lane itself is what broke, as the cloud
