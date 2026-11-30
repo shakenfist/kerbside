@@ -14,9 +14,10 @@ permissions:
 # required check: the pull_request paths filter below means it does not
 # report on most pull requests, and a required check that never reports
 # blocks a pull request forever. A pull request which breaks it can
-# therefore merge red; the nightly run files a "Nightly proxmox lane
-# failing" issue the next morning, and docs/development.md's "Releasing"
-# makes an open one a release blocker.
+# therefore merge red; the nightly run -- a dispatch by the Shaken Fist
+# conductor's periodic tier, which replaced this lane's cron -- files a
+# "Nightly proxmox lane failing" issue, and docs/development.md's
+# "Releasing" makes an open one a release blocker.
 on:
   pull_request:
     branches:
@@ -52,10 +53,6 @@ on:
       - 'tools/direct-qemu/setup-mariadb.sh'
       - 'tools/direct-qemu/generate-tls.sh'
   workflow_dispatch:
-  schedule:
-    # Nightly at 05:30 UTC, clear of sf-e2e (02:30), direct-qemu (03:30) and
-    # the cloud lanes (04:30), which share the l runner pool on sfcbr.
-    - cron: '30 5 * * *'
 
 jobs:
   proxmox:
@@ -292,12 +289,14 @@ jobs:
   # nightlies do. A separate job so issues: write is never granted to the
   # lane job.
   #
-  # The Shaken Fist conductor's periodic tier dispatches this workflow as well
-  # as the cron, so a dispatched failure reports too -- which matters here
-  # because an open proxmox nightly issue blocks a release. The gate is the ref
-  # as well as the trigger: a dispatch of develop reports on develop's
-  # coverage, whether it came from the conductor or from the pre-tag check run
-  # by hand, while a dispatch of any other branch says nothing about develop
+  # The Shaken Fist conductor's periodic tier is what dispatches this workflow
+  # now the cron is retired, so a dispatched failure reports -- which matters
+  # here because an open proxmox nightly issue blocks a release, and this lane
+  # has no cron left to file one. The github.event_name == 'schedule' term is
+  # kept against a cron returning. The gate is the ref as well as the trigger:
+  # a dispatch of develop reports on develop's coverage, whether it came from
+  # the conductor or from the pre-tag check run by hand, while a dispatch of
+  # any other branch says nothing about develop
   # and files nothing. So a failed pre-tag dispatch files the issue the nightly
   # would have, and that issue blocks a release until the lane is green again;
   # see "Releasing" in the development guide.

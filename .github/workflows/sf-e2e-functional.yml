@@ -6,10 +6,11 @@ permissions:
 # A pull_request smoke gate. The "Can enqueue: sf-e2e" gate below is a required
 # status check in the develop ruleset -- the merge_group trigger exists only so
 # the required check reports (as skipped, which satisfies it) on queue entries;
-# the lane itself runs on PRs, nightly, and on dispatch. The nightly schedule
-# survives the promotion: build-smoke-cluster deploys Shaken Fist at develop
-# HEAD, which moves independently of kerbside PRs, so the schedule catches
-# SF-side drift no kerbside PR would surface.
+# the lane itself runs on PRs and on dispatch. An unattended daily run
+# against develop is still load-bearing, and the Shaken Fist conductor's
+# periodic tier is what makes it: build-smoke-cluster deploys Shaken Fist at
+# develop HEAD, which moves independently of kerbside PRs, so a daily run
+# catches SF-side drift no kerbside PR would surface.
 on:
   merge_group:
   pull_request:
@@ -21,9 +22,6 @@ on:
         description: 'Minutes to retain the environment after the run'
         required: false
         default: '0'
-  schedule:
-    # Nightly at 02:30 UTC.
-    - cron: '30 2 * * *'
 
 # A superseded push cancels the whole run -- gate included, so it
 # reports cancelled rather than red on the old SHA (the gate's
@@ -32,20 +30,23 @@ on:
 # refs are unique per queue entry, so this never cancels across
 # entries.
 #
-# The key names the event as well as the ref. A conductor dispatch of
-# develop and the nightly cron for develop are both unattended runs of
-# the same ref, so on a ref-only key one would cancel the other -- and
-# a cancelled lane makes failure() false, so the lost run would file no
-# tracking issue and the nightly would go quiet without anything going
-# red. That is the failure this workflow's issue-filing job exists to
-# prevent, so the two must not share a group. Pull request pushes still
-# supersede each other, having the same event and ref.
+# The key names the event as well as the ref. It was added when the
+# nightly cron and a conductor dispatch of develop were two unattended
+# runs of the same ref, either able to cancel the other -- and a
+# cancelled lane makes failure() false, so the lost run files no
+# tracking issue and the nightly goes quiet without anything going red.
+# That is the failure this workflow's issue-filing job exists to
+# prevent. The cron is retired and the dispatch is the only unattended
+# trigger left, so the event component now guards against that pairing
+# coming back rather than one that exists today. Pull request pushes
+# still supersede each other, having the same event and ref.
 #
-# The cost is that a cron run and a dispatch of develop may now overlap
-# instead of one cancelling the other, so the lane can hold two l-pool
-# slots for the overlap window. That is the intended trade: an hour of
-# pool contention is recoverable and a nightly that filed nothing is
-# not.
+# What it does not separate is two dispatches of develop: the
+# conductor's nightly and the pre-tag dispatch described in
+# docs/development.md share an event as well as a ref, so one can still
+# cancel the other and file nothing. That pairing is rare, and visible
+# to whoever asked for the second run, which is why it is accepted
+# rather than keyed around.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -56,7 +57,7 @@ jobs:
   # A filter job rather than trigger-level paths-ignore because a
   # required check that never reports blocks the merge forever, while
   # a skipped one satisfies it. The filter only runs on pull_request;
-  # schedule and dispatch runs default to code_changed=true. On
+  # a dispatch run defaults to code_changed=true. On
   # merge_group the whole job skips -- nothing consumes its output
   # there (the lane and gate skip on the event), so running it would
   # just burn a static-pool slot per queue entry. Keep the filter
@@ -239,8 +240,8 @@ jobs:
   # gate turns that check_paths failure into a visible red instead.
   # The jq treats a skipped need as satisfied, which is what lets a
   # review-only PR (lane skipped by the filter) pass. The gate also
-  # runs on schedule and dispatch, where its verdict gates nothing --
-  # harmless, and simpler than another event condition.
+  # runs on dispatch, where its verdict gates nothing -- harmless, and
+  # simpler than another event condition.
   #
   # !cancelled() rather than always(): when a newer push supersedes this
   # run, the workflow-level concurrency group cancels it, and a gate
@@ -274,10 +275,11 @@ jobs:
   # granted to the lane job.
   #
   # The gate is the ref, not the trigger, because the issue tracks
-  # develop's coverage and nothing else. Two things run this lane
-  # against develop: the 02:30 cron, and the Shaken Fist conductor's
-  # periodic tier, which dispatches it on develop and sends no
-  # inputs. Both are unattended, so both must file. A dispatch on any
+  # develop's coverage and nothing else. One thing runs this lane
+  # against develop: the Shaken Fist conductor's periodic tier, which
+  # dispatches it there and sends no inputs. It is unattended, so it
+  # must file; the github.event_name == 'schedule' term is kept against
+  # a cron returning, which would be unattended too. A dispatch on any
   # other ref is the interactive debugging case the retention input
   # exists for: it says nothing about develop's coverage and files
   # nothing. Nor does a pull request, whose red is already visible
@@ -286,8 +288,8 @@ jobs:
   # The periodic tier dispatches the other nightly lanes too, so the
   # sibling jobs in direct-qemu-functional.yml, proxmox-functional.yml
   # and functional-tests.yml now carry this same guard. Keep the four
-  # in step: a lane whose guard stays cron-only fails silently once its
-  # cron is retired.
+  # in step: a lane whose guard stayed cron-only would fail silently
+  # now that the crons are retired.
   nightly_failure_issue:
     name: "File nightly failure issue"
     needs: [sf-e2e]
