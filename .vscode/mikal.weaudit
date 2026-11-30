@@ -252,10 +252,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/pypi-storage-check.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".claude/skills/add-database-migration/SKILL.md",
       "author": "mikal"
     },
@@ -328,14 +324,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/pin-indirect-dependencies.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/pr-re-review.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pr-retest.yml",
       "author": "mikal"
     },
@@ -345,18 +333,6 @@
     },
     {
       "path": "docs/spice/order.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/rust.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/demo-compose.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
     {

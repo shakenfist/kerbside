@@ -2,13 +2,24 @@
   "version": 1,
   "files": {
     ".github/workflows/mermaid-lint.yml": {
-      "sha": "29408a6b2da8760271d2614561adff59683f53f7",
-      "date": "2026-10-28",
+      "sha": "662b844fa020d0a5f85d6b2affc185ccb92da0e1",
+      "date": "2026-11-16",
       "imported": {
         "repo": "shakenfist/development",
         "reviewer": "mikal",
         "path": ".github/workflows/mermaid-lint.yml",
-        "commit": "6f5c8a1384447a7c768a75cb9541e9be2b575739",
+        "commit": "28ebac12ef1aa4d9a05d6400e073602aa8f4ecdf",
+        "verified": true
+      }
+    },
+    ".github/workflows/pin-indirect-dependencies.yml": {
+      "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
+      "date": "2026-11-17",
+      "imported": {
+        "repo": "shakenfist/development",
+        "reviewer": "mikal",
+        "path": "templates/pin-indirect-dependencies/pin-indirect-dependencies.yml",
+        "commit": "eb964fc3f69b728152be391bf46af7a39dbbd688",
         "verified": true
       }
     },
