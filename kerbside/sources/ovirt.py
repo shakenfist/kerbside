@@ -246,7 +246,11 @@ class oVirtSource(base.BaseSource):
             ttl = int(ticket_lifetime)
         return console, granted.value, int(ttl)
 
-    def mint_console_ticket(self, uuid, lifetime):
+    def mint_console_ticket(self, uuid, lifetime, remaining):
+        # remaining is not used. Acquiring an engine ticket changes nothing
+        # a later session relies on -- unlike Proxmox, where a mint sets the
+        # VM's password -- so there is no change to withhold from a caller
+        # which has given up, and MINT_TIMEOUT already bounds each request.
         if self.errored or not OVIRT_SDK:
             raise base.ConsoleTicketUnavailable(
                 'source %s is not usable' % self.args.get('source'))

@@ -1161,7 +1161,7 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
 
         self.assertEqual(200, resp.status_code)
         mock_ovirt.return_value.mint_console_ticket.assert_called_once_with(
-            'console-2', 300)
+            'console-2', 300, mock.ANY)
 
     @mock.patch('kerbside.sources.ovirt.oVirtSource')
     def test_ovirt_direct_vv_mint_failure_is_a_502(self, mock_ovirt):
@@ -1192,7 +1192,7 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
         self.addCleanup(release.set)
         workers = []
 
-        def stall(uuid, lifetime):
+        def stall(uuid, lifetime, remaining):
             workers.append(threading.current_thread())
             release.wait(30)
             return source_base.MintedTicket('late-ticket', 0)

@@ -219,11 +219,13 @@ class _ProxmoxTestCase(unittest.TestCase):
         fake = self._fake(answers)
         return list((src or self._source())()), fake
 
-    def _mint(self, uuid=None, answers=None, src=None, lifetime=90):
+    def _mint(self, uuid=None, answers=None, src=None, lifetime=90,
+              remaining=minting.MINT_DEADLINE):
         fake = self._fake(answers)
         if uuid is None:
             uuid = proxmox.console_uuid(100, SMBIOS)
-        return (src or self._source()).mint_console_ticket(uuid, lifetime), fake
+        return (src or self._source()).mint_console_ticket(
+            uuid, lifetime, remaining), fake
 
     def _capture_logs(self):
         """Capture every log record emitted while the test runs, as its
@@ -616,12 +618,13 @@ class TestMinting(_ProxmoxTestCase):
         self.assertEqual(PASSWORD, minted.ticket)
         self.assertEqual(('POST', '/nodes/pve2/qemu/100/spiceproxy'), fake.paths()[-1])
 
-    def _refused(self, answers=None, uuid=None, src=None):
+    def _refused(self, answers=None, uuid=None, src=None,
+                 remaining=minting.MINT_DEADLINE):
         fake = self._fake(answers if answers is not None else _answers())
         if uuid is None:
             uuid = proxmox.console_uuid(100, SMBIOS)
         with self.assertRaises(base.ConsoleTicketUnavailable) as cm:
-            (src or self._source()).mint_console_ticket(uuid, 90)
+            (src or self._source()).mint_console_ticket(uuid, 90, remaining)
         self.assertNotIn(SMBIOS, str(cm.exception))
         self.assertNotIn(SECRET, str(cm.exception))
         return cm.exception, fake
@@ -662,11 +665,12 @@ class TestMinting(_ProxmoxTestCase):
             self.assertEqual([('GET', '/cluster/resources')], fake.paths())
 
     def test_slow_requests_end_the_mint_before_spiceproxy(self):
-        """A mint which has run past MINT_POST_CUTOFF does not replace the
-        VM's password for a caller which may have stopped waiting."""
+        """A mint with less than MINT_POST_MIN_REMAINING of its caller's
+        wait left does not replace the VM's password."""
         answers = _answers()
         answers[('GET', API + '/nodes/pve1/qemu/100/config')] = _Slow(
-            proxmox.MINT_POST_CUTOFF, answers[('GET', API + '/nodes/pve1/qemu/100/config')])
+            minting.MINT_DEADLINE - proxmox.MINT_POST_MIN_REMAINING,
+            answers[('GET', API + '/nodes/pve1/qemu/100/config')])
 
         error, fake = self._refused(answers=answers)
 
@@ -677,10 +681,12 @@ class TestMinting(_ProxmoxTestCase):
         proxmox.requests.post.assert_not_called()
 
     def test_requests_inside_the_cutoff_still_mint(self):
-        # Two requests at a second each, plus this, end exactly at the cutoff.
+        # Two requests at a second each, plus this, leave exactly
+        # MINT_POST_MIN_REMAINING of the caller's wait.
         answers = _answers()
         answers[('GET', API + '/nodes/pve1/qemu/100/config')] = _Slow(
-            proxmox.MINT_POST_CUTOFF - 2, answers[('GET', API + '/nodes/pve1/qemu/100/config')])
+            minting.MINT_DEADLINE - proxmox.MINT_POST_MIN_REMAINING - 2,
+            answers[('GET', API + '/nodes/pve1/qemu/100/config')])
 
         minted, fake = self._mint(answers=answers)
 
@@ -688,13 +694,41 @@ class TestMinting(_ProxmoxTestCase):
         self.assertEqual(('POST', '/nodes/pve1/qemu/100/spiceproxy'), fake.paths()[-1])
 
     def test_cutoff_leaves_a_ticket_worth_reusing(self):
-        # A ticket posted for at the cutoff, whose POST takes a whole
-        # REQUEST_TIMEOUT, still outlives the reuse margin, and the POST
-        # answers before the caller's deadline.
+        # An unqueued mint reaches the cutoff with MINT_POST_MIN_REMAINING
+        # left, so it has spent MINT_DEADLINE less that much. A ticket
+        # posted for then, whose POST takes a whole REQUEST_TIMEOUT, still
+        # outlives the reuse margin.
+        spent = minting.MINT_DEADLINE - proxmox.MINT_POST_MIN_REMAINING
         self.assertGreater(
-            proxmox.TICKET_LIFETIME - proxmox.MINT_POST_CUTOFF - proxmox.REQUEST_TIMEOUT,
+            proxmox.TICKET_LIFETIME - spent - proxmox.REQUEST_TIMEOUT,
             servicer.REUSE_MARGIN)
-        self.assertLess(proxmox.MINT_POST_CUTOFF + proxmox.REQUEST_TIMEOUT, minting.MINT_DEADLINE)
+        # And the POST answers within what the caller has left to wait.
+        self.assertLess(proxmox.REQUEST_TIMEOUT, proxmox.MINT_POST_MIN_REMAINING)
+
+    def test_cutoff_follows_the_caller_not_the_driver(self):
+        """A mint handed a short deadline -- one which queued behind an
+        earlier mint for the same console -- refuses to POST although this
+        driver has only just started.
+
+        Measured from the driver's own start, those two quick requests are
+        nowhere near any cutoff, so the POST went ahead and replaced a
+        password the caller had stopped waiting for, and which a newer
+        session may already have minted."""
+        error, fake = self._refused(remaining=proxmox.MINT_POST_MIN_REMAINING - 1)
+
+        self.assertIn('100', str(error))
+        self.assertEqual(
+            [('GET', '/cluster/resources'), ('GET', '/nodes/pve1/qemu/100/config')],
+            fake.paths())
+        proxmox.requests.post.assert_not_called()
+
+    def test_a_whole_deadline_mints_the_same_requests(self):
+        """The same answers, with the whole deadline left, do mint: the
+        refusal above is the deadline's doing and not the requests'."""
+        minted, fake = self._mint()
+
+        self.assertEqual(PASSWORD, minted.ticket)
+        self.assertEqual(('POST', '/nodes/pve1/qemu/100/spiceproxy'), fake.paths()[-1])
 
     def test_vm_with_no_spice_display_is_refused(self):
         self._refused(answers=_answers(configs={100: _config(vga='std')}))
@@ -744,7 +778,8 @@ class TestEveryRequest(_ProxmoxTestCase):
         with self.assertRaises(requests.exceptions.HTTPError):
             list(src())
         discovery = len(proxmox.requests.get.call_args_list)
-        src.mint_console_ticket(proxmox.console_uuid(100, SMBIOS), 90)
+        src.mint_console_ticket(
+            proxmox.console_uuid(100, SMBIOS), 90, minting.MINT_DEADLINE)
         calls = proxmox.requests.get.call_args_list + proxmox.requests.post.call_args_list
 
         self.assertEqual(4, discovery)

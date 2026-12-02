@@ -38,7 +38,7 @@ class BaseSourceHooksTestCase(testtools.TestCase):
     def test_mint_console_ticket_not_implemented(self):
         self.assertRaises(
             NotImplementedError,
-            base.BaseSource().mint_console_ticket, 'uuid', 60)
+            base.BaseSource().mint_console_ticket, 'uuid', 60, 20)
 
     def test_minted_ticket_fields(self):
         minted = base.MintedTicket(ticket='t', expires=12.5)

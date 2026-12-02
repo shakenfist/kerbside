@@ -477,12 +477,14 @@ is:
    refused if it does not finish. Otherwise the late worker could replace
    the hypervisor's password after a newer mint had set and stored its
    own, and every later channel would be refused. The Proxmox VE driver
-   narrows that further: once `MINT_POST_CUTOFF` (10 seconds,
-   `kerbside/sources/proxmox.py`) has passed since it started, it no
-   longer sends the request that sets the password, so a slow mint gives
-   up before changing it. The cutoff counts from the driver's start, not
-   from when its caller began waiting
-   ([#656](https://github.com/shakenfist/kerbside/issues/656)). A worker
+   narrows that further: once fewer than `MINT_POST_MIN_REMAINING` (10
+   seconds, `kerbside/sources/proxmox.py`) of its caller's wait are left,
+   it no longer sends the request that sets the password, so a slow mint
+   gives up before changing it. Each driver is handed what remains of the
+   deadline when it is called, so the wait a queued mint spent behind an
+   earlier one for the same console counts against this cutoff -- the
+   queueing and the cutoff then defend the same password from the same
+   direction. A worker
    still running after five minutes (`MINT_STUCK_AFTER`) stops holding
    mints up. Daemons
    on different nodes do not see each other's workers, nor does the direct

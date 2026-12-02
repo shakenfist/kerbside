@@ -626,7 +626,7 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
             def __init__(self, **kwargs):
                 self.kwargs = kwargs
 
-            def mint_console_ticket(self, uuid, lifetime):
+            def mint_console_ticket(self, uuid, lifetime, remaining):
                 test.mints.append(
                     (self.kwargs, uuid, lifetime, threading.current_thread()))
                 return test.mint(uuid, lifetime)

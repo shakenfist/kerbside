@@ -20,19 +20,26 @@ LOG, _ = logs.setup(__name__, **util.configure_logging())
 # waiting on it is minting.MINT_DEADLINE.
 REQUEST_TIMEOUT = 5
 
-# Seconds into a mint after which spiceproxy is no longer asked for a ticket.
-# Asking sets the VM's SPICE password, so a mint whose first two requests were
-# slow gives up rather than change the password for a client which may have
-# stopped waiting. Ten seconds is MINT_DEADLINE (20) less two REQUEST_TIMEOUTs,
-# so a POST sent in time normally answers before the caller gives up. It also
-# leaves the ticket TICKET_LIFETIME - 10 = 20 seconds when the POST is sent,
-# and still about 15 after a POST taking one REQUEST_TIMEOUT, more than the
-# REUSE_MARGIN (10, kerbside/rpc/servicer.py) a stored ticket must have left
-# for the session's other channels to reuse it rather than mint again at once.
-# It counts from when this driver starts minting, not from when the caller
-# began waiting, so time the caller spent queued behind an earlier mint of
-# the same console is not counted: this narrows the window, not closes it.
-MINT_POST_CUTOFF = 10
+# How many seconds of the caller's wait must remain for spiceproxy to still
+# be asked for a ticket. Asking sets the VM's SPICE password, so a mint whose
+# first two requests were slow gives up rather than change the password for a
+# client which may have stopped waiting -- and which a newer session may
+# already have minted for. Ten seconds is MINT_DEADLINE (20) less two
+# REQUEST_TIMEOUTs, so an unqueued mint reaches the decision with exactly
+# this much left and a POST sent in time normally answers before the caller
+# gives up. It also leaves the ticket TICKET_LIFETIME - 10 = 20 seconds when
+# the POST is sent, and still about 15 after a POST taking one
+# REQUEST_TIMEOUT, more than the REUSE_MARGIN (10,
+# kerbside/rpc/servicer.py) a stored ticket must have left for the session's
+# other channels to reuse it rather than mint again at once.
+#
+# It is measured against what the caller has left to wait, which
+# mint_console_ticket() is handed, rather than against this driver's own
+# start. The two differ when a mint queued behind another for the same
+# console in minting.py: counting from the driver's start let such a mint
+# POST after its caller had gone, replacing a password a newer session was
+# relying on, which is the whole thing the queueing exists to prevent.
+MINT_POST_MIN_REMAINING = 10
 
 # Seconds a minted SPICE password is good for. spiceproxy sets the password
 # and then runs mon_cmd($vmid, "expire_password", ..., time => "+30") on the
@@ -363,7 +370,7 @@ class ProxmoxSource(base.BaseSource):
         return base.ConsoleTicketUnavailable(
             'source %s VM %s: %s' % (self.args.get('source'), vmid, reason))
 
-    def mint_console_ticket(self, uuid, lifetime):
+    def mint_console_ticket(self, uuid, lifetime, remaining):
         # lifetime is not sent: spiceproxy has no parameter for it, and its
         # password always expires TICKET_LIFETIME seconds after the mint.
         if self.errored:
@@ -374,7 +381,9 @@ class ProxmoxSource(base.BaseSource):
         # The time is taken before the first request, so that the expiry
         # reported is never later than the one qemu applies.
         now = int(time.time())
-        started = time.monotonic()
+        # When the caller stops waiting, in this driver's own clock. The
+        # cutoff below is measured against it; see MINT_POST_MIN_REMAINING.
+        give_up_at = time.monotonic() + remaining
         step = 'listing guests'
         try:
             # The VM's current node, so that a VM which has migrated since
@@ -400,9 +409,9 @@ class ProxmoxSource(base.BaseSource):
             if not vga_has_spice(config.get('vga')):
                 raise self._unavailable(vmid, 'VM has no SPICE display')
 
-            # A mint which has taken too long already does not go on to
-            # replace the VM's password; see MINT_POST_CUTOFF.
-            if time.monotonic() - started > MINT_POST_CUTOFF:
+            # A mint with too little of its caller's wait left does not go
+            # on to replace the VM's password; see MINT_POST_MIN_REMAINING.
+            if give_up_at - time.monotonic() < MINT_POST_MIN_REMAINING:
                 raise self._unavailable(vmid, 'the API was too slow to mint in time')
 
             # This sets the VM's SPICE password, so it is only ever called

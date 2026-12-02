@@ -19,6 +19,7 @@ class MintWithDeadlineTestCase(testtools.TestCase):
         self.addCleanup(patcher.stop)
         # Each event is (what, thread it happened on).
         self.events = []
+        self.remainings = []
         self.mint = lambda uuid, lifetime: base.MintedTicket(
             'a-ticket', 1000 + lifetime)
         self.close_error = None
@@ -31,8 +32,9 @@ class MintWithDeadlineTestCase(testtools.TestCase):
                 test.events.append(('init', threading.current_thread()))
                 test.kwargs = kwargs
 
-            def mint_console_ticket(self, uuid, lifetime):
+            def mint_console_ticket(self, uuid, lifetime, remaining):
                 test.events.append(('mint', threading.current_thread()))
+                test.remainings.append(remaining)
                 return test.mint(uuid, lifetime)
 
             def close(self):
@@ -174,6 +176,32 @@ class MintWithDeadlineTestCase(testtools.TestCase):
         self.assertEqual(['init', 'mint', 'close', 'init', 'mint', 'close'],
                          whats)
         self.assertEqual({}, minting._workers)
+
+    def test_a_queued_mint_is_handed_what_is_left_of_its_deadline(self):
+        """A mint which waited for an earlier one gets the remainder, not
+        the whole deadline.
+
+        A driver whose mint changes state on the source measures its own
+        give-up point against this (Proxmox's MINT_POST_MIN_REMAINING).
+        Counted from the driver's own start instead, a queued mint could
+        still set the VM's SPICE password after its caller had given up,
+        replacing one a newer session was relying on.
+        """
+        release = self._stall_first_mint()
+        self.assertRaises(
+            minting.MintDeadlineExceeded, self._mint, deadline=0.2)
+        # The first mint was not queued behind anything, so it was handed
+        # its whole deadline, less the moment it took to start a worker.
+        self.assertLessEqual(self.remainings[0], 0.2)
+
+        threading.Timer(0.3, release.set).start()
+        self.assertEqual('new-ticket', self._mint(deadline=5).ticket)
+
+        # The second waited at least the timer above for the abandoned
+        # worker, and that wait came off what it handed the driver.
+        queued = self.remainings[1]
+        self.assertLess(queued, 4.9)
+        self.assertGreater(queued, 0)
 
     def test_a_still_running_worker_refuses_a_new_mint(self):
         self._stall_first_mint()
