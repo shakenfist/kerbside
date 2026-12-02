@@ -48,6 +48,16 @@
 #   hand-written reasoning for which trees the source size ratchet
 #   does not measure -- every line of it is a decision somebody made.
 #   etc/kerbside.conf.example is matched by *.example.
+# - tools/source-size-ratchet.py is matched by *.py and is kept in
+#   scope deliberately, even though it is a byte-for-byte copy of
+#   shakenfist/development's template that must never be edited here
+#   and whose mark every re-sync discards. Unlike the vendored sfui
+#   tree below, it executes in our CI and decides whether a merge is
+#   allowed, so a copy that has drifted from the template is exactly
+#   what a local reviewer should be the one to notice.
+#   tools/mermaid-lint.sh is the other template copy carried here and
+#   is in scope for the same reason, so excluding this one would be
+#   the odd case.
 #
 # What is excluded, and why. Each entry is a decision somebody made;
 # a file that matches nothing in `include` is not a decision, which

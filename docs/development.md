@@ -994,6 +994,23 @@ the ratchet exists to stop.
 
 ### What the ratchet does not measure
 
+It counts hand-written source in the languages the fleet uses, which is
+the `SOURCE_EXTENSIONS` tuple in the script: Python, Rust, C/C++, Go,
+shell, JavaScript/TypeScript and CSS. **Nothing else is counted**, and
+that is a wider gap here than it sounds. YAML, Jinja templates, HTML,
+`.pyi` stubs and markdown carry no extension it measures, so
+`.github/workflows/functional-tests.yml` -- the largest hand-written
+non-test file in the repository, and over the threshold -- is not
+ratcheted at all. Growth there is caught by review, or not at all; the
+push auditor is told as much in
+[`PUSH-AUDIT.md`](https://github.com/shakenfist/kerbside/blob/develop/PUSH-AUDIT.md).
+
+The tuple is deliberately fleet-wide, for the same reason the threshold
+is: one review of the template is a review of every copy. Widening it
+to CI YAML is therefore a change to make in shakenfist/development and
+re-sync, never here; shakenfist/development#500 weighs the argument for
+it.
+
 `tools/source-size-exclude` is one glob per line, anchored at the
 repository root, with a comment on every line saying why that tree is
 not measured here. It holds generated and vendored code only --
@@ -1011,7 +1028,37 @@ file, where it is not.
 The baseline itself is out of review scope in
 `.vscode/review-scope.toml`: the tool rewrites the whole file, so no
 review mark on it survives. `tools/source-size-exclude` is in scope,
-because every line of it is reasoning somebody wrote.
+because every line of it is reasoning somebody wrote, and so is
+`tools/source-size-ratchet.py` -- vendored from the template, but it
+executes in our CI and decides whether a merge is allowed, so a copy
+that has drifted from the template is what a local reviewer should be
+the one to notice.
+
+### Keeping the threshold and the prose in step
+
+`AGENTS.md`, this page, `.pre-commit-config.yaml` and
+`.vscode/review-scope.toml` all spell 1,500 out in prose or
+configuration, while the authority is `THRESHOLD` in a file nobody
+here may edit. A template bump therefore arrives as a re-sync and
+would leave every one of them quietly wrong, so
+`kerbside/tests/unit/test_source_size_ratchet.py` fails when any of
+them disagrees with the script, or stops naming the threshold at all.
+The baseline's own header needs no such check: the tool rewrites it.
+`PUSH-AUDIT.md` states the threshold inside a shared block, which
+arrives from the same re-sync.
+
+The same test asserts every pattern in `tools/source-size-exclude`
+still matches a tracked source file, which the script itself reports
+as a note and does not fail on: a stale exclusion is a hole that hides
+holes.
+
+`tools/mutate-source-size-ratchet.py` is what proves that test, in the
+same way `tools/mutate-backend-tls-claims.py` proves the documentation
+guard's. It breaks each property in turn -- in the working tree, with
+a restore that survives `SIGTERM` -- and asserts the suite notices
+each one. Ten mutations now; add one whenever a file starts spelling
+the threshold out. It is a manual proof and no CI lane runs it. What
+CI enforces is the unit test.
 
 ## Dependency pinning
 

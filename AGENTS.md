@@ -251,7 +251,9 @@ https://www.spice-space.org/spice-protocol.html.
   `tools/source-size-baseline` with its length and may not grow past
   it: growing one, or pushing a new file over the line, means editing
   that file in the same pull request and justifying it in the
-  description. `tools/source-size-ratchet.py` is a verbatim copy of
+  description. Only the languages the ratchet counts are measured, so
+  YAML, Jinja and HTML are on you rather than on the tool.
+  `tools/source-size-ratchet.py` is a verbatim copy of
   shakenfist/development's template -- never edit it here. See "Source
   file size" in [`docs/development.md`](docs/development.md).
 - Diagrams in `docs/` are mermaid fenced blocks, not ASCII art, and
