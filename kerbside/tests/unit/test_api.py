@@ -33,6 +33,12 @@ except (ImportError, ValueError):
 # A console uuid as the Proxmox VE driver gives one.
 PROXMOX_UUID = proxmox.console_uuid(100, '3f0c9a52-1b7e-4d8a-9c2f-5e6d7a8b9c0d')
 
+# A console token's expiry, as consoletoken.create_token() returns it on the
+# row it made. A fake token row needs one: the proxy .vv reports it as
+# ticket-valid-until. Fixed rather than computed, so the rendered file a
+# test compares against is stable.
+TOKEN_EXPIRES = 1730500000
+
 
 class GetNavItemsTestCase(testtools.TestCase):
     """Unit tests for api.get_nav_items(), a pure function with no Flask
@@ -492,7 +498,7 @@ class SfTokenApiTestCase(testtools.TestCase):
             'source': 'sf1', 'uuid': 'console-uuid'}
         mock_create_token.return_value = {
             'token': 'minted-consoletoken-not-the-jwt',
-            'session_id': 'sess-1'}
+            'session_id': 'sess-1', 'expires': TOKEN_EXPIRES}
 
         resp = self.client.get('/sf-console.vv?token=some.jwt.value')
 
@@ -506,6 +512,9 @@ class SfTokenApiTestCase(testtools.TestCase):
         # JWT that was exchanged for it.
         self.assertIn('password=minted-consoletoken-not-the-jwt', body)
         self.assertNotIn('some.jwt.value', body)
+        # And the file says when that password stops working, which is the
+        # token row's own expiry: Kerbside is what will refuse it.
+        self.assertIn('ticket-valid-until=%d' % TOKEN_EXPIRES, body)
 
         # The jti is now recorded as used.
         mock_add_jti.assert_called_once_with('jti-1', self.claims['exp'])
@@ -648,7 +657,8 @@ class SfTokenApiTestCase(testtools.TestCase):
         mock_get_console.return_value = {
             'source': 'sf1', 'uuid': 'console-uuid'}
         mock_create_token.return_value = {
-            'token': 'minted-consoletoken', 'session_id': 'sess-1'}
+            'token': 'minted-consoletoken', 'session_id': 'sess-1',
+            'expires': TOKEN_EXPIRES}
 
         with mock.patch.object(
                 api.config, 'CACERT_PATH', '/nonexistent/ca-cert.pem'):
@@ -672,7 +682,8 @@ class SfTokenApiTestCase(testtools.TestCase):
             self, mock_exists, mock_add_jti, mock_get_console,
             mock_create_token, mock_audit):
         mock_create_token.return_value = {
-            'token': 'minted-consoletoken', 'session_id': 'sess-1'}
+            'token': 'minted-consoletoken', 'session_id': 'sess-1',
+            'expires': TOKEN_EXPIRES}
 
         # First attempt: console not yet scraped -> 404, jti NOT consumed.
         mock_get_console.return_value = None
@@ -868,7 +879,8 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
         return RecordingLog()
 
     @mock.patch('kerbside.consoletoken.create_token',
-                return_value={'token': 'a-proxy-token', 'session_id': 'sess'})
+                return_value={'token': 'a-proxy-token', 'session_id': 'sess',
+                              'expires': TOKEN_EXPIRES})
     def test_proxy_vv_without_a_configured_ca_has_no_ca_key(
             self, mock_create_token):
         # setUp leaves CACERT_PATH unset. The direct handler always
@@ -1068,7 +1080,8 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
         self.assertEqual(404, resp.status_code)
 
     @mock.patch('kerbside.consoletoken.create_token',
-                return_value={'token': 'a-proxy-token', 'session_id': 'sess'})
+                return_value={'token': 'a-proxy-token', 'session_id': 'sess',
+                              'expires': TOKEN_EXPIRES})
     @mock.patch('kerbside.sources.ovirt.oVirtSource')
     def test_proxy_vv_touches_no_ticket(self, mock_ovirt, mock_create_token):
         # A proxied .vv carries the session token, and the ticket is
@@ -1237,7 +1250,8 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
         mock_ovirt.return_value.mint_console_ticket.assert_not_called()
 
     @mock.patch('kerbside.consoletoken.create_token',
-                return_value={'token': 'a-proxy-token', 'session_id': 'sess'})
+                return_value={'token': 'a-proxy-token', 'session_id': 'sess',
+                              'expires': TOKEN_EXPIRES})
     def test_a_hostile_stored_name_adds_no_key_to_either_vv(
             self, mock_create_token):
         # A console's name is not a connect target, so add_console()
@@ -2033,7 +2047,8 @@ class VirtViewerFileTestCase(testtools.TestCase):
 
     def test_proxy_vv(self):
         resp = api._proxy_vv_response(
-            {'token': 'a-token', 'session_id': 'sess-1'}, 'a desktop',
+            {'token': 'a-token', 'session_id': 'sess-1',
+             'expires': TOKEN_EXPIRES}, 'a desktop',
             '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n')
 
         self.assertEqual(200, resp.status_code)
@@ -2047,6 +2062,7 @@ class VirtViewerFileTestCase(testtools.TestCase):
             'tls-port=5899\n'
             'password=a-token\n'
             'delete-this-file=1\n'
+            'ticket-valid-until=1730500000\n'
             'fullscreen=0\n'
             'title=a desktop via proxy session ID sess-1\n'
             'toggle-fullscreen=shift+f11\n'
@@ -2073,6 +2089,34 @@ class VirtViewerFileTestCase(testtools.TestCase):
         # An empty password is a value, not an absence: a source with no
         # ticket still has the key, as it always has.
         self.assertIn('password=\n', body)
+
+    def test_a_direct_vv_carries_no_ticket_valid_until(self):
+        """The direct file's password is the hypervisor's own ticket, so
+        its expiry is the source's rather than Kerbside's to state.
+
+        A client which reads the key counts down to it and explains the
+        disconnect by it, so a value that is not the enforcing server's is
+        worse than none. oVirt reports one (backend_ticket_expires) and
+        the shakenfist and openstack types report nothing, so the direct
+        file leaves the key out until that is scoped on its own.
+        """
+        resp = api._vv_response(
+            'hv1', 5900, 5901, 'a-ticket', None, 'a direct connection',
+            'CN=hv1')
+
+        self.assertNotIn('ticket-valid-until',
+                         resp.get_data(as_text=True))
+
+    def test_the_proxy_vvs_expiry_is_the_token_rows(self):
+        """Not a constant and not computed here: the proxy checks the token
+        against this very row, so the row's expiry is what it enforces."""
+        for expires in (TOKEN_EXPIRES, TOKEN_EXPIRES + 4242):
+            body = api._proxy_vv_response(
+                {'token': 'a-token', 'session_id': 'sess-1',
+                 'expires': expires}, 'a desktop', None
+                ).get_data(as_text=True)
+
+            self.assertIn('ticket-valid-until=%d\n' % expires, body)
 
     def test_an_unknown_key_is_refused(self):
         self.assertRaises(
@@ -2129,7 +2173,8 @@ class VirtViewerFileTestCase(testtools.TestCase):
     def test_no_name_adds_a_key(self):
         for name in self.HOSTILE_NAMES:
             body = api._proxy_vv_response(
-                {'token': 'a-token', 'session_id': 'sess-1'}, name, None
+                {'token': 'a-token', 'session_id': 'sess-1',
+                 'expires': TOKEN_EXPIRES}, name, None
                 ).get_data(as_text=True)
             values = self._gkeyfile_values(body)
 
@@ -2187,8 +2232,12 @@ class VirtViewerFileTestCase(testtools.TestCase):
             keyfile.load_from_data(
                 body, len(body.encode()), GLib.KeyFileFlags.NONE)
 
+            # A direct .vv carries no ticket-valid-until: its password is
+            # the hypervisor's ticket, whose expiry is the source's rather
+            # than ours to report.
             self.assertEqual(
-                [k for k in api.VIRTVIEWER_KEYS if k != 'ca'],
+                [k for k in api.VIRTVIEWER_KEYS
+                 if k not in ('ca', 'ticket-valid-until')],
                 keyfile.get_keys('virt-viewer')[0], repr(name))
             self.assertEqual('hv1', keyfile.get_string('virt-viewer', 'host'))
             self.assertEqual(
