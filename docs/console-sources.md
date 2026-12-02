@@ -492,6 +492,16 @@ checked, because neither is a connect target: they are escaped where
 they enter a structured format (the `.vv` file and the audit log), so a
 source may report them verbatim.
 
+The same check runs again when a channel is authorized, on the row as
+stored, and a console which fails it is denied with an audit event
+naming the field. Storing is the first line and this is the second,
+because a row can outlive the check that admitted it: an OpenStack
+console is never re-scraped, so nothing removes it when its target goes
+bad, and a row written by a Kerbside older than the check was never
+checked at all. The denial happens before any ticket is minted, so a
+target which will never be dialled does not set a password on a
+hypervisor on its way to being refused.
+
 Kerbside reads every unquoted number in `sources.yaml` exactly as it is
 written. A text field such as `ticket: 012345` is the text `012345`, not
 the octal number 5349 that YAML 1.1 would make of it, and the same holds

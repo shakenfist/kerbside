@@ -159,6 +159,10 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         reachable through an HTTP CONNECT proxy. The Target then carries the
         tunnel, and the TLS port the tunnel was minted for, and no plaintext
         port.
+
+        The stored row's connect target is checked before any of that, so
+        the proxy is never handed one it should not dial, however long ago
+        the row was written.
         """
         try:
             token = db.get_token_by_token(request.token)
@@ -184,6 +188,38 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                     token['source'], token['uuid'], token['session_id'],
                     request.channel_type, config.NODE_NAME,
                     request.connection_ref, 'Invalid console requested')
+                return kerbside_pb2.AuthorizeConnectionReply(
+                    denied=kerbside_pb2.Denied(reason='invalid console'))
+
+            # db.add_console() checks a connect target before storing it, but
+            # a row can outlive that check. An OpenStack source's consoles are
+            # never re-scraped, so they are never swept by main.py's
+            # extra_consoles pass either, and a row written by a Kerbside
+            # older than the check has nothing to re-validate it. So the row
+            # is checked here too, before anything is minted, and a target
+            # the proxy should never dial is refused rather than handed to
+            # it. The fields are checked as stored: the substitutions below
+            # -- an absent port to 0, a tunnel's own host and port -- are
+            # this method's own and are valid by construction.
+            try:
+                db.check_console_target(
+                    console['hypervisor'], console['hypervisor_ip'],
+                    console['insecure_port'], console['secure_port'],
+                    console['host_subject'])
+            except db.InvalidConsole as e:
+                # The field name only, never the value: it came from a
+                # source's management plane, as InvalidConsole says.
+                LOG.with_fields({
+                    'source': console['source'],
+                    'uuid': console['uuid'],
+                    'field': e.field
+                    }).warning('Stored console target is not dialable, '
+                               'denying connection')
+                db.add_audit_event(
+                    console['source'], console['uuid'], token['session_id'],
+                    request.channel_type, config.NODE_NAME,
+                    request.connection_ref,
+                    'Stored console target is not dialable: %s' % e.field)
                 return kerbside_pb2.AuthorizeConnectionReply(
                     denied=kerbside_pb2.Denied(reason='invalid console'))
 

@@ -163,6 +163,70 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
             'src', 'u', 's', 'main', 'test-node', 'cr',
             'Invalid console requested')
 
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.get_console')
+    @mock.patch('kerbside.db.get_source')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_authorize_denied_undialable_stored_target(
+            self, mock_get_token, mock_get_source, mock_get_console,
+            mock_audit):
+        """A stored row the proxy should never dial is refused on the read
+        path, not handed over because it passed a check when it was
+        written."""
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_console.return_value = {
+            'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
+            'insecure_port': 5901, 'secure_port': 70000, 'ticket': 'tkt',
+            'host_subject': 'HS', 'source': 'src', 'uuid': 'u', 'name': 'n',
+            'discovered': None}
+
+        reply = self.stub.AuthorizeConnection(
+            kerbside_pb2.AuthorizeConnectionRequest(
+                token='T', connection_ref='cr', channel_type='main'),
+            timeout=5)
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('invalid console', reply.denied.reason)
+        self.assertFalse(reply.HasField('firewall_policy'))
+        mock_audit.assert_called_once_with(
+            'src', 'u', 's', 'main', 'test-node', 'cr',
+            'Stored console target is not dialable: secure_port')
+        # The field is named, the value never is.
+        self.assertNotIn('70000', mock_audit.call_args.args[6])
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_console')
+    @mock.patch('kerbside.db.get_source')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_authorize_allows_a_target_with_no_plaintext_port(
+            self, mock_get_token, mock_get_source, mock_get_console,
+            mock_record, mock_audit):
+        """A console an engine reports with a TLS port only is a legitimate
+        target, so the read-path check must not refuse it: an absent port is
+        absent, not out of range."""
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_console.return_value = {
+            'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
+            'insecure_port': None, 'secure_port': 5901, 'ticket': 'tkt',
+            'host_subject': 'HS', 'source': 'src', 'uuid': 'u', 'name': 'n',
+            'discovered': None}
+
+        reply = self.stub.AuthorizeConnection(
+            kerbside_pb2.AuthorizeConnectionRequest(
+                token='T', connection_ref='cr', channel_type='main'),
+            timeout=5)
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual(0, reply.target.insecure_port)
+        self.assertEqual(5901, reply.target.secure_port)
+
     @mock.patch('kerbside.db.get_token_by_token')
     def test_authorize_internal_error(self, mock_get_token):
         mock_get_token.side_effect = RuntimeError('boom')
@@ -674,6 +738,25 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
         # The ticket is audited as minted, but never quoted.
         for message in self._messages():
             self.assertNotIn('minted-1', message)
+
+    def test_undialable_stored_target_is_denied_before_minting(self):
+        """A row that fails the read-path check costs no mint: a mint sets
+        the console's password on the hypervisor, so a target which will
+        never be dialled must not reach the source at all."""
+        with Session(self.engine) as session:
+            console = session.query(db.Console).filter(
+                db.Console.uuid == 'u').one()
+            # A control character, which add_console() would have refused.
+            console.host_subject = 'CN=hv\nO=evil'
+            session.commit()
+
+        reply = self._authorize()
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('invalid console', reply.denied.reason)
+        self.assertEqual([], self.mints)
+        self.assertIn('Stored console target is not dialable: host_subject',
+                      self._messages())
 
     def test_lifetime_is_the_token_remaining_plus_slack(self):
         reply = self._authorize()
