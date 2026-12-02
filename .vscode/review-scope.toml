@@ -44,8 +44,10 @@
 #   decides what ends up inside a published image.
 # - Three files carry no extension and so are named individually:
 #   tools/run-tempest-tests is a shell script, demo/kerbside-demo-env
-#   is sourced environment, and etc/kerbside.conf.example is matched
-#   by *.example.
+#   is sourced environment, and tools/source-size-exclude is the
+#   hand-written reasoning for which trees the source size ratchet
+#   does not measure -- every line of it is a decision somebody made.
+#   etc/kerbside.conf.example is matched by *.example.
 #
 # What is excluded, and why. Each entry is a decision somebody made;
 # a file that matches nothing in `include` is not a decision, which
@@ -84,6 +86,15 @@
 #   fails the audit until somebody weighs it: these icons are pulled
 #   into pages with {% include %}, so a file of that kind can carry
 #   Jinja or <script> and would then be web surface, not artwork.
+# - tools/source-size-baseline -- rewritten whole by
+#   tools/source-size-ratchet.py on every --init or --update, so no
+#   review mark on it survives. The hand edits it does take -- raising
+#   an entry, or adding a file that has just crossed 1,500 lines -- are
+#   one-line diffs reviewed in the pull request that makes them. Left
+#   in scope it would sit in the review queue permanently stale. It
+#   carries no extension, so nothing in `include` matches it and the
+#   review-scope-completeness audit would otherwise call it an orphan.
+#   tools/source-size-exclude is the opposite case and is included.
 # - AUTHORS and LICENSE -- not authored here.
 include = [
     # Executable artifacts.
@@ -96,6 +107,7 @@ include = [
     '*.js',
     '*.proto',
     'tools/run-tempest-tests',
+    'tools/source-size-exclude',
     # Executable in practice: CI, containers, build and packaging.
     '*.yml',
     '*.yaml',
@@ -136,6 +148,7 @@ exclude = [
     'docs/performance/*.png',
     'docs/performance/*.jpg',
     'kerbside/api/templates/icons/*.svg',
+    'tools/source-size-baseline',
     'AUTHORS',
     'LICENSE',
 ]

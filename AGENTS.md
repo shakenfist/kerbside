@@ -247,6 +247,13 @@ https://www.spice-space.org/spice-protocol.html.
 - Use `LOG.with_fields({...}).info()` for structured logging
 - Add audit events for security-sensitive operations
 - Use mypy type hints
+- A source file over 1,500 lines is listed in
+  `tools/source-size-baseline` with its length and may not grow past
+  it: growing one, or pushing a new file over the line, means editing
+  that file in the same pull request and justifying it in the
+  description. `tools/source-size-ratchet.py` is a verbatim copy of
+  shakenfist/development's template -- never edit it here. See "Source
+  file size" in [`docs/development.md`](docs/development.md).
 - Diagrams in `docs/` are mermaid fenced blocks, not ASCII art, and
   prefer a vertical flow. See "Diagrams in the documentation" in
   [`docs/development.md`](docs/development.md) for the conventions and
