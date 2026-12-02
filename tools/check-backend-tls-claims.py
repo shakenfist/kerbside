@@ -7,23 +7,26 @@ The Kerbside-to-hypervisor ("backend") leg has two shapes, both
 built in rust/kerbside-proxy/src/backend.rs, and `dial` (:213-219)
 picks between them on whether the target carries a tunnel.
 
-A direct target is conditional in three ways. The proxy dials the
+A direct target is conditional in four ways. The proxy dials the
 insecure port first and escalates to TLS only inside
 `if !is_need_secured(&first_err) || target.secure_port == 0 { return
-Err(first_err); }` (:294, in `connect_direct`, :284-317), so TLS
+Err(first_err); }` (:346, in `connect_direct`, :322-369), so TLS
 happens when the hypervisor rejects plaintext by asking for a secure
-connection and there is a secure port to escalate to. An empty
-host_subject maps to None (:356-360), so the subject is pinned only
-when the source supplied one -- an empty one silently disables
-verification. An empty ca_cert maps to None too (:346-350), which
-leaves the target checked against the public web trust store that an
-internal certificate will not satisfy.
+connection and there is a secure port to escalate to. The exception
+is a target with a secure port and no insecure one at all
+(`secure_port_only`, :300-302), which is dialled over TLS with no
+plaintext attempt, because there is no attempt for an escalation to
+start from. An empty host_subject maps to None (:405-409), so the
+subject is pinned only when the source supplied one -- an empty one
+silently disables verification. An empty ca_cert maps to None too
+(:395-399), which leaves the target checked against the public web
+trust store that an internal certificate will not satisfy.
 
 A tunnelled target has no plaintext SPICE attempt to escalate from.
-It is dialled once (`connect_once`, called at :216): a plaintext HTTP
+It is dialled once (`connect_once`, called at :226): a plaintext HTTP
 CONNECT to its proxy, then a SPICE session that is TLS only inside
 it. A tunnel without a host_subject is refused rather than relayed
-unpinned (the refusal is SpiceClient::new's, noted at :367-368). The
+unpinned (the refusal is SpiceClient::new's, noted at :416-417). The
 ca_cert mapping above still applies.
 
 `tunnel` and `tunnelled` are deliberately not condition words. On a
