@@ -121,7 +121,10 @@ def _mint_backend_ticket(driver, source_name, uuid, lifetime):
     The source's credentials are fetched here, so that only a channel which
     actually mints holds them, and the driver gets at most
     minting.MINT_DEADLINE seconds to build itself and mint. A minted tunnel
-    missing its proxy, connect host or port raises ConsoleTicketUnavailable.
+    missing its proxy, connect host or port raises ConsoleTicketUnavailable,
+    and so does a minted host subject that is not a subject -- both come
+    from a source's management plane and become something the proxy acts
+    on, exactly as a stored connect target does.
     """
     authed = db.get_source(source_name, include_secrets=True)
     if not authed:
@@ -134,6 +137,11 @@ def _mint_backend_ticket(driver, source_name, uuid, lifetime):
     if minted.tunnel is not None and not source_base.tunnel_complete(minted.tunnel):
         raise source_base.ConsoleTicketUnavailable(
             'source %s minted an incomplete tunnel' % source_name)
+    try:
+        db.check_console_target(host_subject=minted.host_subject)
+    except db.InvalidConsole:
+        raise source_base.ConsoleTicketUnavailable(
+            'source %s minted an unusable host subject' % source_name)
     return minted
 
 
@@ -232,6 +240,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             ticket = console['ticket'] or ''
             insecure_port = console['insecure_port'] or 0
             secure_port = console['secure_port'] or 0
+            host_subject = console['host_subject'] or ''
             tunnel = None
             if driver and driver.MINTS_TICKETS:
                 # The ticket has to last for as long as the client's token
@@ -301,6 +310,16 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                         % minted_for)
                 ticket = backend.ticket
 
+                # The subject of the host the ticket was minted on, where
+                # the source reported one. It replaces the console row's,
+                # which is the host the console was discovered on and may
+                # not be where it is now: a Proxmox VM which has migrated
+                # mints on its new node, and pinning the backend leg
+                # against the old node's certificate would fail every
+                # channel until the next scrape caught up.
+                if backend.host_subject:
+                    host_subject = backend.host_subject
+
                 # The tunnel's connect host is a credential like the ticket:
                 # it goes to the proxy in the Target, and nowhere else.
                 if backend.tunnel:
@@ -326,7 +345,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                     secure_port=secure_port,
                     ticket=ticket,
                     ca_cert=source['ca_cert'] or '',
-                    host_subject=console['host_subject'] or '',
+                    host_subject=host_subject,
                     source=console['source'],
                     uuid=console['uuid'],
                     session_id=token['session_id'],

@@ -88,6 +88,13 @@ hostname verification, so a mis-issued or substituted backend certificate is
 rejected. When the console has no `host_subject`, the CA chain is the only
 identity check. The rustls `ring` crypto provider is installed at startup.
 
+The `host_subject` in the `Target` is the console row's, except where the
+source reported the host it minted this session's ticket on -- Proxmox VE
+does, in the `spiceproxy` response -- in which case that one is used and is
+stored on the session's token row, so every channel of the session pins
+against the same host. The row's subject is the host the console was
+discovered on, which a VM that has live-migrated since has left.
+
 A console whose `Target` carries a `tunnel` takes a different route. The
 proxy reaches qemu's TLS port only through the HTTP CONNECT proxy named by
 `tunnel.proxy_uri`, asking it for `tunnel.connect_host`, and dials nothing

@@ -600,6 +600,11 @@ class ConsoleToken(Base):
     backend_proxy_uri = Column(String, nullable=True)
     backend_connect_host = Column(String, nullable=True)
     backend_port = Column(Integer, nullable=True)
+    # The certificate subject reported by the host that ticket was minted
+    # on, which the backend leg is pinned against instead of the console
+    # row's. Written and cleared with the ticket. NULL when the source
+    # reported none, and the row's subject stands.
+    backend_host_subject = Column(String, nullable=True)
 
     def __init__(self, token, session_id, source, uuid, created, expires):
         self.token = token
@@ -614,8 +619,9 @@ class ConsoleToken(Base):
 
         backend_ticket is a live hypervisor password and backend_connect_host
         a signed tunnel credential, so both are left out unless
-        include_secrets is set. The ticket's expiry and the tunnel's proxy
-        and port are not credentials and are always included.
+        include_secrets is set. The ticket's expiry, the tunnel's proxy and
+        port, and the host subject it was minted against are not
+        credentials and are always included.
         """
         out = {
             'token': self.token,
@@ -628,7 +634,8 @@ class ConsoleToken(Base):
             'backend_ticket_expires': self.backend_ticket_expires,
             'backend_proxy_uri': self.backend_proxy_uri,
             'backend_connect_host': self.backend_connect_host,
-            'backend_port': self.backend_port
+            'backend_port': self.backend_port,
+            'backend_host_subject': self.backend_host_subject
         }
         if not include_secrets:
             for field in CONSOLE_TOKEN_SECRET_FIELDS:
@@ -741,10 +748,13 @@ def session_ticket(session_id, mint, lifetime, reuse_margin):
 
     A stored ticket is reused while at least reuse_margin seconds of it
     remain, unless its tunnel is only partly stored. Otherwise mint(lifetime) is called with the lock held and must
-    return a MintedTicket; its ticket, expiry and tunnel are stored and
-    returned. A ticket minted without a tunnel clears any tunnel stored
-    with the previous one. If mint raises, nothing is stored and the
-    exception propagates, so the next channel tries again.
+    return a MintedTicket; its ticket, expiry, tunnel and host subject are
+    stored and returned. A ticket minted without a tunnel clears any tunnel
+    stored with the previous one, and one minted without a host subject
+    clears any subject stored with it, so a reusing channel pins against
+    the host the stored ticket was actually minted on. If mint raises,
+    nothing is stored and the exception propagates, so the next channel
+    tries again.
 
     Raises UnknownSession if the session has no token row. The caller has
     already authorized the channel against that row, so this means the
@@ -772,7 +782,8 @@ def session_ticket(session_id, mint, lifetime, reuse_margin):
                 token.backend_ticket_expires - time.time() >= reuse_margin and
                 (stored_tunnel is None or tunnel_complete(stored_tunnel))):
             return MintedTicket(token.backend_ticket,
-                                token.backend_ticket_expires, stored_tunnel)
+                                token.backend_ticket_expires, stored_tunnel,
+                                token.backend_host_subject)
 
         try:
             minted = mint(lifetime)
@@ -786,8 +797,10 @@ def session_ticket(session_id, mint, lifetime, reuse_margin):
         token.backend_proxy_uri = tunnel.proxy_uri if tunnel else None
         token.backend_connect_host = tunnel.connect_host if tunnel else None
         token.backend_port = tunnel.port if tunnel else None
+        token.backend_host_subject = minted.host_subject
         session.commit()
-        return MintedTicket(minted.ticket, int(minted.expires), tunnel)
+        return MintedTicket(minted.ticket, int(minted.expires), tunnel,
+                            minted.host_subject)
 
 
 def clear_expired_backend_tickets():
@@ -797,8 +810,8 @@ def clear_expired_backend_tickets():
     no channel can be authorized against an expired token, so nothing will
     present the ticket again. The token row itself outlives both while the
     session has channels open (see reap_expired_tokens()), so the ticket is
-    cleared here rather than left for the row's deletion. The tunnel minted
-    with the ticket is cleared with it.
+    cleared here rather than left for the row's deletion. The tunnel and
+    the host subject minted with the ticket are cleared with it.
     """
     now = int(time.time())
     with Session(ENGINE) as session:
@@ -810,7 +823,8 @@ def clear_expired_backend_tickets():
                     ConsoleToken.backend_ticket_expires: None,
                     ConsoleToken.backend_proxy_uri: None,
                     ConsoleToken.backend_connect_host: None,
-                    ConsoleToken.backend_port: None},
+                    ConsoleToken.backend_port: None,
+                    ConsoleToken.backend_host_subject: None},
                    synchronize_session=False)
         session.commit()
         return count

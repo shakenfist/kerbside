@@ -664,17 +664,32 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
                 db.ConsoleToken.session_id == 's').one()
             return token.backend_ticket, token.backend_ticket_expires
 
-    def _store(self, ticket, expires, tunnel=None):
+    def _store(self, ticket, expires, tunnel=None, host_subject=None):
         with Session(self.engine) as session:
             token = session.query(db.ConsoleToken).filter(
                 db.ConsoleToken.session_id == 's').one()
             token.backend_ticket = ticket
             token.backend_ticket_expires = expires
+            token.backend_host_subject = host_subject
             if tunnel:
                 token.backend_proxy_uri = tunnel.proxy_uri
                 token.backend_connect_host = tunnel.connect_host
                 token.backend_port = tunnel.port
             session.commit()
+
+    def _stored_host_subject(self):
+        with Session(self.engine) as session:
+            token = session.query(db.ConsoleToken).filter(
+                db.ConsoleToken.session_id == 's').one()
+            return token.backend_host_subject
+
+    def _mint_on_host(self, host_subject):
+        """Mint like _mint_ok, but reporting the host minted on."""
+        def mint(uuid, lifetime):
+            return source_base.MintedTicket(
+                'minted-%d' % len(self.mints), int(time.time()) + lifetime,
+                None, host_subject)
+        return mint
 
     def _stored_tunnel(self):
         with Session(self.engine) as session:
@@ -980,6 +995,65 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
         self.assertEqual(
             ('http://pve1.example:3128', 'opaque-connect-host', 61000),
             self._stored_tunnel())
+
+    def test_a_minted_host_subject_replaces_the_console_rows(self):
+        """A source which reports the host it minted on is pinned against
+        that host, not the one the console was discovered on.
+
+        The console row says HS throughout. A Proxmox VM which has
+        live-migrated mints on its new node, and pinning the backend leg
+        against the old node's certificate fails every channel of the
+        session until the next scrape rewrites the row.
+        """
+        self.mint = self._mint_on_host('CN=pve2.example')
+
+        replies = [
+            self._authorize(connection_ref='cr-%s' % channel,
+                            channel_type=channel)
+            for channel in ('main', 'display')]
+
+        # One mint, and the subject reaches the second channel too, which
+        # reused the stored ticket rather than minting its own.
+        self.assertEqual(1, len(self.mints))
+        for reply in replies:
+            self.assertEqual('target', reply.WhichOneof('result'))
+            self.assertEqual('CN=pve2.example', reply.target.host_subject)
+        self.assertEqual('CN=pve2.example', self._stored_host_subject())
+
+    def test_a_reused_ticket_keeps_the_subject_it_was_minted_with(self):
+        expires = int(time.time()) + servicer_module.REUSE_MARGIN + 20
+        self._store('stored-ticket', expires, host_subject='CN=pve3.example')
+
+        reply = self._authorize()
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual([], self.mints)
+        self.assertEqual('stored-ticket', reply.target.ticket)
+        self.assertEqual('CN=pve3.example', reply.target.host_subject)
+
+    def test_a_mint_reporting_no_host_leaves_the_rows_subject(self):
+        # _mint_ok reports no host, as the oVirt driver does: the row's
+        # subject is what the leg is pinned against, as before.
+        reply = self._authorize()
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual('HS', reply.target.host_subject)
+        self.assertIsNone(self._stored_host_subject())
+
+    def test_an_unusable_minted_host_subject_is_denied(self):
+        """A minted subject is a management-plane value which becomes the
+        proxy's certificate pin, so it is checked like a stored one."""
+        self.mint = self._mint_on_host('CN=pve2\nO=evil')
+
+        reply = self._authorize()
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('console ticket unavailable', reply.denied.reason)
+        self.assertIsNone(self._stored_host_subject())
+        self.assertIsNone(self._stored()[0])
+        # Audited by the exception class, never with the subject in it.
+        for message in self._messages():
+            self.assertNotIn('evil', message)
 
     def test_reuses_a_stored_tunnel_without_minting(self):
         expires = int(time.time()) + servicer_module.REUSE_MARGIN + 20

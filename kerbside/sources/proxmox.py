@@ -425,7 +425,13 @@ class ProxmoxSource(base.BaseSource):
             raise
 
         # The response's ca is not used: the backend leg is checked against
-        # the source's configured CA, not one the API chose.
+        # the source's configured CA, not one the API chose. Its host-subject
+        # is used, though, and is the point of reading it: this POST went to
+        # the node the VM is on now, found above, so the subject in its
+        # answer is that node's, where the console row still holds the one
+        # the VM was discovered on. The two are the same string format --
+        # spice_host_subject() converts certificates/info's spelling into
+        # this one -- and a response without it leaves the row's standing.
         try:
             tunnel = base.Tunnel(minted['proxy'], minted['host'], int(minted['tls-port']))
             password = minted['password']
@@ -440,4 +446,5 @@ class ProxmoxSource(base.BaseSource):
         # urlsplit() lowercases both hostnames.
         if proxy_host != self.proxy_host:
             raise self._unavailable(vmid, 'spiceproxy named a proxy other than the API host')
-        return base.MintedTicket(password, now + TICKET_LIFETIME, tunnel)
+        return base.MintedTicket(password, now + TICKET_LIFETIME, tunnel,
+                                 minted.get('host-subject') or None)

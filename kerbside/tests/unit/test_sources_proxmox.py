@@ -563,7 +563,7 @@ class TestMinting(_ProxmoxTestCase):
         # The lifetime asked for cannot be honoured, and is not sent.
         self.assertNotIn('7777', repr(fake.calls))
 
-    def test_mint_returns_the_password_and_tunnel(self):
+    def test_mint_returns_the_password_tunnel_and_host_subject(self):
         minted, _ = self._mint()
 
         self.assertIsInstance(minted, base.MintedTicket)
@@ -571,6 +571,19 @@ class TestMinting(_ProxmoxTestCase):
         self.assertEqual(
             base.Tunnel('http://pve1.example:3128', CONNECT_HOST, 61000), minted.tunnel)
         self.assertTrue(base.tunnel_complete(minted.tunnel))
+        # spiceproxy reports the subject of the node it minted on, in the
+        # same spelling spice_host_subject() makes of certificates/info's.
+        self.assertEqual(MEASURED_SUBJECT, minted.host_subject)
+
+    def test_a_mint_with_no_host_subject_reports_none(self):
+        # Nothing in PVE's API documentation promises the key, and a source
+        # which does not report one leaves the console row's subject as the
+        # pin, which is what happened before it was read at all.
+        for missing in (None, ''):
+            minted, _ = self._mint(
+                answers=_answers(spiceproxy=_spiceproxy(**{'host-subject': missing})))
+            self.assertEqual(PASSWORD, minted.ticket)
+            self.assertIsNone(minted.host_subject)
 
     def test_expiry_counts_from_before_the_first_request(self):
         fake_start = _FakePve({}).clock
@@ -609,14 +622,21 @@ class TestMinting(_ProxmoxTestCase):
         self.assertEqual(61000, minted.tunnel.port)
 
     def test_vm_which_migrated_mints_on_its_new_node(self):
+        new_subject = MEASURED_SUBJECT.replace('pve1', 'pve2')
         answers = {
             ('GET', API + '/cluster/resources'): _Response([_guest(100, node='pve2')]),
             ('GET', API + '/nodes/pve2/qemu/100/config'): _Response(_config()),
-            ('POST', API + '/nodes/pve2/qemu/100/spiceproxy'): _Response(_spiceproxy()),
+            ('POST', API + '/nodes/pve2/qemu/100/spiceproxy'): _Response(
+                _spiceproxy(**{'host-subject': new_subject})),
         }
         minted, fake = self._mint(answers=answers)
         self.assertEqual(PASSWORD, minted.ticket)
         self.assertEqual(('POST', '/nodes/pve2/qemu/100/spiceproxy'), fake.paths()[-1])
+        # And reports the new node's certificate subject, which is the point:
+        # the console row still holds pve1's until the next scrape, and the
+        # backend leg is pinned against what came back here.
+        self.assertEqual(new_subject, minted.host_subject)
+        self.assertNotEqual(MEASURED_SUBJECT, minted.host_subject)
 
     def _refused(self, answers=None, uuid=None, src=None,
                  remaining=minting.MINT_DEADLINE):

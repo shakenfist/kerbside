@@ -670,12 +670,14 @@ class SessionBackendTicketTestCase(testtools.TestCase):
                 filter(db.ConsoleToken.token == token).one().\
                 export(include_secrets=True)
 
-    def _store(self, ticket, expires, token='client-token', tunnel=None):
+    def _store(self, ticket, expires, token='client-token', tunnel=None,
+               host_subject=None):
         with Session(self.engine) as session:
             row = session.query(db.ConsoleToken).\
                 filter(db.ConsoleToken.token == token).one()
             row.backend_ticket = ticket
             row.backend_ticket_expires = expires
+            row.backend_host_subject = host_subject
             if tunnel:
                 row.backend_proxy_uri = tunnel.proxy_uri
                 row.backend_connect_host = tunnel.connect_host
@@ -687,6 +689,53 @@ class SessionBackendTicketTestCase(testtools.TestCase):
         return (exported['backend_proxy_uri'],
                 exported['backend_connect_host'],
                 exported['backend_port'])
+
+    def _mint_on_host(self, host_subject):
+        def mint(lifetime):
+            self.minted.append(lifetime)
+            return source_base.MintedTicket(
+                'minted-%d' % len(self.minted), self.now + lifetime, None,
+                host_subject)
+        return mint
+
+    def test_a_minted_host_subject_is_stored_and_reused(self):
+        # The subject belongs to the host the ticket was minted on, so a
+        # channel reusing that ticket must pin against the same host.
+        first = db.session_ticket('sess', self._mint_on_host('CN=pve2'), 90, 10)
+
+        self.assertEqual('CN=pve2', first.host_subject)
+        self.assertEqual('CN=pve2', self._token()['backend_host_subject'])
+
+        second = db.session_ticket('sess', self._mint, 90, 10)
+        self.assertEqual([90], self.minted)
+        self.assertEqual('CN=pve2', second.host_subject)
+
+    def test_a_remint_without_a_host_subject_forgets_the_old_one(self):
+        # The stored subject belongs to the ticket it was minted with, so a
+        # replacement which reports no host must not inherit it: the row's
+        # own subject takes over again.
+        self._store('nearly-gone', self.now + 5, host_subject='CN=pve2')
+
+        ticket = db.session_ticket('sess', self._mint, 30, 10)
+
+        self.assertEqual('minted-1', ticket.ticket)
+        self.assertIsNone(ticket.host_subject)
+        self.assertIsNone(self._token()['backend_host_subject'])
+
+    def test_a_host_subject_is_not_a_secret(self):
+        # A certificate subject is published by the host it names, so it is
+        # exported without include_secrets, unlike the ticket beside it.
+        self._store('a-ticket', self.now + 90, host_subject='CN=pve2')
+
+        with Session(self.engine) as session:
+            row = session.query(db.ConsoleToken).filter(
+                db.ConsoleToken.token == 'client-token').one()
+            public = row.export()
+            secret = row.export(include_secrets=True)
+
+        self.assertEqual('CN=pve2', public['backend_host_subject'])
+        self.assertEqual('CN=pve2', secret['backend_host_subject'])
+        self.assertNotIn('backend_ticket', public)
 
     def test_mints_and_stores_when_empty(self):
         ticket = db.session_ticket('sess', self._mint, 90, 10)
@@ -823,18 +872,21 @@ class SessionBackendTicketTestCase(testtools.TestCase):
             db.add_token(token, 'sess-' + token, 'engine', 'vm-1',
                          now - 60, expires)
             self._store('ticket-' + token, ticket_expires, token=token,
-                        tunnel=tunnel)
+                        tunnel=tunnel, host_subject='CN=pve2')
 
         self.assertEqual(2, db.clear_expired_backend_tickets())
 
         self.assertEqual('ticket-live', self._token('live')['backend_ticket'])
         self.assertEqual(tuple(tunnel), self._stored_tunnel('live'))
+        self.assertEqual('CN=pve2',
+                         self._token('live')['backend_host_subject'])
         for token in ('ticket-expired', 'token-expired'):
             cleared = self._token(token)
             self.assertIsNone(cleared['backend_ticket'], token)
             self.assertIsNone(cleared['backend_ticket_expires'], token)
             self.assertEqual((None, None, None), self._stored_tunnel(token),
                              token)
+            self.assertIsNone(cleared['backend_host_subject'], token)
         # The rows themselves stay: reap_expired_tokens() decides that.
         self.assertIsNotNone(db.get_token_by_session_id('sess-token-expired'))
 
