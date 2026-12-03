@@ -121,7 +121,10 @@ def _mint_backend_ticket(driver, source_name, uuid, lifetime):
     The source's credentials are fetched here, so that only a channel which
     actually mints holds them, and the driver gets at most
     minting.MINT_DEADLINE seconds to build itself and mint. A minted tunnel
-    missing its proxy, connect host or port raises ConsoleTicketUnavailable.
+    missing its proxy, connect host or port raises ConsoleTicketUnavailable,
+    and so does a minted host subject that is not a subject -- both come
+    from a source's management plane and become something the proxy acts
+    on, exactly as a stored connect target does.
     """
     authed = db.get_source(source_name, include_secrets=True)
     if not authed:
@@ -134,6 +137,11 @@ def _mint_backend_ticket(driver, source_name, uuid, lifetime):
     if minted.tunnel is not None and not source_base.tunnel_complete(minted.tunnel):
         raise source_base.ConsoleTicketUnavailable(
             'source %s minted an incomplete tunnel' % source_name)
+    try:
+        db.check_console_target(host_subject=minted.host_subject)
+    except db.InvalidConsole:
+        raise source_base.ConsoleTicketUnavailable(
+            'source %s minted an unusable host subject' % source_name)
     return minted
 
 
@@ -159,6 +167,10 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         reachable through an HTTP CONNECT proxy. The Target then carries the
         tunnel, and the TLS port the tunnel was minted for, and no plaintext
         port.
+
+        The stored row's connect target is checked before any of that, so
+        the proxy is never handed one it should not dial, however long ago
+        the row was written.
         """
         try:
             token = db.get_token_by_token(request.token)
@@ -187,6 +199,38 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                 return kerbside_pb2.AuthorizeConnectionReply(
                     denied=kerbside_pb2.Denied(reason='invalid console'))
 
+            # db.add_console() checks a connect target before storing it, but
+            # a row can outlive that check. An OpenStack source's consoles are
+            # never re-scraped, so they are never swept by main.py's
+            # extra_consoles pass either, and a row written by a Kerbside
+            # older than the check has nothing to re-validate it. So the row
+            # is checked here too, before anything is minted, and a target
+            # the proxy should never dial is refused rather than handed to
+            # it. The fields are checked as stored: the substitutions below
+            # -- an absent port to 0, a tunnel's own host and port -- are
+            # this method's own and are valid by construction.
+            try:
+                db.check_console_target(
+                    console['hypervisor'], console['hypervisor_ip'],
+                    console['insecure_port'], console['secure_port'],
+                    console['host_subject'])
+            except db.InvalidConsole as e:
+                # The field name only, never the value: it came from a
+                # source's management plane, as InvalidConsole says.
+                LOG.with_fields({
+                    'source': console['source'],
+                    'uuid': console['uuid'],
+                    'field': e.field
+                    }).warning('Stored console target is not dialable, '
+                               'denying connection')
+                db.add_audit_event(
+                    console['source'], console['uuid'], token['session_id'],
+                    request.channel_type, config.NODE_NAME,
+                    request.connection_ref,
+                    'Stored console target is not dialable: %s' % e.field)
+                return kerbside_pb2.AuthorizeConnectionReply(
+                    denied=kerbside_pb2.Denied(reason='invalid console'))
+
             try:
                 driver = sources.driver_class(source['type'])
             except KeyError:
@@ -196,6 +240,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             ticket = console['ticket'] or ''
             insecure_port = console['insecure_port'] or 0
             secure_port = console['secure_port'] or 0
+            host_subject = console['host_subject'] or ''
             tunnel = None
             if driver and driver.MINTS_TICKETS:
                 # The ticket has to last for as long as the client's token
@@ -265,6 +310,16 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                         % minted_for)
                 ticket = backend.ticket
 
+                # The subject of the host the ticket was minted on, where
+                # the source reported one. It replaces the console row's,
+                # which is the host the console was discovered on and may
+                # not be where it is now: a Proxmox VM which has migrated
+                # mints on its new node, and pinning the backend leg
+                # against the old node's certificate would fail every
+                # channel until the next scrape caught up.
+                if backend.host_subject:
+                    host_subject = backend.host_subject
+
                 # The tunnel's connect host is a credential like the ticket:
                 # it goes to the proxy in the Target, and nowhere else.
                 if backend.tunnel:
@@ -290,7 +345,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                     secure_port=secure_port,
                     ticket=ticket,
                     ca_cert=source['ca_cert'] or '',
-                    host_subject=console['host_subject'] or '',
+                    host_subject=host_subject,
                     source=console['source'],
                     uuid=console['uuid'],
                     session_id=token['session_id'],

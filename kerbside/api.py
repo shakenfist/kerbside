@@ -698,11 +698,16 @@ class ConsolesAudit(sf_api.Resource):
 #
 # Every .vv this API issues is rendered by _vv_response() from these keys, in
 # this order. A key whose value is None is left out of the file.
+#
+# ticket-valid-until is ryll's extension, not part of the standard format
+# (docs/spice/console-vv-extensions.md). virt-viewer ignores a key it does
+# not know, so it costs clients which do not read it nothing.
 VIRTVIEWER_KEYS = (
     'type', 'host', 'port', 'tls-port', 'password', 'delete-this-file',
-    'fullscreen', 'title', 'toggle-fullscreen', 'release-cursor',
-    'secure-attention', 'enable-smartcard', 'enable-usb-autoshare',
-    'usb-filter', 'tls-ciphers', 'ca', 'host-subject')
+    'ticket-valid-until', 'fullscreen', 'title', 'toggle-fullscreen',
+    'release-cursor', 'secure-attention', 'enable-smartcard',
+    'enable-usb-autoshare', 'usb-filter', 'tls-ciphers', 'ca',
+    'host-subject')
 
 VIRTVIEWER_FIXED = {
     'type': 'spice',
@@ -793,13 +798,21 @@ def _render_vv(values):
 
 
 def _vv_response(host, port, tls_port, password, ca_cert, title,
-                 host_subject):
-    """Build the HTTP response carrying a .vv file."""
+                 host_subject, ticket_valid_until=None):
+    """Build the HTTP response carrying a .vv file.
+
+    ticket_valid_until is the unix timestamp at which the password stops
+    being accepted, or None to leave the key out. It must be the expiry
+    the server that will check the password actually enforces: a client
+    which reads it counts down to it and explains the disconnect by it, so
+    a value that does not match the server is worse than no value.
+    """
     vv = _render_vv({
         'host': host,
         'port': port,
         'tls-port': tls_port,
         'password': password,
+        'ticket-valid-until': ticket_valid_until,
         'title': title,
         'ca': ca_cert,
         'host-subject': host_subject or None,
@@ -815,12 +828,19 @@ def _proxy_vv_response(token_row, display_name, ca_cert):
     Every route which issues a proxied console -- the web UI, Nova's token
     exchange and Shaken Fist's -- answers with this, so the file is the
     same whichever route minted the session.
+
+    The password here is the console token, and Kerbside itself is the
+    server that will refuse it: the proxy checks it against this very row,
+    so the token's own expiry is the expiry to report and producer and
+    enforcer match by construction. That is not so for the direct .vv,
+    whose password is the hypervisor's ticket, so it carries no
+    ticket-valid-until; see docs/spice/console-vv-extensions.md.
     """
     return _vv_response(
         config.PUBLIC_FQDN, config.PUBLIC_INSECURE_PORT,
         config.PUBLIC_SECURE_PORT, token_row['token'], ca_cert,
         '%s via proxy session ID %s' % (display_name, token_row['session_id']),
-        config.PROXY_HOST_SUBJECT)
+        config.PROXY_HOST_SUBJECT, ticket_valid_until=token_row['expires'])
 
 
 class ConsolesDirectVirtViewer(sf_api.Resource):

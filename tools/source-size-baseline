@@ -10,6 +10,6 @@
 # pull request description why the file should grow rather than split.
 # Comments here are not preserved when the tool rewrites this file.
 
-2196 kerbside/tests/unit/test_api.py
+2245 kerbside/tests/unit/test_api.py
 1581 kerbside/tests/unit/test_proxmox_e2e_tools.py
 1887 tools/ci-test-ansible-role.sh

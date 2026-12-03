@@ -22,8 +22,18 @@ def tunnel_complete(tunnel):
 
 
 # A console ticket minted by a source, valid until expires (epoch seconds),
-# and the Tunnel to reach the console through, or None to dial it directly.
-MintedTicket = namedtuple('MintedTicket', ['ticket', 'expires', 'tunnel'], defaults=[None])
+# the Tunnel to reach the console through, or None to dial it directly, and
+# the certificate subject of the host the ticket was minted on, or None.
+#
+# host_subject is the answer to a console row going stale: the row records
+# the subject of the host the console was discovered on, and a VM which has
+# migrated since mints somewhere else. A source which knows which host it
+# minted on reports that host's subject here, and it is what the backend leg
+# is pinned against for the session. None leaves the row's subject standing,
+# which is what a source that cannot tell gives.
+MintedTicket = namedtuple(
+    'MintedTicket', ['ticket', 'expires', 'tunnel', 'host_subject'],
+    defaults=[None, None])
 
 
 class ConsoleTicketUnavailable(Exception):
@@ -50,7 +60,7 @@ class BaseSource(ABC):
     def close(self):
         ...
 
-    def mint_console_ticket(self, uuid, lifetime):
+    def mint_console_ticket(self, uuid, lifetime, remaining):
         """Mint a ticket for connecting to a console.
 
         Returns a MintedTicket whose ticket is valid until expires (epoch
@@ -64,5 +74,15 @@ class BaseSource(ABC):
         raises, never returns None: the source raises ConsoleTicketUnavailable
         for what it can diagnose itself, and lets its API client's exceptions
         through otherwise.
+
+        remaining is how many seconds the caller will still wait, counted
+        from this call rather than from when the caller began: a mint which
+        queued behind another for the same console (see minting.py) is
+        handed what is left after that wait, not the whole deadline. A
+        driver whose mint changes state on the source -- Proxmox's sets the
+        VM's SPICE password -- measures its own give-up point against this,
+        so that it does not make that change for a caller which has gone.
+        A driver which only asks for a ticket has nothing to protect and
+        may ignore it.
         """
         raise NotImplementedError()

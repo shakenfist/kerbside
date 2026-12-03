@@ -111,7 +111,12 @@ def mint_with_deadline(driver, source, uuid, lifetime, deadline):
             if instance.errored:
                 raise SourceErrored(
                     'source %s is not usable' % source.get('name'))
-            result = (instance.mint_console_ticket(uuid, lifetime), None)
+            # What is left of the deadline now, not when the caller
+            # started: this worker may have waited for an earlier mint of
+            # the same console to finish first.
+            remaining = max(give_up_at - time.monotonic(), 0)
+            result = (
+                instance.mint_console_ticket(uuid, lifetime, remaining), None)
         except Exception as e:
             result = (None, e)
         finally:

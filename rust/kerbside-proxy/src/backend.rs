@@ -288,15 +288,57 @@ async fn dial(
     Ok(backend_stream)
 }
 
+/// Whether a direct (untunnelled) target can only be reached over TLS: it
+/// names a secure port and no plaintext one, so there is nothing to attempt
+/// first.
+///
+/// oVirt reports a console the engine gives only a `tls_port` with no
+/// plaintext port at all, which reaches the proxy as `insecure_port` 0 (the
+/// source driver yields `None` and the control plane sends 0 for it). A dial
+/// to port 0 fails with a connection error rather than with `NEED_SECURED`,
+/// so without this the session fails although a usable TLS port is known.
+fn secure_port_only(target: &pb::Target) -> bool {
+    target.insecure_port == 0 && target.secure_port != 0
+}
+
+/// `base_config` with the target's secure port set, for a TLS dial.
+///
+/// Shared by both TLS paths below -- the escalation after `NEED_SECURED` and
+/// a target that has no plaintext port -- so the two cannot drift.
+fn secure_config(base_config: ConnectionConfig, target: &pb::Target) -> ConnectionConfig {
+    let mut config = base_config;
+    // `port` is unused once tls_port is set; the crate dials tls_port.
+    config.tls_port = Some(target.secure_port as u16);
+    config
+}
+
 /// Connect to a direct (untunnelled) target insecure first, retrying over TLS
 /// only when the server answers `NEED_SECURED` and there is a secure port to
 /// try. Any other failure on the first attempt is returned as-is (no retry).
+///
+/// A target with no plaintext port to dial is the exception: it goes straight
+/// to TLS, because the plaintext attempt the retry escalates from cannot be
+/// made at all. See `secure_port_only`.
 async fn connect_direct(
     base_config: ConnectionConfig,
     link: &BackendLink,
     connection_ref: &str,
     target: &pb::Target,
 ) -> Result<(SpiceStream, SpiceLinkReply)> {
+    if secure_port_only(target) {
+        // Deliberately not the escalation message below, which
+        // tools/ovirt-e2e/drive-console.py reads as proof that a plaintext
+        // attempt was made and escalated. Nothing was attempted here.
+        info!(
+            %connection_ref,
+            hypervisor = %target.hypervisor,
+            channel_type = link.channel_type.name(),
+            host_subject = %target.host_subject,
+            "hypervisor has no plaintext port; connecting over the secure port"
+        );
+        return connect_once(&secure_config(base_config, target), link).await;
+    }
+
     let first_err = match connect_once(&base_config, link).await {
         Ok(connected) => return Ok(connected),
         Err(e) => e,
@@ -320,10 +362,7 @@ async fn connect_direct(
         host_subject = %target.host_subject,
         "hypervisor requires TLS; retrying backend connection over the secure port"
     );
-    let mut secure_config = base_config;
-    // `port` is unused once tls_port is set; the crate dials tls_port.
-    secure_config.tls_port = Some(target.secure_port as u16);
-    connect_once(&secure_config, link).await
+    connect_once(&secure_config(base_config, target), link).await
 }
 
 /// Build the base `ConnectionConfig` from an authorized `Target`.
@@ -803,6 +842,59 @@ mod tests {
     }
 
     #[test]
+    fn a_target_with_no_plaintext_port_is_secure_port_only() {
+        // oVirt's shape for a console the engine gives only a tls_port.
+        let target = pb::Target {
+            tunnel: None,
+            insecure_port: 0,
+            ..tunnelled_target("", "", 5901)
+        };
+        assert!(secure_port_only(&target));
+    }
+
+    #[test]
+    fn a_target_with_both_ports_is_not_secure_port_only() {
+        // Both ports known: the plaintext attempt still comes first, and TLS
+        // is still the hypervisor's decision to ask for.
+        let target = pb::Target {
+            tunnel: None,
+            ..tunnelled_target("", "", 5901)
+        };
+        assert!(!secure_port_only(&target));
+    }
+
+    #[test]
+    fn a_target_with_neither_port_is_not_secure_port_only() {
+        // Nothing to dial either way. The insecure attempt is made and its
+        // error returned, rather than a TLS dial to port 0 being invented.
+        let target = pb::Target {
+            tunnel: None,
+            insecure_port: 0,
+            ..tunnelled_target("", "", 0)
+        };
+        assert!(!secure_port_only(&target));
+    }
+
+    #[test]
+    fn secure_config_dials_the_secure_port_and_changes_nothing_else() {
+        let target = pb::Target {
+            tunnel: None,
+            insecure_port: 0,
+            ..tunnelled_target("", "", 5901)
+        };
+        let config = secure_config(direct_config(&target), &target);
+        assert_eq!(config.tls_port, Some(5901));
+        // The credentials, the CA and the pin reach the TLS dial unchanged:
+        // a leg with no plaintext attempt is verified and pinned exactly as
+        // an escalated one is.
+        assert_eq!(config.host, "192.0.2.1");
+        assert_eq!(config.password.as_deref(), Some("vmticket"));
+        assert_eq!(config.ca_cert.as_deref(), Some("-----BEGIN CERT-----"));
+        assert_eq!(config.host_subject.as_deref(), Some("CN=pve1"));
+        assert!(config.proxy.is_none());
+    }
+
+    #[test]
     fn build_config_maps_a_tunnel_to_tls_through_the_proxy() {
         let target = tunnelled_target("http://pve1.example:3128", SENTINEL_CONNECT_HOST, 61000);
         let config = build_config(&target).expect("a well-formed tunnel builds");
@@ -851,6 +943,60 @@ mod tests {
             let message = tunnel_refusal(&target);
             assert!(message.contains("proxy_uri"), "uri {uri:?}: {message}");
         }
+    }
+
+    /// A link message for a main channel, enough to drive a dial.
+    fn test_link() -> BackendLink {
+        BackendLink {
+            connection_id: 0,
+            channel_type: ChannelType::Main,
+            channel_id: 0,
+            // The client crate refuses to dial at all unless the caps it is
+            // asked to advertise carry AUTH_SELECTION and MINI_HEADER, so
+            // these are the ones session.rs really sends.
+            common_caps: caps::REPLY_COMMON_CAPS.to_vec(),
+            channel_caps: caps::reply_channel_caps(ChannelType::Main).to_vec(),
+        }
+    }
+
+    /// `connect_direct` must dial the secure port of a target that has no
+    /// plaintext port, rather than the plaintext port 0 it was given.
+    ///
+    /// The listener speaks no TLS, so the dial fails; what is asserted is
+    /// which port was dialled at all. Before this, the first attempt went to
+    /// port 0, failed with a connection error rather than `NEED_SECURED`,
+    /// and nothing ever reached the port the hypervisor was listening on.
+    #[tokio::test]
+    async fn a_target_with_no_plaintext_port_dials_the_secure_port() {
+        // The TLS dial needs the process-global crypto provider main() would
+        // have installed; idempotent, and other tests install it too.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("binding a stand-in hypervisor");
+        let port = listener.local_addr().expect("local_addr").port();
+        let accepted = tokio::spawn(async move { listener.accept().await.map(|_| ()) });
+
+        let target = pb::Target {
+            tunnel: None,
+            hypervisor_ip: "127.0.0.1".to_string(),
+            insecure_port: 0,
+            secure_port: u32::from(port),
+            // No CA and no pin, so the handshake fails on the stand-in's
+            // silence rather than before the socket is opened.
+            ca_cert: String::new(),
+            host_subject: String::new(),
+            ..tunnelled_target("", "", 0)
+        };
+        let result = connect_direct(direct_config(&target), &test_link(), "test", &target).await;
+
+        assert!(result.is_err(), "the stand-in speaks no SPICE");
+        tokio::time::timeout(Duration::from_secs(5), accepted)
+            .await
+            .expect("the secure port was never dialled")
+            .expect("accept task")
+            .expect("accept");
     }
 
     /// Build a connected loopback pair: (accepted server side, client side).

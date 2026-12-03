@@ -163,6 +163,70 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
             'src', 'u', 's', 'main', 'test-node', 'cr',
             'Invalid console requested')
 
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.get_console')
+    @mock.patch('kerbside.db.get_source')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_authorize_denied_undialable_stored_target(
+            self, mock_get_token, mock_get_source, mock_get_console,
+            mock_audit):
+        """A stored row the proxy should never dial is refused on the read
+        path, not handed over because it passed a check when it was
+        written."""
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_console.return_value = {
+            'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
+            'insecure_port': 5901, 'secure_port': 70000, 'ticket': 'tkt',
+            'host_subject': 'HS', 'source': 'src', 'uuid': 'u', 'name': 'n',
+            'discovered': None}
+
+        reply = self.stub.AuthorizeConnection(
+            kerbside_pb2.AuthorizeConnectionRequest(
+                token='T', connection_ref='cr', channel_type='main'),
+            timeout=5)
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('invalid console', reply.denied.reason)
+        self.assertFalse(reply.HasField('firewall_policy'))
+        mock_audit.assert_called_once_with(
+            'src', 'u', 's', 'main', 'test-node', 'cr',
+            'Stored console target is not dialable: secure_port')
+        # The field is named, the value never is.
+        self.assertNotIn('70000', mock_audit.call_args.args[6])
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_console')
+    @mock.patch('kerbside.db.get_source')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_authorize_allows_a_target_with_no_plaintext_port(
+            self, mock_get_token, mock_get_source, mock_get_console,
+            mock_record, mock_audit):
+        """A console an engine reports with a TLS port only is a legitimate
+        target, so the read-path check must not refuse it: an absent port is
+        absent, not out of range."""
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_console.return_value = {
+            'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
+            'insecure_port': None, 'secure_port': 5901, 'ticket': 'tkt',
+            'host_subject': 'HS', 'source': 'src', 'uuid': 'u', 'name': 'n',
+            'discovered': None}
+
+        reply = self.stub.AuthorizeConnection(
+            kerbside_pb2.AuthorizeConnectionRequest(
+                token='T', connection_ref='cr', channel_type='main'),
+            timeout=5)
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual(0, reply.target.insecure_port)
+        self.assertEqual(5901, reply.target.secure_port)
+
     @mock.patch('kerbside.db.get_token_by_token')
     def test_authorize_internal_error(self, mock_get_token):
         mock_get_token.side_effect = RuntimeError('boom')
@@ -562,7 +626,7 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
             def __init__(self, **kwargs):
                 self.kwargs = kwargs
 
-            def mint_console_ticket(self, uuid, lifetime):
+            def mint_console_ticket(self, uuid, lifetime, remaining):
                 test.mints.append(
                     (self.kwargs, uuid, lifetime, threading.current_thread()))
                 return test.mint(uuid, lifetime)
@@ -600,17 +664,32 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
                 db.ConsoleToken.session_id == 's').one()
             return token.backend_ticket, token.backend_ticket_expires
 
-    def _store(self, ticket, expires, tunnel=None):
+    def _store(self, ticket, expires, tunnel=None, host_subject=None):
         with Session(self.engine) as session:
             token = session.query(db.ConsoleToken).filter(
                 db.ConsoleToken.session_id == 's').one()
             token.backend_ticket = ticket
             token.backend_ticket_expires = expires
+            token.backend_host_subject = host_subject
             if tunnel:
                 token.backend_proxy_uri = tunnel.proxy_uri
                 token.backend_connect_host = tunnel.connect_host
                 token.backend_port = tunnel.port
             session.commit()
+
+    def _stored_host_subject(self):
+        with Session(self.engine) as session:
+            token = session.query(db.ConsoleToken).filter(
+                db.ConsoleToken.session_id == 's').one()
+            return token.backend_host_subject
+
+    def _mint_on_host(self, host_subject):
+        """Mint like _mint_ok, but reporting the host minted on."""
+        def mint(uuid, lifetime):
+            return source_base.MintedTicket(
+                'minted-%d' % len(self.mints), int(time.time()) + lifetime,
+                None, host_subject)
+        return mint
 
     def _stored_tunnel(self):
         with Session(self.engine) as session:
@@ -674,6 +753,25 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
         # The ticket is audited as minted, but never quoted.
         for message in self._messages():
             self.assertNotIn('minted-1', message)
+
+    def test_undialable_stored_target_is_denied_before_minting(self):
+        """A row that fails the read-path check costs no mint: a mint sets
+        the console's password on the hypervisor, so a target which will
+        never be dialled must not reach the source at all."""
+        with Session(self.engine) as session:
+            console = session.query(db.Console).filter(
+                db.Console.uuid == 'u').one()
+            # A control character, which add_console() would have refused.
+            console.host_subject = 'CN=hv\nO=evil'
+            session.commit()
+
+        reply = self._authorize()
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('invalid console', reply.denied.reason)
+        self.assertEqual([], self.mints)
+        self.assertIn('Stored console target is not dialable: host_subject',
+                      self._messages())
 
     def test_lifetime_is_the_token_remaining_plus_slack(self):
         reply = self._authorize()
@@ -897,6 +995,65 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
         self.assertEqual(
             ('http://pve1.example:3128', 'opaque-connect-host', 61000),
             self._stored_tunnel())
+
+    def test_a_minted_host_subject_replaces_the_console_rows(self):
+        """A source which reports the host it minted on is pinned against
+        that host, not the one the console was discovered on.
+
+        The console row says HS throughout. A Proxmox VM which has
+        live-migrated mints on its new node, and pinning the backend leg
+        against the old node's certificate fails every channel of the
+        session until the next scrape rewrites the row.
+        """
+        self.mint = self._mint_on_host('CN=pve2.example')
+
+        replies = [
+            self._authorize(connection_ref='cr-%s' % channel,
+                            channel_type=channel)
+            for channel in ('main', 'display')]
+
+        # One mint, and the subject reaches the second channel too, which
+        # reused the stored ticket rather than minting its own.
+        self.assertEqual(1, len(self.mints))
+        for reply in replies:
+            self.assertEqual('target', reply.WhichOneof('result'))
+            self.assertEqual('CN=pve2.example', reply.target.host_subject)
+        self.assertEqual('CN=pve2.example', self._stored_host_subject())
+
+    def test_a_reused_ticket_keeps_the_subject_it_was_minted_with(self):
+        expires = int(time.time()) + servicer_module.REUSE_MARGIN + 20
+        self._store('stored-ticket', expires, host_subject='CN=pve3.example')
+
+        reply = self._authorize()
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual([], self.mints)
+        self.assertEqual('stored-ticket', reply.target.ticket)
+        self.assertEqual('CN=pve3.example', reply.target.host_subject)
+
+    def test_a_mint_reporting_no_host_leaves_the_rows_subject(self):
+        # _mint_ok reports no host, as the oVirt driver does: the row's
+        # subject is what the leg is pinned against, as before.
+        reply = self._authorize()
+
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual('HS', reply.target.host_subject)
+        self.assertIsNone(self._stored_host_subject())
+
+    def test_an_unusable_minted_host_subject_is_denied(self):
+        """A minted subject is a management-plane value which becomes the
+        proxy's certificate pin, so it is checked like a stored one."""
+        self.mint = self._mint_on_host('CN=pve2\nO=evil')
+
+        reply = self._authorize()
+
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('console ticket unavailable', reply.denied.reason)
+        self.assertIsNone(self._stored_host_subject())
+        self.assertIsNone(self._stored()[0])
+        # Audited by the exception class, never with the subject in it.
+        for message in self._messages():
+            self.assertNotIn('evil', message)
 
     def test_reuses_a_stored_tunnel_without_minting(self):
         expires = int(time.time()) + servicer_module.REUSE_MARGIN + 20

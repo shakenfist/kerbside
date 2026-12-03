@@ -319,7 +319,7 @@ class TestOVirtTicketMinting(unittest.TestCase):
                 mock.patch.object(ovirt_source, 'OVIRT_SDK_TYPES', types), \
                 mock.patch.object(ovirt_source.time, 'time',
                                   return_value=self.NOW):
-            return src.mint_console_ticket(VM_1, lifetime)
+            return src.mint_console_ticket(VM_1, lifetime, 20)
 
     def _source(self, consoles=None, granted=None, ticket_error=None,
                 ca_status=200):
@@ -443,7 +443,7 @@ class TestOVirtTicketMinting(unittest.TestCase):
         with mock.patch.object(ovirt_source, 'OVIRT_SDK', sdk), \
                 mock.patch.object(ovirt_source, 'OVIRT_SDK_TYPES', types):
             with self.assertRaises(base.ConsoleTicketUnavailable) as cm:
-                src.mint_console_ticket('../hosts?search=x', 90)
+                src.mint_console_ticket('../hosts?search=x', 90, 20)
 
         self.assertNotIn('hosts', str(cm.exception))
         sdk.Connection.assert_not_called()
@@ -454,7 +454,7 @@ class TestOVirtTicketMinting(unittest.TestCase):
 
         with mock.patch.object(ovirt_source, 'OVIRT_SDK', sdk), \
                 mock.patch.object(ovirt_source, 'OVIRT_SDK_TYPES', types):
-            src.mint_console_ticket(VM_1.upper(), 90)
+            src.mint_console_ticket(VM_1.upper(), 90, 20)
 
         (connection.system_service.return_value.vms_service.return_value
          .vm_service.assert_called_once_with(VM_1))
@@ -524,7 +524,7 @@ class TestOVirtTimeouts(unittest.TestCase):
 
         with mock.patch.object(ovirt_source, 'OVIRT_SDK', sdk), \
                 mock.patch.object(ovirt_source, 'OVIRT_SDK_TYPES', types):
-            src.mint_console_ticket(VM_1, 90)
+            src.mint_console_ticket(VM_1, 90, 20)
 
         self.assertEqual(
             ovirt_source.MINT_TIMEOUT,
