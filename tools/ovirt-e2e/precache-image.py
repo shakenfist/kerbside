@@ -32,12 +32,21 @@ runner's under-cloud credentials, as sf-client does.
 """
 
 import argparse
+import json
 import sys
 import time
 
 
 def warn(message):
     print(f'::warning::Pre-caching the base image: {message}')
+
+
+def stuck_hint(state):
+    """Say what an artifact that is still in this state at the timeout most likely means."""
+    if state == 'initial':
+        return ('it never left initial, so no worker picked the fetch up; that is an under-cloud queueing or '
+                'worker problem, not download speed')
+    return 'it was fetching but too slowly; check the upstream mirror and the under-cloud network'
 
 
 def main():
@@ -69,17 +78,26 @@ def main():
             warn(f'artifact {uuid} went to state {state}; Build infrastructure will fetch it instead')
             return 0
         if time.time() - start > args.timeout:
-            warn(f'artifact {uuid} was still {state} after {args.timeout} seconds; '
+            warn(f'artifact {uuid} was still {state} after {args.timeout} seconds ({stuck_hint(state)}); '
                  'Build infrastructure will wait for it')
+            try:
+                print('Final artifact record: ' + json.dumps(client.get_artifact(uuid), sort_keys=True, default=str))
+            except Exception as e:
+                print(f'Could not read the final artifact record ({e})')
             return 0
 
         time.sleep(args.poll)
+        previous = state
         try:
             state = client.get_artifact(uuid).get('state')
         except Exception as e:
             warn(f'could not read artifact {uuid} ({e}); Build infrastructure will fetch it instead')
             return 0
-        print(f'  {time.time() - start:.0f}s: {state}')
+
+        # Only report a change, and a heartbeat each minute, rather than a line per poll.
+        elapsed = time.time() - start
+        if state != previous or int(elapsed) // 60 != int(elapsed - args.poll) // 60:
+            print(f'  {elapsed:.0f}s: {state}')
 
 
 if __name__ == '__main__':

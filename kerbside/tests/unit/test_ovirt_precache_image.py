@@ -119,3 +119,24 @@ class PrecacheImageTestCase(testtools.TestCase):
 
         self.assertEqual(0, rc)
         self.assertIn('still initial after 30 seconds', out)
+
+    def test_a_timeout_in_initial_says_the_fetch_was_never_picked_up(self):
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.return_value = {'state': 'initial', 'uuid': 'a1'}
+        rc, out = self.run_tool(client, clock=iter(range(0, 1000, 20)))
+
+        self.assertEqual(0, rc)
+        self.assertIn('never left initial', out)
+        self.assertIn('Final artifact record: {"state": "initial", "uuid": "a1"}', out)
+
+    def test_a_timeout_while_fetching_blames_speed_not_queueing(self):
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.return_value = {'state': 'creating'}
+        rc, out = self.run_tool(client, clock=iter(range(0, 1000, 20)))
+
+        self.assertEqual(0, rc)
+        self.assertIn('still creating', out)
+        self.assertIn('too slowly', out)
+        self.assertNotIn('never left initial', out)
