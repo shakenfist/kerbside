@@ -1,0 +1,20 @@
+# Trees the source size ratchet does not measure, because nobody
+# reviews their length here. One fnmatch glob per line, anchored at
+# the repository root; see "Repository-local exclusions" in
+# templates/source-size-ratchet/README.md in shakenfist/development.
+#
+# Keep this list to generated and vendored code. A file we wrote that
+# is merely long belongs in tools/source-size-baseline, where its
+# length is visible and a reviewer sees it grow.
+#
+# The generated protobuf stubs under kerbside/rpc/ need no line here:
+# *_pb2.py and *_pb2_grpc.py are in the tool's own BUILTIN_EXCLUDES,
+# and the .pyi stubs beside them carry no extension the tool counts.
+
+# A verbatim vendored copy of the shakenfist/sfui design system,
+# refreshed wholesale by that repository's tools/vendor.sh. Its
+# length is sfui's business, and an entry in the baseline would have
+# to be raised by whoever re-vendored rather than by whoever wrote
+# the code. The same tree is excluded from review scope in
+# .vscode/review-scope.toml, for the same reason.
+kerbside/api/static/sfui/

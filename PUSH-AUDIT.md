@@ -342,12 +342,28 @@ copy lives in shakenfist/development at
 <!-- shared-block-end -->
 
 !!! note "In this project"
-    Kerbside has not adopted the source-size ratchet from
-    `templates/source-size-ratchet/`, so there is no baseline of
-    oversize files to edit. The push auditor applies the rule by
-    hand: flag any touched file that grows past roughly 800 lines,
-    and any that crosses or grows beyond roughly 1,500, and expect
-    the reason in the pull request description.
+    Kerbside has adopted the ratchet. `tools/source-size-ratchet.py`
+    checks every tracked source file against
+    `tools/source-size-baseline`, from the `source-size-ratchet`
+    pre-commit hook and from the `source_size_ratchet` job in
+    `functional-tests.yml`, so the auditor reads the baseline diff
+    rather than applying the 1,500-line rule by hand: a raised or
+    added entry *is* the stated reason, and it is reviewed as the
+    decision it is, with the reason in the pull request description.
+    An entry the branch did not need is as much a finding as a
+    missing one.
+
+    Two things the ratchet does not do for you. It does not enforce
+    the 800-line threshold at all, so a touched file growing past
+    roughly 800 lines is still a question to raise by hand. And it
+    counts only the extensions in its `SOURCE_EXTENSIONS` -- Python,
+    Rust, C/C++, Go, shell, JavaScript/TypeScript and CSS -- so
+    growth in YAML, Jinja templates, HTML or `.pyi` stubs is
+    invisible to it and is the auditor's to catch; the largest
+    hand-written non-test file in the tree,
+    `.github/workflows/functional-tests.yml`, is one of those. See
+    "Source file size" in
+    [`docs/development.md`](docs/development.md).
 
 <!-- shared-block: plan-references-in-code v1 -->
 Plan references in code (shared block; do not edit -- the

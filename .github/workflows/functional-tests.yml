@@ -223,6 +223,65 @@ jobs:
       - name: Check the backend TLS claims in the documentation
         run: tools/check-backend-tls-claims.py
 
+  source_size_ratchet:
+    name: "Source size ratchet"
+    # Adopted from templates/source-size-ratchet/ci-job.yaml in
+    # shakenfist/development. The hook in .pre-commit-config.yaml gates
+    # a commit made by somebody who has pre-commit installed; this job
+    # is what gates the merge, because CI here runs hooks one job at a
+    # time rather than with `pre-commit run --all-files`.
+    #
+    # Deliberately NOT gated on check_paths.code_changed, for the same
+    # reason the hook is always_run: the verdict depends on
+    # tools/source-size-baseline and tools/source-size-exclude as well
+    # as on the source, and a pull request that edits only the baseline
+    # is exactly the one worth measuring. It is seconds of python on a
+    # static runner, so running it everywhere costs nothing worth
+    # saving. docs_checks above is ungated for a related reason.
+    runs-on: [self-hosted, static]
+    timeout-minutes: 15
+    # Fork-guarded, because the job runs tools/source-size-ratchet.py
+    # from the checkout, which a fork can edit, and this fleet's CI
+    # runs on self-hosted runners: running a fork's version of the
+    # script would be arbitrary code execution on our own
+    # infrastructure. The consequence is deliberate: a fork pull
+    # request reports no ratchet verdict, and because the gate jobs
+    # below count a skipped need as satisfied, it can still enqueue.
+    # Do not drop the guard to regain coverage; run the ratchet from a
+    # trusted workflow against a pinned copy of the script instead.
+    #
+    # No merge_group exclusion, deliberately: the check takes seconds,
+    # and on the queue it measures the tree that is about to land
+    # rather than the pull request's head.
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    # Keyed as sanity_checks' is, for the reasons given there.
+    concurrency:
+      group: >-
+        ${{ github.workflow }}-source-size-ratchet-${{
+        github.event_name == 'merge_group' && github.run_attempt == '1'
+        && format('merge_group-{0}', github.event.merge_group.base_ref)
+        || github.ref }}
+      cancel-in-progress: true
+    # Read-only: the job runs a script from the checkout and needs no more.
+    permissions:
+      contents: read
+
+    steps:
+      # Nothing here pushes, and the script below would otherwise find the
+      # token in the checkout's git config.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # -I (isolated mode) keeps tools/ off sys.path, so a module a pull
+      # request plants there, such as tools/fnmatch.py, cannot shadow
+      # the standard library and run inside the check.
+      - name: Check source files against the baseline
+        run: python3 -I tools/source-size-ratchet.py
+
   sanity_checks:
     # Runs in both tiers: on pull_request as the core of the smoke
     # gate, and again in the merge group because it is minutes of m
@@ -1430,6 +1489,7 @@ jobs:
       - credential_scan
       - docs_checks
       - sanity_checks
+      - source_size_ratchet
     if: always() && github.event_name != 'merge_group'
     permissions:
       actions: read
@@ -1452,6 +1512,7 @@ jobs:
       - credential_scan
       - docs_checks
       - sanity_checks
+      - source_size_ratchet
     if: always() && github.event_name == 'merge_group'
     permissions:
       actions: read

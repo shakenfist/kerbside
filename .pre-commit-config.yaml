@@ -76,6 +76,45 @@ repos:
         types: [markdown]
         exclude: (^|/)plans/
 
+  # The source size ratchet, adopted from shakenfist/development's
+  # templates/source-size-ratchet/. tools/source-size-ratchet.py is a
+  # byte-for-byte copy of the template's script -- change it there and
+  # re-sync, never here -- and the settings below are the template's
+  # stanza with its comments. Every source file over 1,500 lines is
+  # listed in tools/source-size-baseline with its current length, may
+  # stay that long for ever, and may not grow without a hand edit to
+  # that file: a one-line diff a reviewer cannot scroll past. Growth
+  # across fifty diffs is exactly what a review scoped to one diff
+  # cannot see. tools/source-size-exclude names the vendored tree the
+  # ratchet does not measure.
+  #
+  # This repository's CI runs its hooks one job at a time rather than
+  # with `pre-commit run --all-files`, so the hook alone would gate
+  # only commits made with hooks installed -- a branch pushed with
+  # --no-verify would never be measured. The source_size_ratchet job in
+  # functional-tests.yml is what gates the merge.
+  - repo: local
+    hooks:
+      - id: source-size-ratchet
+        name: source size ratchet
+        # python3 rather than relying on the copy's executable bit,
+        # which a copy made by hand or through a web editor can lose.
+        # -I (isolated mode) keeps tools/ off sys.path, so a module a
+        # pull request plants there, such as tools/fnmatch.py, cannot
+        # shadow the standard library and run inside the hook.
+        entry: python3 -I tools/source-size-ratchet.py
+        # The script is stdlib only, so it needs no managed environment.
+        language: system
+        # It measures the whole tree against the baseline, not the
+        # files in the commit: a file's verdict depends on its entry in
+        # tools/source-size-baseline, and that file is not source.
+        pass_filenames: false
+        # Any source file, the baseline or the exclude file can change
+        # the verdict, including on a commit that touches only one of
+        # the latter two, so there is no `files:` pattern that is not
+        # narrower than what the check reads.
+        always_run: true
+
   # Trailing whitespace, end-of-file, basic hygiene.
   # The vendored sfui copy under kerbside/api/static/sfui/ is
   # excluded so we do not gratuitously modify upstream files.

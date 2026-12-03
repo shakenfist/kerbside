@@ -1,0 +1,15 @@
+# Source files over the 1,500-line threshold, one "<lines> <path>"
+# per line, sorted by path. Written by tools/source-size-ratchet.py, which fails
+# when a file over the threshold is missing from this list or is longer
+# than its entry here.
+#
+# Shrinking a file needs no edit by hand: `tools/source-size-ratchet.py --update`
+# lowers entries and drops files that fell under the threshold, and never
+# raises one. Raising an entry or adding a file is a deliberate hand edit:
+# make it in the pull request that grows the file, and say in the
+# pull request description why the file should grow rather than split.
+# Comments here are not preserved when the tool rewrites this file.
+
+2196 kerbside/tests/unit/test_api.py
+1581 kerbside/tests/unit/test_proxmox_e2e_tools.py
+1887 tools/ci-test-ansible-role.sh
