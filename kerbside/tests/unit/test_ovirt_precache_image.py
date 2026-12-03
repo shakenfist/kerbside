@@ -61,6 +61,9 @@ class PrecacheImageTestCase(testtools.TestCase):
         client.get_artifact.assert_called_with('a1')
         # Waiting the poll interval before each check, not hammering the API.
         self.assertEqual([mock.call(7)] * 3, self.sleep.call_args_list)
+        # The state the request came back in, which the throttled progress
+        # log no longer prints and a reader needs as a t=0 baseline.
+        self.assertIn('as artifact a1 (initial)', out)
         self.assertIn('rocky:8 is cached', out)
         self.assertNotIn('::warning::', out)
 
@@ -140,3 +143,85 @@ class PrecacheImageTestCase(testtools.TestCase):
         self.assertIn('still creating', out)
         self.assertIn('too slowly', out)
         self.assertNotIn('never left initial', out)
+
+    def test_a_timeout_in_an_unexpected_state_does_not_guess_at_a_cause(self):
+        # A record with no 'state' key, which is also the shape any state
+        # Shaken Fist adds later takes here. A hint that sends the next
+        # reader after the mirror for something that is not a fetch at all
+        # is worse than no hint.
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.return_value = {'uuid': 'a1'}
+        rc, out = self.run_tool(client, clock=iter(range(0, 1000, 20)))
+
+        self.assertEqual(0, rc)
+        self.assertIn('still None after 30 seconds', out)
+        self.assertIn('not a state this script expects', out)
+        self.assertNotIn('too slowly', out)
+        self.assertNotIn('never left initial', out)
+
+    def test_the_dumped_record_is_the_one_the_warning_describes(self):
+        # Dumped from the loop's last read, so it cannot disagree with the
+        # state the warning above it names, and costs no second API call
+        # against an under-cloud that is by then suspect.
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.return_value = {'state': 'initial', 'uuid': 'a1'}
+        rc, out = self.run_tool(client, clock=iter(range(0, 1000, 20)))
+
+        self.assertEqual(0, rc)
+        self.assertIn('Final artifact record: {"state": "initial", "uuid": "a1"}', out)
+        # The dump is not a read of its own: one read per poll and no more.
+        self.assertEqual(self.sleep.call_count, client.get_artifact.call_count)
+
+    def test_an_unprintable_artifact_record_does_not_fail_the_job(self):
+        # The dump exists to make a timeout readable and must not be able to
+        # turn a warning into a failed step. default=str covers an odd
+        # value, so what is left is an odd shape: keys sort_keys cannot
+        # order against each other.
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.return_value = {'state': 'initial', 1: 'an integer key'}
+        rc, out = self.run_tool(client, clock=iter(range(0, 1000, 20)))
+
+        self.assertEqual(0, rc)
+        self.assertIn('still initial after 30 seconds', out)
+        self.assertIn('Could not print the final artifact record', out)
+        self.assertNotIn('Traceback', out)
+
+    def test_identical_states_do_not_print_a_line_per_poll(self):
+        # The run behind #773 carried ~150 identical `initial` lines, which
+        # is what made the one state worth reading easy to miss.
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.side_effect = [{'state': 'initial'}] * 5 + [{'state': 'created'}]
+        rc, out = self.run_tool(client, argv=('rocky:8', 'runner-ns', '--poll', '7', '--timeout', '2000'))
+
+        self.assertEqual(0, rc)
+        # Six polls, one progress line: the change to `created`. The five
+        # identical `initial` reads say nothing new, and twelve seconds of
+        # fake clock is not a minute.
+        self.assertEqual(['  12s: created'],
+                         [line for line in out.splitlines() if line.startswith('  ')])
+
+    def test_the_heartbeat_survives_a_poll_slower_than_the_poll_interval(self):
+        # A loop period far longer than --poll, which is what a struggling
+        # under-cloud API produces -- and the regime this logging exists
+        # for. Measured against args.poll rather than the last line printed,
+        # every one of these heartbeats is dropped: #773 sat in `initial`
+        # for 25 minutes, so no state change printed either and the step's
+        # log would have been silent throughout.
+        client = mock.Mock()
+        client.cache_artifact.return_value = {'uuid': 'a1', 'state': 'initial'}
+        client.get_artifact.side_effect = [{'state': 'initial'}] * 9 + [{'state': 'created'}]
+        # Two clock readings an iteration, 25 seconds apart: a 50 second
+        # period against a 7 second poll.
+        rc, out = self.run_tool(client, argv=('rocky:8', 'runner-ns', '--poll', '7', '--timeout', '2000'),
+                                clock=iter(range(0, 100000, 25)))
+        progress = [line for line in out.splitlines() if line.startswith('  ')]
+
+        self.assertEqual(0, rc)
+        # A heartbeat each minute across the 500 seconds the ten polls span
+        # -- not one line per poll, and not nothing -- then the change.
+        self.assertEqual(['  100s: initial', '  200s: initial', '  300s: initial',
+                          '  400s: initial', '  500s: created'], progress)

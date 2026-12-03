@@ -24,6 +24,16 @@ done, "Build infrastructure" still fetches the image itself, as it did
 before, and fails or passes on its own merits. Problems are reported as
 GitHub Actions warnings.
 
+While it waits it logs state changes and a heartbeat a minute, rather than
+a line per poll. On a timeout it says which of two failures it was --
+still `initial` means no worker ever took the fetch, so the problem is
+under-cloud queueing (#773); still `creating` means the fetch started but
+crawled, so the problem is download speed (#284) -- and dumps the artifact
+record it last read. The record is printed in full because the field worth
+reading is the one nobody thought to select, and the lane's artifacts are
+public images from images.shakenfist.com, so nothing in one is a secret;
+an artifact fetched from an authenticated source would need a filter here.
+
 Usage:
     tools/ovirt-e2e/precache-image.py IMAGE NAMESPACE [--timeout SECONDS]
 
@@ -46,7 +56,12 @@ def stuck_hint(state):
     if state == 'initial':
         return ('it never left initial, so no worker picked the fetch up; that is an under-cloud queueing or '
                 'worker problem, not download speed')
-    return 'it was fetching but too slowly; check the upstream mirror and the under-cloud network'
+    if state == 'creating':
+        return 'it was fetching but too slowly; check the upstream mirror and the under-cloud network'
+    # A state the loop does not return on and does not know -- a missing
+    # 'state' key, or one Shaken Fist added since. Guessing at a cause is
+    # the failure this hint exists to prevent, so do not.
+    return 'that is not a state this script expects; read the artifact record below rather than guess at a cause'
 
 
 def main():
@@ -67,9 +82,14 @@ def main():
         return 0
 
     uuid = artifact.get('uuid')
-    print(f'Caching {args.image} in namespace {args.namespace} as artifact {uuid}')
+    record = artifact
+    state = record.get('state')
+    # The starting state belongs in the opening line: with the progress log
+    # throttled, a fetch that leaves initial within the first poll would
+    # otherwise leave no record that it was ever there.
+    print(f'Caching {args.image} in namespace {args.namespace} as artifact {uuid} ({state})')
     start = time.time()
-    state = artifact.get('state')
+    last_report = 0.0
     while True:
         if state == 'created':
             print(f'{args.image} is cached, after {time.time() - start:.0f} seconds')
@@ -80,24 +100,34 @@ def main():
         if time.time() - start > args.timeout:
             warn(f'artifact {uuid} was still {state} after {args.timeout} seconds ({stuck_hint(state)}); '
                  'Build infrastructure will wait for it')
+            # The record the loop last read, not a fresh one: a re-read costs
+            # an API call against an under-cloud that is by now suspect, and
+            # could disagree with the state the warning above just named.
             try:
-                print('Final artifact record: ' + json.dumps(client.get_artifact(uuid), sort_keys=True, default=str))
+                print('Final artifact record: ' + json.dumps(record, sort_keys=True, default=str))
             except Exception as e:
-                print(f'Could not read the final artifact record ({e})')
+                print(f'Could not print the final artifact record ({e})')
             return 0
 
         time.sleep(args.poll)
         previous = state
         try:
-            state = client.get_artifact(uuid).get('state')
+            record = client.get_artifact(uuid)
         except Exception as e:
             warn(f'could not read artifact {uuid} ({e}); Build infrastructure will fetch it instead')
             return 0
+        state = record.get('state')
 
-        # Only report a change, and a heartbeat each minute, rather than a line per poll.
+        # Only report a change, and a heartbeat each minute, rather than a
+        # line per poll. Measured from the last line printed, not from the
+        # poll interval: a loop iteration takes the poll plus however long
+        # the API took, and a minute boundary falling in that gap would skip
+        # the heartbeat for that minute -- in exactly the struggling-API
+        # case the heartbeat is there for.
         elapsed = time.time() - start
-        if state != previous or int(elapsed) // 60 != int(elapsed - args.poll) // 60:
+        if state != previous or elapsed - last_report >= 60:
             print(f'  {elapsed:.0f}s: {state}')
+            last_report = elapsed
 
 
 if __name__ == '__main__':
