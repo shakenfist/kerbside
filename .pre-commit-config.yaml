@@ -176,9 +176,12 @@ repos:
         # config and tools/check-bound-runners.py are here because
         # kerbside/tests/unit/test_bound_runners.py reads all three, and
         # a workflow edit is exactly when the bound-runner invariants
-        # break.
+        # break. tools/ovirt-e2e/precache-image.py is here because
+        # kerbside/tests/unit/test_ovirt_precache_image.py loads it by
+        # path: it is not importable, so nothing else would notice an
+        # edit to it.
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|tools/check-bound-runners\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|tools/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
         types_or: [python, yaml, json]
 

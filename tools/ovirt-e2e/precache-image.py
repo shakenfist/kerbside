@@ -52,7 +52,7 @@ def warn(message):
 
 
 def stuck_hint(state):
-    """Say what an artifact that is still in this state at the timeout most likely means."""
+    """Say what an artifact stuck in this state at the timeout likely means."""
     if state == 'initial':
         return ('it never left initial, so no worker picked the fetch up; that is an under-cloud queueing or '
                 'worker problem, not download speed')
@@ -73,31 +73,38 @@ def main():
     parser.add_argument('--poll', type=int, default=10, help='Seconds between checks (default 10)')
     args = parser.parse_args()
 
+    # The reads of the response are inside the guard with the request that
+    # produced them: a client that answers with something other than a
+    # mapping -- None, a list, an error envelope -- must become the warning
+    # this script promises, not a traceback out of main().
     try:
         from shakenfist_client import apiclient
         client = apiclient.Client()
-        artifact = client.cache_artifact(args.image, namespace=args.namespace)
+        record = client.cache_artifact(args.image, namespace=args.namespace)
+        uuid = record.get('uuid')
+        state = record.get('state')
     except Exception as e:
         warn(f'the cache request failed ({e}); Build infrastructure will fetch it instead')
         return 0
 
-    uuid = artifact.get('uuid')
-    record = artifact
-    state = record.get('state')
     # The starting state belongs in the opening line: with the progress log
     # throttled, a fetch that leaves initial within the first poll would
     # otherwise leave no record that it was ever there.
     print(f'Caching {args.image} in namespace {args.namespace} as artifact {uuid} ({state})')
-    start = time.time()
+    # monotonic, not time(): every number below is a duration, and an NTP
+    # step during a 25 minute wait moves a wall clock. Backwards stalls the
+    # heartbeat and extends the timeout; forwards reports a timeout the
+    # under-cloud never earned.
+    start = time.monotonic()
     last_report = 0.0
     while True:
         if state == 'created':
-            print(f'{args.image} is cached, after {time.time() - start:.0f} seconds')
+            print(f'{args.image} is cached, after {time.monotonic() - start:.0f} seconds')
             return 0
         if state in ('error', 'deleted'):
             warn(f'artifact {uuid} went to state {state}; Build infrastructure will fetch it instead')
             return 0
-        if time.time() - start > args.timeout:
+        if time.monotonic() - start > args.timeout:
             warn(f'artifact {uuid} was still {state} after {args.timeout} seconds ({stuck_hint(state)}); '
                  'Build infrastructure will wait for it')
             # The record the loop last read, not a fresh one: a re-read costs
@@ -106,17 +113,22 @@ def main():
             try:
                 print('Final artifact record: ' + json.dumps(record, sort_keys=True, default=str))
             except Exception as e:
-                print(f'Could not print the final artifact record ({e})')
+                # repr rather than nothing: this is the one branch whose
+                # whole purpose is showing the record, and a record json
+                # cannot encode still has a repr -- it is a decoded
+                # response, so printing it cannot fail in turn.
+                print(f'Could not print the final artifact record as JSON ({e}): {record!r}')
             return 0
 
         time.sleep(args.poll)
         previous = state
+        # Again, the read of the response shares the request's guard.
         try:
             record = client.get_artifact(uuid)
+            state = record.get('state')
         except Exception as e:
             warn(f'could not read artifact {uuid} ({e}); Build infrastructure will fetch it instead')
             return 0
-        state = record.get('state')
 
         # Only report a change, and a heartbeat each minute, rather than a
         # line per poll. Measured from the last line printed, not from the
@@ -124,7 +136,7 @@ def main():
         # the API took, and a minute boundary falling in that gap would skip
         # the heartbeat for that minute -- in exactly the struggling-API
         # case the heartbeat is there for.
-        elapsed = time.time() - start
+        elapsed = time.monotonic() - start
         if state != previous or elapsed - last_report >= 60:
             print(f'  {elapsed:.0f}s: {state}')
             last_report = elapsed
