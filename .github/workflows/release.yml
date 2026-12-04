@@ -137,7 +137,7 @@ jobs:
           rm -rf collection-venv
           python3 -m venv collection-venv
           collection-venv/bin/pip3 install --upgrade pip
-          collection-venv/bin/pip3 install ansible-core==2.22.0
+          collection-venv/bin/pip3 install ansible-core==2.22.1
 
       # The version is the one the Python packages are built with. A
       # workflow_dispatch build has no tag and is never published, so it
@@ -450,7 +450,7 @@ jobs:
           rm -rf publish-venv
           python3 -m venv publish-venv
           publish-venv/bin/pip3 install --upgrade pip
-          publish-venv/bin/pip3 install ansible-core==2.22.0
+          publish-venv/bin/pip3 install ansible-core==2.22.1
 
       # The token reaches ansible-galaxy as its server configuration,
       # through env: alone. Interpolating it into the script would write
