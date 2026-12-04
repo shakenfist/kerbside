@@ -132,7 +132,12 @@ The scripts:
   for every run, and a fetch that started only with the instance raced
   the six minutes Shaken Fist gives an instance start to wait for its
   dependencies (#284). It only ever warns: when it cannot cache the
-  image, "Build infrastructure" fetches it as before.
+  image, "Build infrastructure" fetches it as before. While it waits it
+  logs state changes and a heartbeat a minute rather than a line per
+  poll, and a timeout says which failure it was -- still `initial` means
+  no worker took the fetch, an under-cloud queueing problem (#773),
+  while still `creating` means a slow one -- and dumps the artifact
+  record.
 - `gen-sources.py` -- writes a single-element `sources.yaml` with one
   `type: ovirt` source. Fetches the engine's CA certificate from
   `<engine-url>/services/pki-resource?resource=ca-certificate&
