@@ -7,12 +7,20 @@ hello / status / screenshot sequence, and asserts that:
   - The ryll server speaks protocol major version 1 (any minor).
   - `surfaces` is a non-empty list within 30 seconds.
   - A screenshot of surface 0 returns a valid (non-empty) PNG.
+  - With --require-agent, `agent_connected` becomes true as well.
 
-`agent_connected` is logged for diagnostics but is not asserted:
-the Sextant fixture intentionally ships without a guest-side
-vdagent (see uncalibrated-sextant/README.md and the dedicated
-`spice-ryll.sh` recipe for testing without an agent), so the
-field is expected to remain false in this lane.
+`agent_connected` is not asserted by default, and that default is
+not timidity: the Sextant fixture intentionally ships without a
+guest-side vdagent (see uncalibrated-sextant/README.md and the
+dedicated `spice-ryll.sh` recipe for testing without an agent), so
+the field never flips to true in the direct-qemu, sf-e2e or Proxmox
+lanes and requiring it there would fail every one of them.
+
+The oVirt lane is the one with a real agent, so it passes
+--require-agent (tools/ovirt-e2e/drive-console.py). Without it no
+lane asserted that the agent channel survives the SPICE firewall end
+to end against a real vdagent, so a regression in the allowlist for
+agent messages passed every lane. Issue #757.
 
 Exits 0 on success, 1 on assertion failure, 2 on socket/RPC error.
 
@@ -21,7 +29,8 @@ References:
   - Framing helpers lifted from loadtests/latency/orchestrator.py
 
 Usage:
-    python3 smoke-client.py /path/to/ryll-ci.sock
+    python3 smoke-client.py [--require-agent [--agent-timeout S]] \
+        /path/to/ryll-ci.sock
 """
 
 import argparse
@@ -111,15 +120,34 @@ def _check_hello(sock: socket.socket, buf: bytearray) -> None:
     print(f'[smoke] hello ok (server protocol {proto})', file=sys.stderr)
 
 
-def _check_status(sock: socket.socket, buf: bytearray) -> None:
-    """Poll status every 1s for up to 30s; assert non-empty surfaces.
+SURFACE_BUDGET = 30.0
 
-    `agent_connected` is logged but not asserted -- the Sextant
-    fixture has no guest-side vdagent, so the field never flips
-    to true in this lane.
+# The agent gets its own, longer budget rather than sharing the surface
+# one. vdagent is a guest-side daemon started by the desktop session, so
+# it connects after the display does -- a surface is up well before the
+# session is -- and folding it into 30 seconds would either flake or
+# force the surface assertion to wait longer than it needs to.
+AGENT_BUDGET = 90.0
+
+
+def _check_status(sock: socket.socket, buf: bytearray,
+                  require_agent: bool = False,
+                  agent_budget: float = AGENT_BUDGET) -> None:
+    """Poll status; assert non-empty surfaces, and the agent if asked.
+
+    Without --require-agent, `agent_connected` is logged and not
+    asserted: the Sextant fixture has no guest-side vdagent, so the
+    field never flips to true in those lanes.
+
+    With it, both must hold, and each has its own deadline. The
+    surfaces deadline is not extended by the agent one -- an empty
+    surface list after 30 seconds is the same failure it always was,
+    and reporting it as "waiting for the agent" would name the wrong
+    thing.
     """
-    budget = 30.0
-    deadline = time.monotonic() + budget
+    surface_deadline = time.monotonic() + SURFACE_BUDGET
+    agent_deadline = time.monotonic() + agent_budget
+    surfaces_ok = False
     while True:
         resp = _request(sock, buf, 'status', {}, timeout=5.0)
         if not resp.get('ok'):
@@ -135,12 +163,32 @@ def _check_status(sock: socket.socket, buf: bytearray) -> None:
             f'[smoke] status: agent_connected={agent_connected}, surfaces={surfaces}',
             file=sys.stderr,
         )
-        if surfaces:
+        if surfaces and not surfaces_ok:
+            surfaces_ok = True
             print('[smoke] surfaces populated — ok', file=sys.stderr)
+        if surfaces_ok and not require_agent:
             return
-        if time.monotonic() >= deadline:
+        if surfaces_ok and agent_connected:
+            print('[smoke] agent connected — ok', file=sys.stderr)
+            return
+        if not surfaces_ok and time.monotonic() >= surface_deadline:
             print(
-                f'[smoke] ASSERT FAIL: after {budget:.0f}s surfaces still empty',
+                f'[smoke] ASSERT FAIL: after {SURFACE_BUDGET:.0f}s surfaces still empty',
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if surfaces_ok and time.monotonic() >= agent_deadline:
+            # Named as the agent channel and not as "the guest is
+            # broken", because the realistic cause is this proxy: the
+            # firewall's allowlist for agent messages is what this
+            # assertion exists to cover. The other cause is the lane's
+            # desktop snapshot losing spice-vdagent, which the
+            # published image name (debian-gnome-agents) promises it
+            # carries -- see #442, which moves that snapshot.
+            print(
+                f'[smoke] ASSERT FAIL: after {agent_budget:.0f}s '
+                'agent_connected is still false; the SPICE agent channel '
+                'did not come up through the proxy',
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -186,6 +234,22 @@ def _parse_args() -> argparse.Namespace:
         metavar='SOCKET',
         help='Path to the ryll Unix-domain control socket',
     )
+    parser.add_argument(
+        '--require-agent',
+        action='store_true',
+        help='also assert that agent_connected becomes true. Opt-in, '
+             'because the Sextant fixture the direct-qemu, sf-e2e and '
+             'Proxmox lanes boot has no guest-side vdagent; the oVirt '
+             'lane does, and passes this.',
+    )
+    parser.add_argument(
+        '--agent-timeout',
+        type=float,
+        default=AGENT_BUDGET,
+        metavar='SECONDS',
+        help='how long to wait for the agent with --require-agent '
+             '(default: %(default)s)',
+    )
     return parser.parse_args()
 
 
@@ -203,7 +267,8 @@ def main() -> None:
 
     try:
         _check_hello(sock, buf)
-        _check_status(sock, buf)
+        _check_status(sock, buf, require_agent=args.require_agent,
+                      agent_budget=args.agent_timeout)
         _check_screenshot(sock, buf)
     except (EOFError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         print(f'[smoke] ERROR: protocol error: {exc}', file=sys.stderr)

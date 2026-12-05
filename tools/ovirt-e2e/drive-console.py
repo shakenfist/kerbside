@@ -306,11 +306,27 @@ def _launch_ryll(ryll_bin, vv_path, sock_path, run_dir, log_path):
     raise SystemExit('ryll control socket did not appear within 30s')
 
 
-def _run_smoke_client(smoke_client, sock_path, log_file):
-    """Reuse the direct-qemu smoke client to assert a live proxied surface."""
-    _log('running smoke-client.py (surfaces + screenshot)')
+def _run_smoke_client(smoke_client, sock_path, log_file, require_agent=False):
+    """Reuse the direct-qemu smoke client to assert a live proxied surface.
+
+    With require_agent, it also asserts that the SPICE agent channel
+    came up. This lane is the only one that can: the Sextant fixture
+    the direct-qemu, sf-e2e and Proxmox lanes boot has no guest-side
+    vdagent, while this lane's guest is the fleet's
+    debian-gnome-agents snapshot, whose name is the promise that
+    qemu-guest-agent and spice-vdagent are installed. Until this, no
+    lane asserted that the agent channel survives the SPICE firewall
+    end to end against a real agent, so a regression in the firewall's
+    allowlist for agent messages passed every lane. Issue #757.
+    """
+    what = 'surfaces + screenshot'
+    arguments = [sys.executable, smoke_client, sock_path]
+    if require_agent:
+        what = 'surfaces + agent + screenshot'
+        arguments.insert(2, '--require-agent')
+    _log('running smoke-client.py (%s)' % what)
     result = subprocess.run(
-        [sys.executable, smoke_client, sock_path],
+        arguments,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     with open(log_file, 'w') as f:
         f.write(result.stdout or '')
@@ -582,8 +598,11 @@ def main():
             db, source, console_uuid)
         session_id = token['session_id']
 
-        # 5. Assert real SPICE was relayed through the proxy.
-        _run_smoke_client(smoke_client, sock_path, smoke_log)
+        # 5. Assert real SPICE was relayed through the proxy, agent
+        # channel included. Only the first session requires the agent;
+        # see the held call below for why.
+        _run_smoke_client(smoke_client, sock_path, smoke_log,
+                          require_agent=True)
 
         # The log oracles from here on read the daemon log directly. A
         # missing file is a lane misconfiguration (KERBSIDE_LOG_PATH is
@@ -712,6 +731,11 @@ def main():
              'ticket\'s expiry' % (max(hold, 0), HOLD_PAST_TICKET_EXPIRY))
         _hold_session(ryll, hold_until, run_dir, log_path)
 
+        # Deliberately without require_agent. This call's question is
+        # what the session does once its backend ticket has expired,
+        # and an agent that legitimately reconnected across a
+        # multi-minute hold would make it flaky while proving nothing
+        # the first call has not already proved about the allowlist.
         _run_smoke_client(smoke_client, sock_path, held_smoke_log)
         open_channels = _open_channel_count(db, session_id)
         if open_channels < 1:

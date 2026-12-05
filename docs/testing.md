@@ -1183,6 +1183,40 @@ backend leg escalated to TLS with a non-empty certificate-subject
 pin on every escalation, then terminating the in-flight session via
 the REST API and asserting the proxy dropped it.
 
+### The one lane with a real SPICE agent
+
+This lane is the only one that asserts the SPICE agent channel comes
+up. `tools/direct-qemu/smoke-client.py` has always logged
+`agent_connected` and deliberately not asserted it, because the
+Uncalibrated Sextant fixture the direct-qemu, sf-e2e and Proxmox lanes
+boot ships without a guest-side vdagent, so requiring it there would
+fail every one of those lanes on every run. This lane's guest is the
+fleet's `debian-gnome-agents` snapshot, whose name is the promise that
+`qemu-guest-agent` and `spice-vdagent` are installed.
+
+So the smoke client takes an opt-in `--require-agent`, and
+`tools/ovirt-e2e/drive-console.py` passes it. Without that, nothing in
+the fleet asserted that the agent channel survives the SPICE firewall
+end to end against a real agent, and a regression in the firewall's
+allowlist for agent messages passed every lane.
+
+Three details:
+
+* The agent has its own, longer deadline (90 seconds against the
+  surfaces' 30). vdagent is started by the guest's desktop session, so
+  it connects after the display does. The surfaces deadline is *not*
+  extended by it, so a guest whose display never comes up still fails
+  at 30 seconds, naming surfaces rather than the agent.
+* Only the lane's first session requires the agent. The second call
+  runs after a deliberate hold past the backend ticket's expiry, and
+  its question is what the session does then; an agent that
+  legitimately reconnected across a multi-minute hold would make it
+  flaky while proving nothing the first call has not.
+* If #442's move of that snapshot to Debian 13 / GNOME 48 ever drops
+  `spice-vdagent`, this lane goes red and says so by name. That is the
+  intended behaviour: the snapshot's published name is a contract, and
+  a snapshot that breaks it should not pass silently.
+
 The engine also holds a second VM, `no-spice-test`: diskless,
 network-boot, with a VNC display and therefore no SPICE console
 (`tools/create-ovirt-vnc-vm.py`). It exists to be ignored. Discovery
