@@ -9,6 +9,7 @@ import tempfile
 
 import testtools
 import yaml
+from unittest import mock
 
 # The workflows and tools/ are repository data, not package data, so no
 # wheel carries them.
@@ -25,6 +26,8 @@ _ROOT = _repo_root()
 _FILER = 'tools/file-nightly-failure-issue.sh'
 
 _STALE_FILER = 'tools/file-stale-nightly-issues.sh'
+
+_RUN_SCRIPT = 'tools/run-nightly-staleness-check.sh'
 
 _GUARDS = 'kerbside/tests/unit/test_nightly_failure_guards.py'
 
@@ -130,6 +133,76 @@ class StalenessVerdictTestCase(testtools.TestCase):
                  'url': 'https://example.invalid/queued'}]}))
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
         self.assertIn('STALE_LANES=direct-qemu', result.stdout)
+
+    def test_a_run_that_never_ran_is_not_evidence_whatever_its_status(self):
+        """The second day of the same scenario, which status alone misses.
+
+        A queued run is only the first day of "dispatched but never
+        served". GitHub holds it pending for about a day and then
+        cancels it, and a cancelled run is `status: completed` -- so a
+        check reading the status alone counts it as a run from that
+        moment on, for the whole window and again after every
+        subsequent nightly. The lane is then permanently fresh and
+        permanently uncovered, which is the failure this watchdog was
+        written for rather than an edge of it.
+
+        The conclusions are stated here as well as in the module, and
+        the duplication is the point: a loop over UNRUN_CONCLUSIONS
+        alone narrows with it, so cutting the tuple to ('cancelled',)
+        passed while leaving a lane that was skipped or never started
+        counting as a nightly. The subset assertion is what fails on
+        that, and the union below still drives a conclusion added to
+        the module without a fixture here.
+        """
+        required = ('cancelled', 'skipped', 'startup_failure',
+                    'action_required', 'stale')
+        self.assertEqual(
+            set(), set(required) - set(self.module.UNRUN_CONCLUSIONS))
+        for conclusion in sorted(
+                set(required) | set(self.module.UNRUN_CONCLUSIONS)):
+            result = _run(self._all_lanes(**{
+                'direct-qemu-functional.yml': [
+                    {'event': 'workflow_dispatch', 'status': 'completed',
+                     'conclusion': conclusion, 'createdAt': _hours_before(1),
+                     'url': 'https://example.invalid/%s' % conclusion}]}))
+            self.assertEqual(
+                1, result.returncode,
+                '%s: %s' % (conclusion, result.stdout + result.stderr))
+            self.assertIn('STALE_LANES=direct-qemu', result.stdout, conclusion)
+
+    def test_a_run_that_timed_out_is_a_lane_that_ran(self):
+        """The negative control for the case above.
+
+        A lane that ran and timed out is a red run: it files its own
+        issue, so reporting it stale as well would put two issues on
+        one lane. The distinction being drawn is "did the lane's jobs
+        run", not "did they pass".
+        """
+        result = _run(self._all_lanes(**{
+            'proxmox-functional.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'timed_out', 'createdAt': _hours_before(1),
+                 'url': 'https://example.invalid/slow'}]}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_an_unrecognised_conclusion_counts_as_a_run(self):
+        """Which direction the blocklist errs in, asserted rather than said.
+
+        UNRUN_CONCLUSIONS is a blocklist, so a conclusion GitHub adds
+        later counts as a run: that can only delay a staleness report
+        by a window. An allowlist would invent one instead, and a false
+        `Nightly <lane> lane failing` issue is a release blocker in
+        docs/development.md. Inverting the test is how that choice is
+        recorded as a choice.
+        """
+        self.assertNotIn('neutral', self.module.UNRUN_CONCLUSIONS)
+        result = _run(self._all_lanes(**{
+            'sf-e2e-functional.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'a conclusion from 2032',
+                 'createdAt': _hours_before(1),
+                 'url': 'https://example.invalid/future'}]}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_a_running_lane_is_fresh(self):
         """The negative control for the test above: in_progress does count."""
@@ -260,6 +333,106 @@ class StalenessVerdictTestCase(testtools.TestCase):
                  'conclusion': 'success', 'createdAt': _hours_before(2),
                  'url': 'https://example.invalid/new'}]}))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+
+class FetchQueryTestCase(testtools.TestCase):
+    """What the watchdog actually asks gh for.
+
+    The verdict cases above all enter through --input-file, so the
+    query itself is the one part of the check that no fixture
+    exercises -- and it is the part that decides whether the runs the
+    verdict is computed from are the right ones at all.
+    """
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None:
+            self.skipTest('not running from a repository checkout')
+        self.module = _load_script()
+        self.commands = []
+
+    def _gh(self, payload):
+        """A gh that records its argv and returns these runs."""
+        def run(command, **kwargs):
+            self.commands.append(command)
+            return subprocess.CompletedProcess(
+                command, 0, stdout=json.dumps(payload), stderr='')
+        return run
+
+    def test_each_event_is_asked_for_separately(self):
+        """Server-side event filtering, and why it is not done here.
+
+        One unfiltered page per workflow, filtered in Python, left a
+        window: demo-compose.yml also runs on push to develop, so
+        enough push runs inside the window would push the nightly off
+        the page, the check would see no qualifying run at all, and it
+        would file "the lane has stopped" against a lane that is
+        running. A false staleness issue is a release blocker, so the
+        page must not contain runs we intend to discard.
+        """
+        with mock.patch.object(
+                self.module.subprocess, 'run', self._gh([])):
+            self.module.fetch_runs(
+                'demo-compose.yml', ['schedule', 'workflow_dispatch'])
+        self.assertEqual(2, len(self.commands), self.commands)
+        asked = []
+        for command in self.commands:
+            self.assertIn('--event', command)
+            asked.append(command[command.index('--event') + 1])
+            self.assertEqual(
+                'develop', command[command.index('--branch') + 1])
+            self.assertEqual(
+                'demo-compose.yml', command[command.index('--workflow') + 1])
+        self.assertEqual(['schedule', 'workflow_dispatch'], asked)
+
+    def test_every_events_runs_are_returned(self):
+        """Per-event queries, one list: a dropped page is a stale lane.
+
+        Returning only the last event's runs would report demo-compose
+        stale whenever its cron ran and nobody dispatched it, which is
+        every ordinary night.
+        """
+        run = {'event': 'schedule', 'status': 'completed',
+               'conclusion': 'success', 'createdAt': _NOW,
+               'url': 'https://example.invalid/1'}
+        with mock.patch.object(
+                self.module.subprocess, 'run', self._gh([run])):
+            runs = self.module.fetch_runs(
+                'demo-compose.yml', ['schedule', 'workflow_dispatch'])
+        self.assertEqual(2, len(runs), runs)
+
+    def test_every_watched_lane_is_queried_for_its_own_events(self):
+        """The table's events reach gh, rather than a hardcoded pair."""
+        with mock.patch.object(
+                self.module.subprocess, 'run', self._gh([])):
+            self.module.load_runs(
+                self.module.build_parser().parse_args([]))
+        asked = {}
+        for command in self.commands:
+            workflow = command[command.index('--workflow') + 1]
+            asked.setdefault(workflow, []).append(
+                command[command.index('--event') + 1])
+        self.assertEqual(
+            {entry['workflow']: entry['events']
+             for entry in self.module.LANES},
+            asked)
+
+    def test_a_failing_gh_names_the_event_it_failed_on(self):
+        """One query per event, so "it failed" is no longer enough.
+
+        Which event could not be fetched is the difference between a
+        dead cron and a dead dispatcher, and the exit-2 message is all
+        the reader gets.
+        """
+        def run(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 1, stdout='', stderr='HTTP 403')
+        with mock.patch.object(self.module.subprocess, 'run', run):
+            error = self.assertRaises(
+                RuntimeError, self.module.fetch_runs,
+                'demo-compose.yml', ['schedule'])
+        self.assertIn('demo-compose.yml', str(error))
+        self.assertIn('schedule', str(error))
 
 
 class WatchdogWiringTestCase(testtools.TestCase):
@@ -626,6 +799,40 @@ class StaleFilingTestCase(FilerTestCase):
         self.assertIn('telepathy', result.stderr)
         self.assertFalse(os.path.exists(self.calls))
 
+    def test_an_implausible_lane_name_is_refused(self):
+        """The lane becomes a gh --search expression and a --jq filter.
+
+        Both are built as strings with embedded double quotes, so a
+        lane name carrying one produces a malformed filter rather than
+        an error -- and a lookup that cannot match is how a second
+        issue gets created for a lane that already has one. No caller
+        passes anything but a literal today, but they are no longer all
+        literals in YAML: tools/file-stale-nightly-issues.sh reaches
+        this through a word-split environment variable, and that loop's
+        shellcheck suppression is justified by exactly this property.
+        """
+        self._install_gh()
+        result, _ = self._run('--stale', 'oVirt" or true', 'https://e.invalid')
+        self.assertEqual(1, result.returncode)
+        self.assertIn('implausible lane name', result.stderr)
+        self.assertFalse(os.path.exists(self.calls))
+
+    def test_a_real_lane_name_is_still_accepted(self):
+        """The negative control: every lane name in use must pass.
+
+        Taken from the watchdog's own table rather than a list here, so
+        a lane added with a name the guard refuses fails on the day it
+        is added rather than on the night it goes stale.
+        """
+        module = _load_script()
+        lanes = [lane for entry in module.LANES for lane in entry['lanes']]
+        self.assertNotEqual([], lanes)
+        for lane in lanes:
+            self._install_gh()
+            result, _ = self._run('--stale', lane, 'https://e.invalid')
+            self.assertEqual(0, result.returncode, '%s: %s'
+                             % (lane, result.stderr))
+
     def test_dispatch_without_stale_is_refused(self):
         """It shapes only the --stale body, so elsewhere it is a lie.
 
@@ -856,3 +1063,285 @@ class StaleLoopTestCase(testtools.TestCase):
         self.assertEqual(1, result.returncode)
         self.assertIn('oVirt', result.stderr)
         self.assertNotIn('OpenStack', result.stderr.split('failed to file')[1])
+
+
+class ReportParsingTestCase(testtools.TestCase):
+    """The step between the check's verdict and the issues filed from it.
+
+    This was shell in nightly-watchdog.yml, which is why none of it was
+    tested: a report-format change that broke the STALE_LANES
+    extraction would have shown up as a filing job that never ran, and
+    a filing job that never runs is silence from the workflow built to
+    end silence. It lives in tools/ so it can be driven, which is what
+    AGENTS.md asks for anyway.
+
+    The check is stood in for rather than stubbed through PATH, as
+    StaleLoopTestCase does with the filer: the real script is copied
+    into a temporary tools/ with the stand-in beside it, since the
+    script resolves the check relative to its own directory.
+    """
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None:
+            self.skipTest('not running from a repository checkout')
+        self.real = os.path.join(_ROOT, _RUN_SCRIPT)
+        if not os.path.exists(self.real):
+            self.skipTest('no %s; not a checkout' % _RUN_SCRIPT)
+        self.work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+        self.output = os.path.join(self.work, 'github-output')
+        self.report = os.path.join(self.work, 'report.txt')
+
+    def _install_check(self, stdout, status):
+        """A stand-in check with this exact stdout and exit code."""
+        tools = os.path.join(self.work, 'tools')
+        os.makedirs(tools, exist_ok=True)
+        shutil.copy(self.real, os.path.join(tools, 'run.sh'))
+        target = os.path.join(tools, 'check-nightly-staleness.py')
+        with open(target, 'w') as f:
+            f.write('#!/bin/sh\ncat <<\'REPORT\'\n%s\nREPORT\nexit %d\n'
+                    % (stdout, status))
+        os.chmod(target, 0o755)
+        return os.path.join(tools, 'run.sh')
+
+    def _invoke(self, script, *arguments, **environment):
+        env = dict(os.environ)
+        env['GITHUB_OUTPUT'] = self.output
+        env.update(environment)
+        result = subprocess.run(
+            [script, self.report] + list(arguments), env=env,
+            capture_output=True, text=True, timeout=60)
+        written = []
+        if os.path.exists(self.output):
+            with open(self.output) as f:
+                written = f.read().splitlines()
+        return result, written
+
+    def _stand_in(self, stdout, status=1, **environment):
+        return self._invoke(
+            self._install_check(stdout, status), **environment)
+
+    def _real_check(self, datum, *extra):
+        """The real check, against a fixture, through the real script."""
+        fixture = os.path.join(self.work, 'runs.json')
+        with open(fixture, 'w') as f:
+            json.dump(datum, f)
+        return self._invoke(
+            self.real, '--input-file', fixture, '--now', _NOW, *extra)
+
+    def _all_lanes(self, **overrides):
+        module = _load_script()
+        datum = {}
+        for entry in module.LANES:
+            datum[entry['workflow']] = overrides.get(
+                entry['workflow'],
+                [{'event': entry['events'][0], 'status': 'completed',
+                  'conclusion': 'success', 'createdAt': _hours_before(1),
+                  'url': 'https://example.invalid/1'}])
+        return datum
+
+    def test_every_lane_fresh_writes_a_positive_no(self):
+        result, written = self._real_check(self._all_lanes())
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('stale=false', written)
+        self.assertIn('lanes=', written)
+        self.assertIn('cron_lanes=', written)
+
+    def test_a_stale_lane_is_a_successful_run_of_the_watchdog(self):
+        """Exit 1 from the check must not fail this step.
+
+        The filing job keys on the output, and broken_monitor keys on
+        failure(): a stale lane that failed the step would file the
+        broken-watchdog issue instead of the lane's own.
+        """
+        result, written = self._real_check(
+            self._all_lanes(**{'proxmox-functional.yml': []}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('stale=true', written)
+        self.assertIn('lanes=proxmox', written)
+        self.assertIn('cron_lanes=', written)
+
+    def test_a_cron_lane_reaches_the_filer_as_the_subset(self):
+        result, written = self._real_check(
+            self._all_lanes(**{'demo-compose.yml': []}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('lanes=demo-compose', written)
+        self.assertIn('cron_lanes=demo-compose', written)
+
+    def test_a_broken_check_fails_the_step_with_no_verdict(self):
+        """Exit 2 files nothing about any lane.
+
+        The step must fail -- that is what broken_monitor keys on --
+        and must not leave a `stale` output behind, or the filing job
+        would read a verdict the check never reached.
+        """
+        result, written = self._real_check(
+            self._all_lanes(), '--max-age-hours', '0')
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertEqual([], [line for line in written
+                              if line.startswith('stale=')])
+
+    def test_the_broken_path_leaves_the_artifact_worth_reading(self):
+        """The `Nightly watchdog broken` issue sends its reader there.
+
+        On that path the check prints its diagnosis and no report, so
+        capturing stdout alone uploaded an empty artifact on the one
+        run with something to say -- the advice in the issue body
+        pointing at nothing. The reason has to be in the file, not only
+        in the step log.
+        """
+        result, _ = self._real_check(
+            self._all_lanes(), '--max-age-hours', '0')
+        self.assertEqual(2, result.returncode)
+        self.assertTrue(os.path.exists(self.report))
+        with open(self.report) as f:
+            self.assertIn('--max-age-hours must be positive', f.read())
+
+    def test_a_verdict_report_is_the_report_and_not_the_log(self):
+        """The negative control: stderr capture must not reshape a
+        verdict run's report, whose last two lines are parsed.
+        """
+        result, _ = self._real_check(self._all_lanes())
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        with open(self.report) as f:
+            lines = f.read().splitlines()
+        self.assertIn('Nightly lane staleness', lines[0])
+        self.assertEqual('STALE_CRON_LANES=', lines[-1])
+        self.assertEqual('STALE_LANES=', lines[-2])
+
+    def test_a_report_that_lost_its_marker_is_a_broken_watchdog(self):
+        """An absent marker is not an empty one.
+
+        sed prints nothing for either, so reading the absence as "no
+        stale lanes" would file nothing while the verdict said a lane
+        had stopped -- the silent skip, in the watchdog.
+        """
+        result, written = self._stand_in('Nightly lane staleness\nproxmox'
+                                         ' STALE   no run at all')
+        self.assertEqual(2, result.returncode, result.stdout)
+        self.assertIn('carries no STALE_LANES= line', result.stderr)
+        self.assertEqual([], [line for line in written
+                              if line.startswith('lanes=')])
+
+    def test_the_cron_subset_marker_is_held_to_the_same_rule(self):
+        """Or losing it would silently send every stale lane the
+        conductor's triage advice, including demo-compose, whose lane
+        that target list does not carry.
+        """
+        result, _ = self._stand_in('STALE_LANES=demo-compose')
+        self.assertEqual(2, result.returncode, result.stdout)
+        self.assertIn('carries no STALE_CRON_LANES= line', result.stderr)
+
+    def test_two_markers_cannot_write_two_output_keys(self):
+        """A multi-line value is read as further key=value pairs.
+
+        That is the GITHUB_OUTPUT injection shape rather than a parse
+        failure, so it is made impossible by construction rather than
+        left to the report format staying as it is.
+        """
+        result, written = self._stand_in(
+            'STALE_LANES=oVirt\nSTALE_LANES=OpenStack\n'
+            'STALE_CRON_LANES=')
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual(['lanes=OpenStack'],
+                         [line for line in written
+                          if line.startswith('lanes=')])
+
+    def test_an_implausible_lane_list_reaches_no_further(self):
+        """Lane names are the literals in the LANES table, nothing else.
+
+        Anything else means the report and this parser have diverged,
+        which is a broken watchdog rather than news about a lane -- and
+        the value is about to become an environment variable a shell
+        loop word-splits.
+        """
+        result, written = self._stand_in(
+            'STALE_LANES=oVirt; rm -rf /\nSTALE_CRON_LANES=')
+        self.assertEqual(2, result.returncode, result.stdout)
+        self.assertIn('implausible lane list', result.stderr)
+        self.assertEqual([], [line for line in written
+                              if line.startswith('lanes=')])
+
+    def test_a_missing_github_output_is_refused(self):
+        """Without it the verdict reaches no job at all.
+
+        The step would pass, the filing jobs would not run, and a
+        stale lane would go unreported with everything green.
+        """
+        script = self._install_check('STALE_LANES=\nSTALE_CRON_LANES=', 0)
+        env = dict(os.environ)
+        env.pop('GITHUB_OUTPUT', None)
+        result = subprocess.run(
+            [script, self.report], env=env,
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(1, result.returncode)
+        # The guard's own sentence, not the variable name: set -u aborts
+        # on the unset expansion anyway and says "GITHUB_OUTPUT: unbound
+        # variable", so a looser assertion passed over the guard being
+        # deleted outright -- the same trap the RUN_URL case records.
+        self.assertIn('the verdict would reach no job', result.stderr)
+
+
+class WatchdogWorkflowShapeTestCase(testtools.TestCase):
+    """nightly-watchdog.yml's own wiring, held where it is load-bearing."""
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None:
+            self.skipTest('not running from a repository checkout')
+        path = os.path.join(
+            _ROOT, '.github', 'workflows', 'nightly-watchdog.yml')
+        if not os.path.exists(path):
+            self.skipTest('no nightly-watchdog.yml; not a checkout')
+        with open(path) as f:
+            self.text = f.read()
+        self.document = yaml.safe_load(self.text)
+        self.check = self.document['jobs']['check']
+
+    def _run_check_step(self):
+        for step in self.check['steps']:
+            if step.get('id') == 'run_check':
+                return step
+        self.fail('nightly-watchdog.yml has no run_check step')
+
+    def test_the_workflow_keeps_no_report_parsing_of_its_own(self):
+        """The parsing is tested where it lives, and only there.
+
+        A copy drifting back into the workflow would be untested again,
+        and the symptom of it breaking is a filing job that never runs.
+        """
+        step = self._run_check_step()
+        self.assertIn(_RUN_SCRIPT, step['run'])
+        # One command, so none of the mapping or parsing can have been
+        # kept here as well. STALE_LANES is not grepped for: the filing
+        # job passes it on as an environment variable, legitimately.
+        self.assertEqual(1, len(step['run'].strip().splitlines()))
+        self.assertNotIn('PIPESTATUS', self.text)
+
+    def test_the_report_the_script_writes_is_the_one_uploaded(self):
+        """Two paths that can disagree, and an issue body that cites it.
+
+        The broken-watchdog issue tells its reader to read the
+        nightly-staleness-report artifact, so an upload of a path the
+        script never wrote would send them to an empty artifact on the
+        one run that has something to say.
+        """
+        written = self._run_check_step()['run'].split()[-1]
+        uploads = [step for step in self.check['steps']
+                   if 'upload-artifact' in str(step.get('uses', ''))]
+        self.assertEqual(1, len(uploads))
+        self.assertEqual(written, uploads[0]['with']['path'])
+        self.assertEqual('always()', uploads[0]['if'])
+
+    def test_the_watchdog_queues_rather_than_cancelling(self):
+        """A cancelled watchdog run is a silent one.
+
+        The filer lists open issues and then creates, through a search
+        index that lags creation, so two overlapping runs can file two
+        issues with one title. Queueing closes that; cancelling would
+        trade it for the failure mode this workflow exists to report.
+        """
+        concurrency = self.document['concurrency']
+        self.assertIn('github.workflow', concurrency['group'])
+        self.assertEqual(False, concurrency['cancel-in-progress'])

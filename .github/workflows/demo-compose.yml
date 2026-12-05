@@ -291,9 +291,17 @@ jobs:
   # it discovers the lanes from the run: line below, so this job was
   # covered the moment it was written. A pull request's failure files
   # nothing: its author is already looking at it.
+  #
+  # `needs` is written as a list and not the scalar `demo` because the
+  # test that pins the *step*-level guard selects single-ancestor jobs
+  # by the length of this key. A scalar is a string, whose length is its
+  # character count, so the scalar form quietly took this job out of
+  # that check. The test now normalises the two forms and refuses to
+  # pass vacuously, so the list is no longer load-bearing -- but the
+  # other lanes all write a list, and matching them costs a character.
   nightly_failure_issue:
     name: File the demo-compose nightly failure issue
-    needs: demo
+    needs: [demo]
     if: >-
       failure()
       && (github.event_name == 'schedule'

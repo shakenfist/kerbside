@@ -94,6 +94,25 @@ if [ -z "${lane}" ] || [ -z "${run_url}" ]; then
     usage
 fi
 
+# The lane becomes part of a gh --search expression and a --jq filter
+# below, both built as strings with embedded double quotes, so a lane
+# name carrying a quote would produce a malformed filter rather than an
+# error -- and the lookup failing to match is how a duplicate issue gets
+# created. Every caller passes a literal from a workflow or from
+# tools/check-nightly-staleness.py's LANES table, but the callers are no
+# longer all literals in YAML: tools/file-stale-nightly-issues.sh
+# reaches this through a word-split environment variable, and that
+# loop's own `shellcheck disable` is justified by lane names carrying no
+# whitespace. Asserting the property here is what makes that true rather
+# than assumed.
+case "${lane}" in
+    *[!A-Za-z0-9._-]*)
+        echo "ERROR: implausible lane name '${lane}'; lane names are" >&2
+        echo '       the literals in the workflows and in' >&2
+        echo "       tools/check-nightly-staleness.py's LANES table." >&2
+        exit 1 ;;
+esac
+
 # --dispatch only shapes the --stale body. Accepting it silently
 # elsewhere would let a caller believe it had said something.
 if [ "${mode}" != 'stale' ] && [ "${dispatch}" != 'conductor' ]; then

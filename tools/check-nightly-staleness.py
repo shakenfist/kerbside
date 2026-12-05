@@ -27,19 +27,27 @@ develop and files the same issue when there is not one recent enough.
 
 Two things about what counts as a run are load-bearing.
 
-**The event is filtered.** `--branch develop` alone is not enough for a
-workflow that also runs on push to develop: a push run is a different
-mode of the same lane (demo-compose.yml builds the checkout on push and
-the released package on its cron) and would mask a dead nightly
-indefinitely. Each lane therefore names the events whose runs are
-evidence that the *nightly* ran.
+**The event is filtered, by gh and not here.** `--branch develop` alone
+is not enough for a workflow that also runs on push to develop: a push
+run is a different mode of the same lane (demo-compose.yml builds the
+checkout on push and the released package on its cron) and would mask a
+dead nightly indefinitely. Each lane therefore names the events whose
+runs are evidence that the *nightly* ran, and each one is asked for
+separately, with `gh run list --event`. Filtering a single unfiltered
+page here instead would have left a window: enough push runs of the
+same workflow inside the window would push the nightly off the page and
+report a lane that is running, and a false "the lane has stopped" issue
+is a release blocker in docs/development.md. Server-side filtering
+closes it rather than bounding it.
 
-**A queued run is not evidence.** A dispatch that never gets a runner
-sits queued for about a day and is then cancelled, and a cancelled run
-makes `failure()` false, so it files nothing either -- which is the
-second shape #793 describes. Counting it as a run would let a lane
-starved of runners look fresh forever, so only a run which reached
-`in_progress` or `completed` counts.
+**A dispatch that was never served is not evidence.** A run that never
+gets a runner sits queued for about a day and is then cancelled, and a
+cancelled run makes `failure()` false, so it files nothing either --
+which is the second shape #793 describes. Counting it would let a lane
+starved of runners look fresh forever. So a run counts only when it
+reached `in_progress`, or reached `completed` with a conclusion that
+means the lane's own jobs ran: see UNRUN_CONCLUSIONS, and note which
+direction it errs in.
 
 The report's last two lines are machine-readable: `STALE_LANES=` is the
 lanes to file about, and `STALE_CRON_LANES=` is the subset of those
@@ -176,15 +184,38 @@ DEFAULT_MAX_AGE_HOURS = 48
 # would let a starved lane look fresh forever.
 COUNTED_STATUSES = ('in_progress', 'completed')
 
-# How many runs of a workflow to look back over, which has to be enough
-# to find the newest nightly underneath the push runs of the same
-# workflow that are newer than it. 50 is the bound and not infinity: a
-# burst of more than 50 pushes to develop touching demo/ inside one
-# 48-hour window would hide the cron behind them and report a lane that
-# is running. At this repository's volumes that is implausible rather
-# than impossible, and small enough to stay one API page is worth more
-# than closing it.
-RUN_LIMIT = 50
+# Conclusions of a *completed* run that mean the lane's jobs did not
+# actually run, so the run is not evidence the nightly happened.
+#
+# Status alone is not enough, and getting this wrong is the whole bug
+# the status check was written to avoid rather than a refinement of it.
+# GitHub holds an unservable run pending for about a day and then
+# cancels it: from that moment gh reports status='completed' with
+# conclusion='cancelled', so a status-only check sees a fresh run, for
+# the full window and again after every subsequent nightly. The lane is
+# then permanently fresh and permanently uncovered, which is exactly
+# #793's second shape. 'skipped' and 'startup_failure' are the same
+# thing by other routes -- no job ran, and nightly_failure_issue did not
+# either -- as are 'action_required' (waiting on an approval that never
+# came) and 'stale'.
+#
+# A blocklist and not an allowlist, deliberately, because the two err in
+# opposite directions. An unrecognised conclusion counts as a run here,
+# which can only *delay* a staleness report by one window; an allowlist
+# would invent one, and a false `Nightly <lane> lane failing` issue is a
+# release blocker in docs/development.md. That is the same direction the
+# demo-compose entry's dispatch-mode approximation errs in, and the same
+# reason the exit contract keeps 2 out of 1.
+UNRUN_CONCLUSIONS = (
+    'cancelled', 'skipped', 'startup_failure', 'action_required', 'stale')
+
+# How many runs of one workflow *and one event* to look back over. Since
+# each event is asked for separately (see fetch_runs), the newest
+# qualifying run is at or very near the top of the page, and the push
+# runs that used to have to be looked past are not in it at all. A
+# handful of slots is then enough to see past a short burst of queued or
+# cancelled runs of the nightly itself.
+RUN_LIMIT = 10
 
 EXIT_CLEAR = 0
 EXIT_STALE = 1
@@ -228,12 +259,39 @@ def parse_timestamp(value):
     return parsed
 
 
-def fetch_runs(workflow):
-    """The newest runs of one workflow against develop, as gh reports them."""
+def fetch_runs(workflow, events):
+    """The newest runs of one workflow against develop, as gh reports them.
+
+    One `gh run list` per event, concatenated. The event filter has to
+    be gh's and not ours: a workflow which also runs on push to develop
+    (demo-compose.yml) produces runs that are not evidence the nightly
+    ran, and asking for one unfiltered page and discarding them here
+    means a burst of pushes inside the window can push the nightly off
+    the page entirely. That reads as "no run at all" and files a
+    staleness issue against a lane that is running -- the one outcome
+    the exit contract works hardest to avoid. Filtering server-side
+    removes the window instead of bounding it.
+
+    The Python-side event filter in newest_qualifying_run() stays as
+    well, so a gh whose --event stopped filtering is caught rather than
+    silently widening what counts.
+
+    `--branch develop`: develop is this repository's default branch,
+    which is also what makes the schedule triggers fire (GitHub runs
+    crons on the default branch only).
+    """
+    runs = []
+    for event in events:
+        runs.extend(_fetch_runs_for_event(workflow, event))
+    return runs
+
+
+def _fetch_runs_for_event(workflow, event):
     command = [
         'gh', 'run', 'list',
         '--workflow', workflow,
         '--branch', 'develop',
+        '--event', event,
         '--limit', str(RUN_LIMIT),
         '--json', 'event,status,conclusion,createdAt,url',
     ]
@@ -243,21 +301,41 @@ def fetch_runs(workflow):
     except OSError as exc:
         raise RuntimeError('could not run gh: %r' % (exc,))
     except subprocess.TimeoutExpired:
-        raise RuntimeError('gh run list timed out for %s' % workflow)
+        raise RuntimeError(
+            'gh run list timed out for %s (%s)' % (workflow, event))
     if completed.returncode != 0:
         raise RuntimeError(
-            'gh run list failed for %s (exit %d): %s'
-            % (workflow, completed.returncode, completed.stderr.strip()))
+            'gh run list failed for %s (%s, exit %d): %s'
+            % (workflow, event, completed.returncode,
+               completed.stderr.strip()))
     try:
         runs = json.loads(completed.stdout)
     except ValueError as exc:
         raise RuntimeError(
-            'gh run list did not return JSON for %s: %r' % (workflow, exc))
+            'gh run list did not return JSON for %s (%s): %r'
+            % (workflow, event, exc))
     if not isinstance(runs, list):
         raise RuntimeError(
-            'gh run list returned %s, not a list, for %s'
-            % (type(runs).__name__, workflow))
+            'gh run list returned %s, not a list, for %s (%s)'
+            % (type(runs).__name__, workflow, event))
     return runs
+
+
+def run_actually_ran(run):
+    """Whether this run is evidence the lane ran.
+
+    Both halves matter, and the conclusion half is the one that is easy
+    to leave out: a run cancelled for want of a runner is `completed`,
+    so a status-only test treats the "dispatched but never served"
+    shape as a fresh nightly from the day GitHub gives up on it
+    onwards. See COUNTED_STATUSES and UNRUN_CONCLUSIONS.
+    """
+    status = run.get('status')
+    if status not in COUNTED_STATUSES:
+        return False
+    if status == 'completed' and run.get('conclusion') in UNRUN_CONCLUSIONS:
+        return False
+    return True
 
 
 def newest_qualifying_run(runs, events):
@@ -270,8 +348,7 @@ def newest_qualifying_run(runs, events):
     """
     candidates = [
         run for run in runs
-        if run.get('event') in events
-        and run.get('status') in COUNTED_STATUSES]
+        if run.get('event') in events and run_actually_ran(run)]
     if not candidates:
         return None
     return max(candidates, key=lambda run: parse_timestamp(run['createdAt']))
@@ -352,7 +429,7 @@ def load_runs(args):
         if not isinstance(loaded, dict):
             raise RuntimeError('--input-file must hold a JSON object')
         return loaded
-    return {entry['workflow']: fetch_runs(entry['workflow'])
+    return {entry['workflow']: fetch_runs(entry['workflow'], entry['events'])
             for entry in LANES}
 
 

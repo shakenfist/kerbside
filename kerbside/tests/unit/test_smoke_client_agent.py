@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import subprocess
 
 import testtools
 from unittest import mock
@@ -285,3 +286,65 @@ class OvirtDriverPassesTheFlagTestCase(testtools.TestCase):
             with open(path) as f:
                 self.assertNotIn('--require-agent', f.read(),
                                  os.path.join(*parts))
+
+
+class SmokeClientIsBoundedTestCase(testtools.TestCase):
+    """A wedged client must be diagnosed, not waited on.
+
+    --require-agent trebled the client's worst case, and the oVirt lane
+    pays it twice: the first session, then the held session's surfaces
+    wait. Unbounded, a client that never returns consumed the job's
+    whole 60 minutes and presented as a lane that hung, with nothing
+    saying which of the two calls it hung in.
+    """
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None:
+            self.skipTest('not running from a repository checkout')
+        self.driver = _load('tools', 'ovirt-e2e', 'drive-console.py')
+        self.smoke = _load('tools', 'direct-qemu', 'smoke-client.py')
+
+    def test_the_call_is_bounded(self):
+        recorded = []
+
+        def run(arguments, **kwargs):
+            recorded.append(kwargs.get('timeout'))
+            return mock.Mock(returncode=0, stdout='')
+
+        with mock.patch.object(self.driver.subprocess, 'run', run):
+            self.driver._run_smoke_client(
+                '/smoke-client.py', '/sock', '/dev/null', require_agent=True)
+        self.assertEqual(
+            [self.driver.SMOKE_CLIENT_TIMEOUT], recorded)
+
+    def test_the_bound_is_above_every_deadline_the_client_enforces(self):
+        """Derived from the client's own budgets, not restated.
+
+        A timeout that could fire on a merely slow guest would turn a
+        diagnosable assertion failure -- "the agent channel did not
+        come up" -- into an undiagnosable one, so raising a budget
+        without raising this bound has to fail here.
+        """
+        self.assertGreater(
+            self.driver.SMOKE_CLIENT_TIMEOUT,
+            self.smoke.SURFACE_BUDGET + self.smoke.AGENT_BUDGET)
+
+    def test_a_wedged_client_is_named_as_a_harness_fault(self):
+        """And not as a failed SPICE session, which it is not.
+
+        The lane's two realistic faults are the proxy's agent-message
+        allowlist and the guest's missing vdagent; a client that never
+        returned is neither, and saying so is what stops the reader
+        starting with the proxy.
+        """
+        def run(arguments, **kwargs):
+            raise subprocess.TimeoutExpired(
+                arguments, kwargs['timeout'], output='partial output')
+
+        with mock.patch.object(self.driver.subprocess, 'run', run):
+            error = self.assertRaises(
+                SystemExit, self.driver._run_smoke_client,
+                '/smoke-client.py', '/sock', '/dev/null', require_agent=True)
+        self.assertIn('did not finish within', str(error))
+        self.assertIn('wedged', str(error))

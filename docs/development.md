@@ -926,14 +926,14 @@ Two others share the title's shape and do not:
 So grep the titles, and then check which lane each one names rather
 than treating the pattern as the gate.
 
-Since the crons were
-retired there is no `schedule` badge marking that run, and the
-conductor dispatches with the same account a person does, so its runs
-are not distinguishable by actor either. That does not matter here:
-any `workflow_dispatch` run of `develop` at or after the commit covers
-it, whoever asked for it. What to confirm instead is that the run
-exercised the lanes you need -- for `functional-tests.yml` both cloud
-lanes rather than one, since a hand dispatch may have selected a
+Identifying the nightly run itself takes a little care. Since the crons
+were retired, no `schedule` badge marks the nightly run of these lanes,
+and the conductor dispatches with the same account a person does, so
+its runs are not distinguishable by actor either. That does not matter
+here: any `workflow_dispatch` run of `develop` at or after the commit
+covers it, whoever asked for it. What to confirm instead is that the
+run exercised the lanes you need -- for `functional-tests.yml` both
+cloud lanes rather than one, since a hand dispatch may have selected a
 single target. If not, dispatch
 `functional-tests.yml` on `develop` with both cloud targets selected,
 and `proxmox-functional.yml` on `develop` when its last nightly

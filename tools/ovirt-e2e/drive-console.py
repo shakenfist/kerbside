@@ -128,6 +128,21 @@ TICKET_CLEAR_GRACE = 75
 # match by chance. oVirt's are far longer.
 MIN_SEARCHABLE_TICKET = 8
 
+# An upper bound on tools/direct-qemu/smoke-client.py, not a budget of
+# its own: every assertion it makes is already bounded by its own
+# deadlines (SURFACE_BUDGET 30s, then AGENT_BUDGET 90s from the display
+# coming up, then a screenshot), so reaching this means the client or
+# the ryll control socket is wedged rather than that a SPICE session is
+# slow. Comfortably above the 150s those deadlines can sum to, because
+# a timeout that can fire on a merely slow guest would convert a
+# diagnosable assertion failure into an undiagnosable one.
+#
+# The number matters because --require-agent trebled the worst case,
+# and this lane pays it twice (the first session, then the held
+# session's surfaces wait). Unbounded, that was the job's whole 60
+# minutes and a lane that presents as hung.
+SMOKE_CLIENT_TIMEOUT = 300
+
 # tracing renders a structured field as `<esc>[3mname<esc>[0m<esc>[2m=`,
 # so the literal `name=` a naive search looks for is not in the line at
 # all when colour is on -- which is how #272 turned a correctly pinned
@@ -325,9 +340,22 @@ def _run_smoke_client(smoke_client, sock_path, log_file, require_agent=False):
         what = 'surfaces + agent + screenshot'
         arguments.insert(2, '--require-agent')
     _log('running smoke-client.py (%s)' % what)
-    result = subprocess.run(
-        arguments,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        result = subprocess.run(
+            arguments, timeout=SMOKE_CLIENT_TIMEOUT,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except subprocess.TimeoutExpired as exc:
+        # A client that outran its own deadlines is a harness fault, and
+        # saying so is the point: without a timeout it would instead eat
+        # the job's 60 minutes and present as a lane that hung, with the
+        # reader left to guess which of the two sessions it hung in.
+        # text=True above, so partial output is already str.
+        _log('  smoke-client.py output:\n%s' % (exc.output or ''))
+        raise SystemExit(
+            'smoke-client.py did not finish within %ds, which is longer '
+            'than every deadline it enforces on itself: the client or '
+            'the control socket is wedged, not the SPICE session'
+            % SMOKE_CLIENT_TIMEOUT)
     with open(log_file, 'w') as f:
         f.write(result.stdout or '')
     if result.returncode != 0:

@@ -40,8 +40,28 @@ on:
     # ran a few hours ago is not reported for the gap between them.
     # Nothing here is time-critical: the threshold is 48 hours, so a
     # day's latency in noticing costs nothing.
+    #
+    # GitHub runs a cron on the repository's *default* branch only, and
+    # tools/check-nightly-staleness.py asks gh for runs of `develop`.
+    # Both depend on develop being the default branch, which it is.
+    # Recorded because a change of default branch would otherwise stop
+    # this workflow and demo-compose.yml's cron silently -- though not
+    # invisibly: the watchdog would then find no runs of develop and
+    # report every lane as stale, which is loud and wrong rather than
+    # quiet and wrong.
     - cron: '0 7 * * *'
   workflow_dispatch:
+
+# Queue, do not cancel. The filer reads the open-issue list and then
+# creates, through a search index that lags creation, so two overlapping
+# runs -- a hand dispatch on top of the 07:00 cron -- can file two
+# issues with one title, the race tools/file-nightly-failure-issue.sh
+# documents. cancel-in-progress would be worse than the race: a
+# cancelled watchdog run is a silent one, which is the thing this
+# workflow exists to stop happening to other workflows.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -60,40 +80,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # The exit-code mapping and the report parsing live in the script,
+      # not here: shell in YAML cannot be tested, and the step between
+      # the check's verdict and the issues filed from it is the last
+      # place to leave untested in a workflow whose whole purpose is to
+      # be noticed. kerbside/tests/unit/test_nightly_watchdog.py drives
+      # it against fixtures.
       - name: Run the staleness check
         id: run_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Steps default to -eo pipefail, which would abort on the
-          # script's deliberate exit 1 before the status could be read.
-          set +e
-          tools/check-nightly-staleness.py | tee nightly-staleness.txt
-          status=${PIPESTATUS[0]}
-          set -e
-
-          # 0 = every lane fresh, 1 = at least one really is stale,
-          # anything else = the check could not run (gh missing,
-          # unauthenticated, a JSON surprise). Only 1 files issues; a
-          # broken watchdog must fail this job loudly instead of filing
-          # "the lane has stopped" against lanes that are running.
-          case "${status}" in
-            0) echo "stale=false" >> "${GITHUB_OUTPUT}" ;;
-            1) echo "stale=true" >> "${GITHUB_OUTPUT}" ;;
-            *) echo "check-nightly-staleness.py could not run (exit ${status})" >&2
-               exit "${status}" ;;
-          esac
-
-          # The script's last two lines, so the filing job does not
-          # parse the report's prose. Always present, so an empty value
-          # is a positive "no stale lanes" rather than a line that
-          # failed to match. STALE_CRON_LANES is a subset of
-          # STALE_LANES and chooses the issue's triage advice; the
-          # anchored patterns keep the two apart.
-          lanes="$(sed -n 's/^STALE_LANES=//p' nightly-staleness.txt)"
-          echo "lanes=${lanes}" >> "${GITHUB_OUTPUT}"
-          cron_lanes="$(sed -n 's/^STALE_CRON_LANES=//p' nightly-staleness.txt)"
-          echo "cron_lanes=${cron_lanes}" >> "${GITHUB_OUTPUT}"
+        run: tools/run-nightly-staleness-check.sh nightly-staleness.txt
         shell: bash
 
       # always(), so the one run a human is asked to investigate -- the

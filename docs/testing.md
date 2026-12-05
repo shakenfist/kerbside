@@ -195,7 +195,7 @@ on the event:
 | Event | `KERBSIDE_SOURCE` | What it tests |
 |-------|-------------------|---------------|
 | `pull_request`, `push` | `/src` | the change: the image installs this checkout |
-| `schedule` (04:10 UTC), `workflow_dispatch` | `kerbside` | the demo as an evaluator runs it: this checkout's glue against the *released* package from PyPI |
+| `schedule` (04:10 UTC), `workflow_dispatch` | `kerbside` (dispatch default; `source: checkout` builds the checkout instead) | the demo as an evaluator runs it: this checkout's glue against the *released* package from PyPI |
 
 The second mode is the one worth explaining. `demo/docker-compose.yml`
 resolves `${KERBSIDE_SOURCE:-kerbside}`, so an evaluator who sets
@@ -696,15 +696,37 @@ those exact titles.
 Two things about what the check counts as a run are load-bearing, and
 both are pinned by `kerbside/tests/unit/test_nightly_watchdog.py`:
 
-* **The event is filtered.** `--branch develop` alone is not enough for
-  a workflow that also runs on push to develop, because a push run is a
-  different mode of the same lane. Accepting it would make the watchdog
-  permanently blind for exactly those lanes.
-* **A queued run is not evidence.** A dispatch that never gets a runner
-  sits queued for about a day and is then cancelled, and a cancelled
-  lane makes `failure()` false, so it files nothing either. Only a run
-  that reached `in_progress` or `completed` counts, or a lane starved of
-  runners would look fresh for as long as the starvation lasted.
+* **The event is filtered, by `gh` and not in Python.** `--branch
+  develop` alone is not enough for a workflow that also runs on push to
+  develop, because a push run is a different mode of the same lane.
+  Accepting it would make the watchdog permanently blind for exactly
+  those lanes. Each event is asked for with its own `gh run list
+  --event`, so push runs are not on the page at all: filtering one
+  unfiltered page in Python instead left a window where a burst of
+  pushes could hide the nightly behind the page limit and report a lane
+  that is running.
+* **A dispatch that was never served is not evidence.** A run that
+  never gets a runner sits queued for about a day and is then
+  cancelled, and a cancelled lane makes `failure()` false, so it files
+  nothing either. So a run counts only when it reached `in_progress`,
+  or reached `completed` with a conclusion that means its jobs ran --
+  the status alone is not enough, because a cancelled run is
+  `completed`, and reading only the status made a lane starved of
+  runners look fresh from the day GitHub gave up on it onwards.
+  `UNRUN_CONCLUSIONS` is a blocklist on purpose: an unrecognised
+  conclusion counts as a run, which can only delay a report, where an
+  allowlist could invent one -- and an invented `Nightly <lane> lane
+  failing` issue blocks a release.
+
+The workflow itself holds almost no shell.
+`tools/run-nightly-staleness-check.sh` runs the check, maps its three
+exit codes to the step outputs the filing jobs key on, and extracts the
+two machine-readable lines; it lives in `tools/` so that the parsing
+between a verdict and the issues filed from it can be tested, which a
+`run:` block cannot be. A report that stopped carrying a
+`STALE_LANES=` line takes the broken-watchdog path rather than reading
+as "no stale lanes": for this workflow in particular, a quiet default
+is the bug.
 
 Its lane table is held against reality rather than maintained by hand,
 in both directions: a workflow with a `nightly_failure_issue` job that
