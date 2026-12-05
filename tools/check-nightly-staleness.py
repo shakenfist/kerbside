@@ -101,6 +101,23 @@ LANES = [
         'events': ['workflow_dispatch'],
         'lanes': ['sf-e2e'],
     },
+    # The one lane with a cron of its own, and the one that needs two
+    # events. Its cron is what runs the released-package mode, and a
+    # dispatch of develop runs the same thing (demo-compose.yml's
+    # `source` input defaults to `released`), so both are evidence the
+    # nightly ran. A `push` run is not: that is the checkout mode, and
+    # accepting it would leave this lane permanently fresh, since the
+    # lane runs on every push to develop that touches demo/.
+    #
+    # A cron is not immune to this watchdog's reason for existing.
+    # GitHub disables scheduled workflows in a repository with no
+    # activity for 60 days, and emails the owner rather than failing
+    # anything -- the same silence by another route.
+    {
+        'workflow': 'demo-compose.yml',
+        'events': ['schedule', 'workflow_dispatch'],
+        'lanes': ['demo-compose'],
+    },
 ]
 
 # A daily lane with one day of slack. Tight enough that a dispatcher

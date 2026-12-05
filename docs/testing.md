@@ -118,7 +118,7 @@ nothing worth saving.
 | `direct-qemu-functional.yml` | pull_request, merge_group, workflow_dispatch (the conductor's nightly dispatch of `develop`, or one by hand) | smoke |
 | `sf-e2e-functional.yml` | pull_request, merge_group, workflow_dispatch (the conductor's nightly dispatch of `develop`, or one by hand) | smoke |
 | `rust.yml` | push and pull_request, path-filtered to `rust/**` and the proto | neither (advisory) |
-| `demo-compose.yml` | push and pull_request, path-filtered to `demo/**`, `tools/demo/**`, the migrations, the proto, `pyproject.toml` and `docs/installation.md` | neither (advisory) |
+| `demo-compose.yml` | push and pull_request, path-filtered to `demo/**`, `tools/demo/**`, the migrations, the proto, `pyproject.toml` and `docs/installation.md`, against the checkout; plus a nightly cron and `workflow_dispatch` against the *released* package, see "The compose demo lane's two modes" below | neither (advisory) |
 | `mermaid-lint.yml` | pull_request, path-filtered to `**.md` excluding `REVIEWS.md`; workflow_dispatch | neither (advisory) |
 | `dev-proxy-wheel.yml` | push to develop, path-filtered to the proxy binary's inputs; workflow_dispatch (dry-run by default) | neither |
 | `codeql-analysis.yml` | push, pull_request, weekly | neither |
@@ -184,7 +184,52 @@ does for any change to `kerbside/rpc/kerbside.proto` until the change
 merges and a new dev wheel is published. `tools/demo/pair-proxy.sh`
 compares the published binary's `--contract-hash` with the checkout's
 proto and, when they differ, builds the proxy from the checkout and
-passes it to the image build as `KERBSIDE_PROXY`.
+passes it to the image build as `KERBSIDE_PROXY`. That is a checkout
+build's problem only; see below.
+
+### The compose demo lane's two modes
+
+`demo-compose.yml` runs the same lane two ways, and which one depends
+on the event:
+
+| Event | `KERBSIDE_SOURCE` | What it tests |
+|-------|-------------------|---------------|
+| `pull_request`, `push` | `/src` | the change: the image installs this checkout |
+| `schedule` (04:10 UTC), `workflow_dispatch` | `kerbside` | the demo as an evaluator runs it: this checkout's glue against the *released* package from PyPI |
+
+The second mode is the one worth explaining. `demo/docker-compose.yml`
+resolves `${KERBSIDE_SOURCE:-kerbside}`, so an evaluator who sets
+nothing installs released kerbside from PyPI and pairs it with
+whatever `entrypoint.sh`, `kerbside-demo-env`, `kerbside.ini` and
+`sources.yaml` the tree they cloned carries. Every run of the lane
+used to override that to `/src`, so nothing exercised the pairing, and
+glue that reached for an unreleased CLI surface broke the documented
+demo with no symptom in CI. It happened once: the entrypoint called
+`kerbside db upgrade` before any release carried the `db` command.
+
+**A red nightly here is a real defect, not a stale fixture.** It means
+the demo that `docs/installation.md` documents is broken today for
+anyone who clones develop and follows it. There are two honest fixes:
+make the glue work against the current release, or release. Which one
+is right depends on the change.
+
+For the same reason this lane is deliberately *not* in the release
+gate in [development.md](development.md#releasing). Releasing is one
+of its two fixes, so gating a tag on it could deadlock: the glue needs
+a release, and the release waits on the glue.
+
+A released run does not call `tools/demo/pair-proxy.sh`. A released
+kerbside pins the matching `kerbside-proxy` itself, so there is no
+contract window to pair around, and a wheel built from the checkout
+would be refused by the daemon's contract check anyway.
+`tools/demo/lane-up.sh` refuses that combination outright rather than
+building an image that cannot start.
+
+Unlike the four heavy lanes, whose crons #792 retired in favour of the
+Shaken Fist conductor's periodic tier, this nightly is a `schedule:`
+in this repository: the tier's target list does not carry the demo
+lane. Its own silence is covered by `nightly-watchdog.yml`, which is
+what notices a cron GitHub has disabled for repository inactivity.
 
 The demo's shell scripts are linted by `tox -e shellcheck` in
 `sanity_checks`, not in the demo lane. The lane's path filter would

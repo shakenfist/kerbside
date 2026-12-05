@@ -1,15 +1,28 @@
 #!/bin/bash
 # Bring up the compose demo for the CI lane.
 #
-# Builds the demo image against the CHECKOUT rather than the released
-# package, and brings the stack to healthy. After this exits 0,
-# lane-assert.sh can run.
+# Brings the stack to healthy. After this exits 0, lane-assert.sh can
+# run.
 #
-# The lane deliberately diverges from what a user runs here. The demo's
-# default installs released kerbside from PyPI, which is right for an
-# evaluator and useless for CI: it would test the last release instead
-# of the pull request. So the lane sets KERBSIDE_SOURCE=/src and is the
-# only place that does.
+# What the image installs as kerbside is KERBSIDE_SOURCE, and this
+# script has an opinion about its default rather than a fixed value.
+#
+# Unset, it builds against the CHECKOUT (/src), because that is what a
+# pull request's run must test: the demo's own default installs
+# released kerbside from PyPI, which is right for an evaluator and
+# useless for a lane gating a change, since it would test the last
+# release instead of the pull request.
+#
+# The nightly run sets it to `kerbside` instead, which is the value
+# demo/docker-compose.yml's ${KERBSIDE_SOURCE:-kerbside} resolves to
+# when an evaluator sets nothing, so the build argument is the one they
+# get. That pairs THIS checkout's glue -- entrypoint.sh,
+# kerbside-demo-env, kerbside.ini, sources.yaml -- with a released
+# kerbside, which nothing used to exercise; glue depending on an
+# unreleased CLI surface broke the documented demo silently once
+# already (`kerbside db upgrade` against a release with no `db`
+# command). That is issue #749, and the nightly schedule in
+# demo-compose.yml is its fix.
 #
 # The proxy is usually not built here. pyproject.toml carries a
 # dev-inclusive floor (kerbside-proxy>=X.dev0), so a checkout install
@@ -19,6 +32,15 @@
 # was not built from: tools/demo/pair-proxy.sh, run before this, builds
 # the proxy from the checkout and exports KERBSIDE_PROXY, which
 # docker-compose.yml passes to the image build. See demo/Dockerfile.
+#
+# A released build must not be handed that wheel: a proxy built for the
+# checkout's proto beside a released daemon is refused by the daemon's
+# contract check just the same (demo/Dockerfile says so at its
+# KERBSIDE_PROXY argument), and a released kerbside pins the matching
+# kerbside-proxy itself. So the workflow does not run pair-proxy.sh at
+# all for the nightly, and this script refuses a KERBSIDE_PROXY path it
+# is handed alongside a released source rather than building an image
+# that cannot start.
 
 set -euo pipefail
 
@@ -31,6 +53,32 @@ DEMO_DIR="${REPO_ROOT}/demo"
 # for the job timeout. The compose healthcheck's own start_period is
 # 120s, so this has to exceed it comfortably.
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-600}"
+
+# Unset means the checkout, so a pull request's run tests the pull
+# request. `kerbside` is the released package, which is what the
+# nightly asks for; anything else is a pip requirement or a path the
+# caller has chosen deliberately and is passed through untouched.
+KERBSIDE_SOURCE="${KERBSIDE_SOURCE:-/src}"
+export KERBSIDE_SOURCE
+
+# A checkout-built proxy wheel beside a released daemon is refused by
+# the daemon's contract check, so the stack would come up unhealthy and
+# the lane would report a packaging failure that is really this
+# mistake. Refuse the combination here, where the message can say what
+# went wrong. KERBSIDE_PROXY naming a plain requirement rather than a
+# path under /src is fine with either source.
+if [ "${KERBSIDE_SOURCE}" != '/src' ]; then
+    case "${KERBSIDE_PROXY:-}" in
+        /src/*)
+            echo "ERROR: KERBSIDE_PROXY=${KERBSIDE_PROXY} is a wheel built" >&2
+            echo "       from this checkout, and KERBSIDE_SOURCE=${KERBSIDE_SOURCE}" >&2
+            echo "       installs a released kerbside. The daemon's contract" >&2
+            echo "       check refuses that pairing; do not run" >&2
+            echo "       tools/demo/pair-proxy.sh for a released build." >&2
+            exit 1
+            ;;
+    esac
+fi
 
 cd "${DEMO_DIR}"
 
@@ -71,15 +119,17 @@ echo "[lane-up] Validating the compose file"
 docker compose config > /dev/null \
     || dump_and_die "demo/docker-compose.yml is not valid"
 
-# ── Step 3: Build against the checkout ───────────────────────────────
+# ── Step 3: Build ────────────────────────────────────────────────────
 #
-# KERBSIDE_SOURCE=/src needs the repository's git metadata in the build
-# context, because setuptools_scm derives the version from it. The
-# workflow therefore checks out with fetch-depth: 0, and .dockerignore
-# deliberately does not exclude .git.
-echo "[lane-up] Building the demo image from the checkout" \
-    "(proxy: ${KERBSIDE_PROXY:-kerbside-proxy})"
-KERBSIDE_SOURCE=/src docker compose build \
+# A /src build needs the repository's git metadata in the build context,
+# because setuptools_scm derives the version from it. The workflow
+# therefore checks out with fetch-depth: 0, and .dockerignore
+# deliberately does not exclude .git. A released build reads none of
+# that -- it installs a wheel from PyPI -- which is also why it is the
+# one mode that works from a git worktree (demo/Dockerfile).
+echo "[lane-up] Building the demo image (source: ${KERBSIDE_SOURCE}," \
+    "proxy: ${KERBSIDE_PROXY:-kerbside-proxy})"
+docker compose build \
     || dump_and_die "the demo image failed to build"
 
 # ── Step 4: Up, and let compose do the waiting ───────────────────────
@@ -89,7 +139,7 @@ KERBSIDE_SOURCE=/src docker compose build \
 # get-console.sh waits on the same signal. Duplicating that logic here
 # would give the lane a second, subtly different definition of ready.
 echo "[lane-up] Starting the stack (timeout ${WAIT_TIMEOUT}s)"
-KERBSIDE_SOURCE=/src timeout "${WAIT_TIMEOUT}" \
+timeout "${WAIT_TIMEOUT}" \
     docker compose up -d --wait \
     || dump_and_die "the stack did not become healthy within ${WAIT_TIMEOUT}s"
 

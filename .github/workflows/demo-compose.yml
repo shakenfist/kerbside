@@ -10,11 +10,27 @@
 #
 # Two things about this lane are worth knowing before editing it.
 #
-# It builds with KERBSIDE_SOURCE=/src, which is NOT the demo's default.
-# The default installs released kerbside from PyPI, because an evaluator
-# should get what they can install; a lane doing that would test the last
-# release instead of the pull request. This is the only place that
-# overrides it.
+# It runs in two modes, and which one depends on the event.
+#
+# A pull_request or push run builds with KERBSIDE_SOURCE=/src, which is
+# NOT the demo's default: the default installs released kerbside from
+# PyPI, and a lane gating a change must test the change rather than the
+# last release.
+#
+# The nightly schedule below runs the demo's actual default instead,
+# passing KERBSIDE_SOURCE=kerbside -- the value an evaluator's unset
+# variable resolves to. That pairing (this checkout's entrypoint.sh,
+# kerbside-demo-env, kerbside.ini and sources.yaml against a *released*
+# kerbside) is what docs/installation.md documents and what nothing
+# exercised until this cron existed; it broke silently once, when the
+# entrypoint called `kerbside db upgrade` before any release carried
+# the command. Issue #749.
+#
+# A released run does not call tools/demo/pair-proxy.sh: a released
+# kerbside pins its own matching kerbside-proxy, and a wheel built from
+# the checkout would be refused by the daemon's contract check.
+# tools/demo/lane-up.sh refuses that combination outright rather than
+# building an image that cannot start.
 #
 # The proxy is usually not built here, and that is deliberate.
 # pyproject.toml carries a dev-inclusive floor (kerbside-proxy>=X.dev0),
@@ -60,7 +76,30 @@ on:
       - 'pyproject.toml'
       - 'docs/installation.md'
       - '.github/workflows/demo-compose.yml'
+  # The nightly released-package run. Unlike the four heavy lanes, whose
+  # crons #792 retired in favour of the Shaken Fist conductor's periodic
+  # tier, this one is a cron in this repository: the conductor's target
+  # list does not carry the demo lane, and a cron that exists is better
+  # than a dispatch nobody is known to send. 04:10 UTC keeps it off the
+  # nightly lanes the tier serves, and the lane is five minutes on one
+  # `l` runner.
+  #
+  # Its own silence is covered: nightly-watchdog.yml reads the newest
+  # run of every lane in this table and files an issue when one goes
+  # stale, which is what catches a cron GitHub has disabled for
+  # repository inactivity.
+  schedule:
+    - cron: '10 4 * * *'
   workflow_dispatch:
+    inputs:
+      source:
+        description: 'What the image installs as kerbside'
+        required: false
+        type: choice
+        default: released
+        options:
+          - released
+          - checkout
 
 # docs/installation.md is in the filter on purpose: that page is the
 # narrative version of this demo, and the page and the thing it
@@ -69,8 +108,14 @@ on:
 # packaging is the part most likely to break silently -- and pyproject
 # is where the proxy floor above lives.
 
+# The event is part of the key, not just the ref. Without it every
+# unattended run of develop -- this cron, a dispatch before a release --
+# shares one group, and a cancelled run makes failure() false, so the
+# lost run files no tracking issue. Pull request pushes still supersede
+# each other, having the same event and ref. The same reasoning, and the
+# same key, as direct-qemu-functional.yml:46-58.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -99,6 +144,23 @@ jobs:
     # direct-qemu-functional.yml:88-92 and hit again by the oVirt lane.
     env:
       no_proxy: 127.0.0.1,localhost
+
+      # The one place the mode is decided, read by the pair-proxy step's
+      # guard below and inherited by tools/demo/lane-up.sh.
+      #
+      # /src for the events that gate a change, the demo's own default
+      # for the events that do not. `inputs.source` is empty on a
+      # pull_request or push, which is why those are named explicitly
+      # rather than left to it; on a schedule it is empty too, and empty
+      # is not 'checkout', so a cron run is released. A dispatch sees
+      # the input's declared default, so `released` is what an
+      # unattended dispatch of develop gets -- the same thing the cron
+      # gets, which is what makes the nightly_failure_issue guard's two
+      # halves mean the same run.
+      KERBSIDE_SOURCE: >-
+        ${{ (github.event_name == 'pull_request'
+             || github.event_name == 'push'
+             || inputs.source == 'checkout') && '/src' || 'kerbside' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -165,7 +227,14 @@ jobs:
       # After the Rust toolchain, which a proto change needs to build the
       # proxy, and before lane-up.sh, which reads the KERBSIDE_PROXY this
       # exports when it does.
+      #
+      # Checkout builds only. A released kerbside pins the matching
+      # kerbside-proxy itself, so there is no window to pair around, and
+      # the wheel this would build is one the released daemon's contract
+      # check refuses. lane-up.sh fails loudly if the two ever arrive
+      # together anyway.
       - name: Pair the proxy with this proto
+        if: env.KERBSIDE_SOURCE == '/src'
         run: tools/demo/pair-proxy.sh
 
       - name: Bring up the demo stack
@@ -211,3 +280,39 @@ jobs:
       - name: Tear down
         if: always()
         run: cd demo && docker compose down -v --remove-orphans || true
+
+  # An unattended red run alerts nobody: nothing watches this repository's
+  # Actions tab, and the released-package pairing this cron exercises is
+  # exactly the thing that already broke silently once. So file or update
+  # a tracking issue, the same way the four heavy lanes do.
+  #
+  # The guard is pinned byte for byte across every lane that files, and
+  # kerbside/tests/unit/test_nightly_failure_guards.py holds it there --
+  # it discovers the lanes from the run: line below, so this job was
+  # covered the moment it was written. A pull request's failure files
+  # nothing: its author is already looking at it.
+  nightly_failure_issue:
+    name: File the demo-compose nightly failure issue
+    needs: demo
+    if: >-
+      failure()
+      && (github.event_name == 'schedule'
+          || (github.event_name == 'workflow_dispatch'
+              && github.ref == 'refs/heads/develop'))
+    permissions:
+      contents: read
+      issues: write
+    runs-on: [self-hosted, static]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # failure() is true when any ancestor failed, and this job has one
+      # ancestor, so the clause is the lane itself rather than a
+      # skipped-because-something-else-broke run.
+      - name: File or update the tracking issue
+        if: needs.demo.result == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tools/file-nightly-failure-issue.sh demo-compose \
+              "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
