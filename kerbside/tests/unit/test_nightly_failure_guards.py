@@ -20,6 +20,21 @@ _WORKFLOWS = os.path.join(
 # added.
 _FILER = 'tools/file-nightly-failure-issue.sh'
 
+# Except in its non-lane modes. --stale is the same issue filed for the
+# opposite reason -- not a red run but no run at all -- and --broken is
+# the watchdog reporting that it could not reach a verdict at all.
+# Both callers are nightly-watchdog.yml, which is not a lane: it reports
+# on other workflows, a stale lane is a *successful* run of it, and so
+# none of the guards below apply to it. Discovering it here instead
+# would have demanded it carry a failure() guard that could never fire.
+#
+# This list is the one that matters, because a mode missing from it
+# turns the watchdog into a discovered "lane". test_nightly_watchdog.py
+# imports it and holds it against the flags the filer really accepts and
+# the workflows really pass, so a fourth mode cannot be added without
+# one of the two tests saying so.
+_NON_LANE_MODES = ('--stale', '--broken')
+
 _GUARD_JOB = 'nightly_failure_issue'
 
 # A cron run, or an unattended dispatch of develop by the Shaken Fist
@@ -79,8 +94,11 @@ class NightlyFailureGuardCase(testtools.TestCase):
             self.skipTest('not running from a repository checkout')
         self.workflows = {}
         for name, (text, document) in _load_workflows().items():
-            # The run: line, not a passing mention in a comment.
-            if any(_FILER in line and not line.lstrip().startswith('#')
+            # The run: line, not a passing mention in a comment, and
+            # not one of the watchdog's non-lane calls.
+            if any(_FILER in line
+                   and not any(mode in line for mode in _NON_LANE_MODES)
+                   and not line.lstrip().startswith('#')
                    for line in text.splitlines()):
                 self.workflows[name] = document
         # Otherwise every assertion below passes vacuously.

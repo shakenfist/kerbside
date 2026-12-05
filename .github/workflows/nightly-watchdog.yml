@@ -1,0 +1,170 @@
+# Notice when a nightly lane has stopped running at all.
+#
+# Every nightly lane reports its own failures: a red run files or
+# updates a `Nightly <lane> lane failing` issue, and
+# docs/development.md makes an open one a release blocker. That covers a
+# lane that runs and breaks. It does not cover a lane that stops
+# running, and since #792 retired the four crons these lanes run on
+# nothing in this repository -- the Shaken Fist conductor's periodic
+# tier dispatches them from a target list elsewhere, and docs/testing.md
+# says nothing here detects drift between the two.
+#
+# An absence has no symptom. A lane dropped from that list, or
+# dispatched and never served (GitHub holds a bound job pending about a
+# day and then cancels it, and a cancelled lane makes failure() false),
+# covers develop not at all: no red run, no issue, nothing in the
+# Actions tab. The release gate reads green on its first half and
+# relies on a human noticing the second. This workflow converts that
+# absence into the symptom a failure already has. Issue #793.
+#
+# Note the irony and the limit: the fix for a dispatcher whose silence
+# nothing notices is itself a cron whose silence nothing notices. That
+# is survivable only because this gates nothing -- it files issues, it
+# does not pass or fail anything -- so its own absence loses the
+# watchdog rather than hiding a broken lane behind a green check. Do not
+# make this workflow a required check or a release gate, because then it
+# would.
+#
+# Minutes of static-runner time: one `gh run list` per lane and some
+# arithmetic. The shape follows pypi-storage-check.yml, including the
+# three-way exit contract and the separate job for issues: write.
+
+name: Nightly watchdog
+
+permissions: {}
+
+on:
+  schedule:
+    # 07:00 UTC, after the tier has had the night to serve the four
+    # lanes and after demo-compose.yml's own 04:10 cron, so a lane that
+    # ran a few hours ago is not reported for the gap between them.
+    # Nothing here is time-critical: the threshold is 48 hours, so a
+    # day's latency in noticing costs nothing.
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Check nightly lane staleness
+    runs-on: [self-hosted, static]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # gh run list reads this repository's run history, which the
+      # default token cannot do without it.
+      actions: read
+    outputs:
+      stale: ${{ steps.run_check.outputs.stale }}
+      lanes: ${{ steps.run_check.outputs.lanes }}
+      cron_lanes: ${{ steps.run_check.outputs.cron_lanes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run the staleness check
+        id: run_check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Steps default to -eo pipefail, which would abort on the
+          # script's deliberate exit 1 before the status could be read.
+          set +e
+          tools/check-nightly-staleness.py | tee nightly-staleness.txt
+          status=${PIPESTATUS[0]}
+          set -e
+
+          # 0 = every lane fresh, 1 = at least one really is stale,
+          # anything else = the check could not run (gh missing,
+          # unauthenticated, a JSON surprise). Only 1 files issues; a
+          # broken watchdog must fail this job loudly instead of filing
+          # "the lane has stopped" against lanes that are running.
+          case "${status}" in
+            0) echo "stale=false" >> "${GITHUB_OUTPUT}" ;;
+            1) echo "stale=true" >> "${GITHUB_OUTPUT}" ;;
+            *) echo "check-nightly-staleness.py could not run (exit ${status})" >&2
+               exit "${status}" ;;
+          esac
+
+          # The script's last two lines, so the filing job does not
+          # parse the report's prose. Always present, so an empty value
+          # is a positive "no stale lanes" rather than a line that
+          # failed to match. STALE_CRON_LANES is a subset of
+          # STALE_LANES and chooses the issue's triage advice; the
+          # anchored patterns keep the two apart.
+          lanes="$(sed -n 's/^STALE_LANES=//p' nightly-staleness.txt)"
+          echo "lanes=${lanes}" >> "${GITHUB_OUTPUT}"
+          cron_lanes="$(sed -n 's/^STALE_CRON_LANES=//p' nightly-staleness.txt)"
+          echo "cron_lanes=${cron_lanes}" >> "${GITHUB_OUTPUT}"
+        shell: bash
+
+      # always(), so the one run a human is asked to investigate -- the
+      # exit-2 broken-watchdog path -- is not the one run with no
+      # attachment.
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-staleness-report
+          path: nightly-staleness.txt
+
+  # A separate job so issues: write is never granted to the job that
+  # runs the check itself -- the established pattern in this repository
+  # (pypi-storage-check.yml's threshold_issue, and the lanes' own
+  # nightly_failure_issue jobs).
+  #
+  # The guard is the check's verdict and not failure(), because a stale
+  # lane is a successful run of a working watchdog. That is why this job
+  # is not named nightly_failure_issue and does not carry the lanes'
+  # pinned guard: it is not a lane reporting itself.
+  stale_issue:
+    name: File the stale-lane issues
+    needs: check
+    if: needs.check.outputs.stale == 'true'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: [self-hosted, static]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: File or update a tracking issue per stale lane
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STALE_LANES: ${{ needs.check.outputs.lanes }}
+          CRON_LANES: ${{ needs.check.outputs.cron_lanes }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: tools/file-stale-nightly-issues.sh
+
+  # A broken watchdog needs its own alarm, for the reason
+  # pypi-storage-check.yml records: this workflow is designed to say
+  # nothing at all for months, so a gh or schema change that broke every
+  # run would produce a silence indistinguishable from "every lane is
+  # running". Gated on schedule: a dispatch has a human watching it who
+  # can already see the failure.
+  #
+  # --broken and not --stale. This run happened and crashed; it did not
+  # fail to happen, and no lane has stopped. Filing it as staleness
+  # would title the watchdog as one of the lanes it watches -- which the
+  # docs and test_nightly_watchdog.py are at pains to say it is not --
+  # and would tell the reader to re-dispatch a lane to confirm it is
+  # green, diagnosing the wrong fault. `Nightly watchdog broken` also
+  # stays clear of the `Nightly <lane> lane failing` pattern
+  # docs/development.md's release gate greps for, which matters because
+  # this workflow deliberately gates nothing.
+  broken_monitor:
+    name: File the broken-watchdog issue
+    needs: check
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: [self-hosted, static]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: File or update the broken-watchdog issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: tools/file-nightly-failure-issue.sh --broken watchdog "$RUN_URL"
