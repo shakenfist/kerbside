@@ -65,6 +65,14 @@ WORKDIR="${WORKDIR:-$(pwd)/quic-bench-results}"
 TLS_DIR="${WORKDIR}/tls"
 DQ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BENCH_BIN="${BENCH_BIN:-${DQ}/target/release/quic-bench}"
+
+# The guards and the pure arithmetic live in lib.sh so they can be tested;
+# this script is not sourceable and must not become so. See lib.sh and
+# kerbside/tests/unit/test_quic_bench_guards.py (#724). Sourced before the
+# re-exec below, so both halves have them -- the inner half runs this same
+# file through unshare.
+# shellcheck source=tools/quic-bench/lib.sh
+. "${DQ}/lib.sh"
 PROFILES="${PROFILES:-80:10 150:2}"
 LOSSES="${LOSSES:-0 1 2}"
 CCS="${CCS:-cubic bbr}"
@@ -87,90 +95,6 @@ SERVER_IP=10.78.0.1
 CLIENT_IP=10.78.0.2
 TCP_PORT=5801
 QUIC_PORT=5802
-
-log() { echo "[$(date -u +%H:%M:%S)] $*" >&2; }
-
-count_words() { echo "$#"; }
-
-# A loss field of "0.0" or "0.00" is the same unshaped control as "0". Reduce
-# it to "0" so the qdisc gets no loss term at all and the cell is named
-# "-0pct" rather than "-0.0pct".
-normalise_loss() {
-    if [[ "$1" =~ ^0+(\.0*)?$ ]]; then
-        echo 0
-    else
-        echo "$1"
-    fi
-}
-
-# Refuse a directory the keys must not be written into or under: one this user
-# does not own, or one anybody but this user can write -- the group counts,
-# because a shared measurement host has a shared group and group write is the
-# same pre-creation and symlink exposure as world write. `openssl req -nodes`
-# writes the keys unencrypted, and mkdir -p accepts whatever is already at the
-# path, so under a writable parent another local user can pre-create the
-# directory as a symlink and read the keys where it points.
-#
-# Only the two directories the run writes into are checked, not every ancestor:
-# a measurement host keeps its checkout under a shared, sometimes mode-777
-# parent, and an ancestor another user can write is a compromise of the whole
-# checkout rather than something this script can narrow.
-require_private_dir() {
-    local dir="$1" mode
-    # `test -O` follows symlinks, so a symlink has to be refused on its own
-    # before the ownership test below can mean anything.
-    if [ -L "${dir}" ]; then
-        echo "ERROR: ${dir} is a symlink; refusing to write the run's TLS material through it." >&2
-        exit 1
-    fi
-    if [ ! -e "${dir}" ]; then
-        return 0
-    fi
-    if [ ! -O "${dir}" ]; then
-        echo "ERROR: ${dir} is not owned by this user; refusing to use it." >&2
-        echo "       Remove it, or set WORKDIR to a path you own." >&2
-        exit 1
-    fi
-    # Read the mode through stat and check stat's exit status: a `find -perm`
-    # probe that errors prints nothing, which is indistinguishable from a pass.
-    if ! mode="$(stat -c '%a' "${dir}" 2>/dev/null)"; then
-        echo "ERROR: cannot read the permissions of ${dir}; refusing to run there." >&2
-        exit 1
-    fi
-    # stat prints three digits for a plain directory and four for a setgid one,
-    # so pad to four before indexing rather than matching the end of the string:
-    # the group bits are then always the third digit and the other bits the
-    # fourth. 2, 3, 6 and 7 all carry write in an octal digit.
-    while [ "${#mode}" -lt 4 ]; do
-        mode="0${mode}"
-    done
-    local writers=''
-    [[ "${mode:2:1}" =~ [2367] ]] && writers='its group'
-    [[ "${mode:3:1}" =~ [2367] ]] && writers="${writers:+${writers} and }any local user"
-    if [ -n "${writers}" ]; then
-        echo "ERROR: ${dir} (mode ${mode}) is writable by ${writers}; refusing to put the" >&2
-        echo "       run's TLS material there. Remove the write bits, or set WORKDIR to a" >&2
-        echo "       private path." >&2
-        exit 1
-    fi
-}
-
-# Create a directory and its mode in one step, then check the result again.
-# mkdir -p accepts whatever is already at the path, so on its own it writes
-# through a symlink planted between require_private_dir above and this call;
-# and a mkdir at the umask followed by a chmod leaves the directory wide for
-# the length of that gap. mkdir -m closes the gap for a directory this run
-# creates, and the second check refuses a path that was substituted anyway,
-# before openssl writes a key into it. A directory that already exists is left
-# as it is, so a second run into the same work directory still works.
-make_private_dir() {
-    local dir="$1" mode="$2"
-    # shellcheck disable=SC2174  # deliberate: the deepest directory is the one
-    # holding the keys, and any ancestor this creates is already out of scope
-    # for the same reason require_private_dir does not walk them.
-    mkdir -m "${mode}" -p "${dir}"
-    require_private_dir "${dir}"
-}
 
 # ── Outer half: check the inputs, then re-execute in a namespace ─────────────
 
@@ -236,19 +160,15 @@ ip link set lo up
 # otherwise leave it, and the namespace it owns, running until the host
 # reboots.
 #
-# The bound is the matrix's own worst case, doubled. Every client run is
-# already capped at DURATION + 120 seconds by its own timeout; there are two
-# arms per repeat of every cell plus the single GSO control run, and 300
-# seconds covers link setup, TLS generation and per-run server startup. The
-# budget is fixed, not extended: a host slow enough to exceed even the doubled
-# estimate does lose the namespace mid-matrix. What the doubling buys is
-# headroom, and what run_arm's liveness check buys is that exceeding the budget
-# stops the run with an error instead of filling the remaining cells with empty
-# repeats, because every client command runs through nsenter into this
-# namespace and the matrix loop swallows a failed arm.
-# shellcheck disable=SC2086  # deliberate splitting: these are space-separated lists
-CELLS=$(( $(count_words ${PROFILES}) * $(count_words ${LOSSES}) * $(count_words ${CCS}) ))
-NS_TTL="${NS_TTL:-$(( 2 * (300 + (CELLS * REPEATS * 2 + 1) * (DURATION + 120)) ))}"
+# The bound is the matrix's own worst case, doubled, and both it and the cell
+# count are lib.sh's, where they are tested. ns_ttl_default there carries the
+# reasoning: what the doubling buys is headroom, and what run_arm's liveness
+# check buys is that exceeding the budget stops the run with an error instead
+# of filling the remaining cells with empty repeats, because every client
+# command runs through nsenter into this namespace and the matrix loop
+# swallows a failed arm.
+CELLS="$(cell_count "${PROFILES}" "${LOSSES}" "${CCS}")"
+NS_TTL="${NS_TTL:-$(ns_ttl_default "${CELLS}" "${REPEATS}" "${DURATION}")}"
 unshare --net sleep "${NS_TTL}" &
 CLIENT_NS_PID=$!
 sleep 0.5
