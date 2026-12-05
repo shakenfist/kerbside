@@ -706,10 +706,15 @@ both are pinned by `kerbside/tests/unit/test_nightly_watchdog.py`:
   that reached `in_progress` or `completed` counts, or a lane starved of
   runners would look fresh for as long as the starvation lasted.
 
-Its lane table is held against reality rather than maintained by hand:
-a workflow with a `nightly_failure_issue` job that the table does not
-carry fails the unit tests, so a new nightly lane is watched or CI says
-so.
+Its lane table is held against reality rather than maintained by hand,
+in both directions: a workflow with a `nightly_failure_issue` job that
+the table does not carry fails the unit tests, and so does a lane one
+of those workflows files issues for that the table neither watches nor
+records as deliberately unwatched. Two are deliberately unwatched --
+`check-paths` and `sanity-checks`, which are fast jobs of
+`functional-tests.yml`'s dispatch rather than nightlies of their own,
+so a dead dispatch is one absence and filing all four would put four
+issues on it. A new nightly lane is watched, or CI says so.
 
 The irony is deliberate and so is its limit. The fix for a dispatcher
 whose silence nothing notices is a cron whose silence nothing notices.
@@ -720,6 +725,30 @@ test asserts it is not in `tools/check-required-checks.sh`. Its
 `broken_monitor` job covers the other failure, a watchdog that runs and
 crashes, which would otherwise be a silence indistinguishable from
 "every lane is running".
+
+That job files under a deliberately different title, `Nightly watchdog
+broken`, through the filer's `--broken` mode rather than `--stale`. A
+crashed run *happened*; no lane has stopped, and
+`tools/check-nightly-staleness.py` exited with neither 0 nor 1, so it
+reached no verdict and filed nothing about any lane. Reporting it as
+staleness would claim a run had not happened, title the watchdog as one
+of the lanes it watches, and send the reader off to re-dispatch a lane
+to prove it green -- the wrong fault. The title also stays clear of the
+`Nightly <lane> lane failing` pattern the release gate greps for, which
+matters precisely because this workflow gates nothing.
+
+The stale issue's triage advice depends on the lane, because the lanes
+no longer share a dispatcher. `LANES` carries a `dispatch` per entry,
+the check reports the cron-dispatched stale lanes on a
+`STALE_CRON_LANES=` line (a subset of `STALE_LANES=`), and
+`tools/file-stale-nightly-issues.sh` passes it through as
+`--dispatch cron`. Without it a `Nightly demo-compose lane failing`
+issue would tell its reader to check the conductor's target list, which
+does not carry that lane. One lane's filing failing does not abandon
+the rest: the loop collects failures and goes red at the end naming
+them, because two lanes stale from one dead dispatch is the common case
+and losing the second report is the failure mode the watchdog exists to
+prevent.
 
 ## End-to-end CI coverage
 
@@ -1202,11 +1231,16 @@ allowlist for agent messages passed every lane.
 
 Three details:
 
-* The agent has its own, longer deadline (90 seconds against the
-  surfaces' 30). vdagent is started by the guest's desktop session, so
-  it connects after the display does. The surfaces deadline is *not*
-  extended by it, so a guest whose display never comes up still fails
-  at 30 seconds, naming surfaces rather than the agent.
+* The agent has its own, longer deadline: 90 seconds, measured from the
+  moment the surfaces appear rather than from the start of polling,
+  against the surfaces' own 30 from entry. vdagent is started by the
+  guest's desktop session, so it connects after the display does, and
+  the question the budget bounds is "how long after the display" --
+  measured from entry instead, a guest whose display took 25 seconds
+  would leave the agent 65, and the lane's failure mode would be a
+  flake blamed on the firewall allowlist. The surfaces deadline is
+  *not* extended by the agent's, so a guest whose display never comes
+  up still fails at 30 seconds, naming surfaces rather than the agent.
 * Only the lane's first session requires the agent. The second call
   runs after a deliberate hold past the backend ticket's expiry, and
   its question is what the session does then; an agent that

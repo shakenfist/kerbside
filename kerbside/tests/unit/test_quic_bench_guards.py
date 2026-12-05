@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -129,6 +130,13 @@ class RequirePrivateDirTestCase(testtools.TestCase):
         if not os.path.exists(self.lib):
             self.skipTest('no tools/quic-bench/lib.sh; not a checkout')
         self.work = tempfile.mkdtemp()
+        # Removed on the way out, and not only for tidiness: the
+        # fixtures below are deliberately group- and world-writable
+        # directories, which is the exposure require_private_dir
+        # exists to refuse. Leaving them in /tmp on a shared
+        # measurement host, once per test run, would be the test
+        # creating the hazard it asserts against.
+        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
 
     # Every mode below is set with an explicit chmod after mkdir.
     # mkdir's mode argument is masked by umask, and a umask of 0002 --
@@ -293,6 +301,13 @@ class MakePrivateDirTestCase(testtools.TestCase):
         if not os.path.exists(self.lib):
             self.skipTest('no tools/quic-bench/lib.sh; not a checkout')
         self.work = tempfile.mkdtemp()
+        # Removed on the way out, and not only for tidiness: the
+        # fixtures below are deliberately group- and world-writable
+        # directories, which is the exposure require_private_dir
+        # exists to refuse. Leaving them in /tmp on a shared
+        # measurement host, once per test run, would be the test
+        # creating the hazard it asserts against.
+        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
 
     def _make(self, path, mode='700'):
         result = subprocess.run(

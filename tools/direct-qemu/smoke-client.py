@@ -123,10 +123,14 @@ def _check_hello(sock: socket.socket, buf: bytearray) -> None:
 SURFACE_BUDGET = 30.0
 
 # The agent gets its own, longer budget rather than sharing the surface
-# one. vdagent is a guest-side daemon started by the desktop session, so
-# it connects after the display does -- a surface is up well before the
-# session is -- and folding it into 30 seconds would either flake or
-# force the surface assertion to wait longer than it needs to.
+# one, and it is measured from the moment the surfaces appear. vdagent
+# is a guest-side daemon started by the desktop session, so it connects
+# after the display does -- a surface is up well before the session is
+# -- and folding it into 30 seconds would either flake or force the
+# surface assertion to wait longer than it needs to. The worst case is
+# therefore SURFACE_BUDGET + AGENT_BUDGET, which is the point: the two
+# waits are sequential in the guest, so making them share a wall clock
+# would charge the agent for the display's slowness.
 AGENT_BUDGET = 90.0
 
 
@@ -144,9 +148,20 @@ def _check_status(sock: socket.socket, buf: bytearray,
     surface list after 30 seconds is the same failure it always was,
     and reporting it as "waiting for the agent" would name the wrong
     thing.
+
+    The agent's budget starts when the surfaces appear, not when
+    polling does. vdagent connects after the display, so the question
+    the budget bounds is "how long after the display", and measuring it
+    from entry would silently shorten it by however long the surfaces
+    took: a guest whose display came up at 25s would get 65 seconds for
+    the agent rather than 90, and the lane's failure mode would be a
+    flake blamed on the firewall allowlist.
     """
     surface_deadline = time.monotonic() + SURFACE_BUDGET
-    agent_deadline = time.monotonic() + agent_budget
+    # Set when surfaces_ok flips, below. None until then, which is also
+    # the guard that the agent deadline is never consulted before the
+    # display is up.
+    agent_deadline = None
     surfaces_ok = False
     while True:
         resp = _request(sock, buf, 'status', {}, timeout=5.0)
@@ -165,6 +180,7 @@ def _check_status(sock: socket.socket, buf: bytearray,
         )
         if surfaces and not surfaces_ok:
             surfaces_ok = True
+            agent_deadline = time.monotonic() + agent_budget
             print('[smoke] surfaces populated — ok', file=sys.stderr)
         if surfaces_ok and not require_agent:
             return
@@ -177,7 +193,7 @@ def _check_status(sock: socket.socket, buf: bytearray,
                 file=sys.stderr,
             )
             sys.exit(1)
-        if surfaces_ok and time.monotonic() >= agent_deadline:
+        if agent_deadline is not None and time.monotonic() >= agent_deadline:
             # Named as the agent channel and not as "the guest is
             # broken", because the realistic cause is this proxy: the
             # firewall's allowlist for agent messages is what this
@@ -186,9 +202,9 @@ def _check_status(sock: socket.socket, buf: bytearray,
             # published image name (debian-gnome-agents) promises it
             # carries -- see #442, which moves that snapshot.
             print(
-                f'[smoke] ASSERT FAIL: after {agent_budget:.0f}s '
-                'agent_connected is still false; the SPICE agent channel '
-                'did not come up through the proxy',
+                f'[smoke] ASSERT FAIL: {agent_budget:.0f}s after the '
+                'display came up, agent_connected is still false; the '
+                'SPICE agent channel did not come up through the proxy',
                 file=sys.stderr,
             )
             sys.exit(1)

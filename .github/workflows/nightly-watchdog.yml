@@ -56,6 +56,7 @@ jobs:
     outputs:
       stale: ${{ steps.run_check.outputs.stale }}
       lanes: ${{ steps.run_check.outputs.lanes }}
+      cron_lanes: ${{ steps.run_check.outputs.cron_lanes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -83,12 +84,16 @@ jobs:
                exit "${status}" ;;
           esac
 
-          # The script's last line, so the filing job does not parse the
-          # report's prose. Always present, so an empty value is a
-          # positive "no stale lanes" rather than a line that failed to
-          # match.
+          # The script's last two lines, so the filing job does not
+          # parse the report's prose. Always present, so an empty value
+          # is a positive "no stale lanes" rather than a line that
+          # failed to match. STALE_CRON_LANES is a subset of
+          # STALE_LANES and chooses the issue's triage advice; the
+          # anchored patterns keep the two apart.
           lanes="$(sed -n 's/^STALE_LANES=//p' nightly-staleness.txt)"
           echo "lanes=${lanes}" >> "${GITHUB_OUTPUT}"
+          cron_lanes="$(sed -n 's/^STALE_CRON_LANES=//p' nightly-staleness.txt)"
+          echo "cron_lanes=${cron_lanes}" >> "${GITHUB_OUTPUT}"
         shell: bash
 
       # always(), so the one run a human is asked to investigate -- the
@@ -126,6 +131,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STALE_LANES: ${{ needs.check.outputs.lanes }}
+          CRON_LANES: ${{ needs.check.outputs.cron_lanes }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: tools/file-stale-nightly-issues.sh
 
@@ -135,6 +141,16 @@ jobs:
   # run would produce a silence indistinguishable from "every lane is
   # running". Gated on schedule: a dispatch has a human watching it who
   # can already see the failure.
+  #
+  # --broken and not --stale. This run happened and crashed; it did not
+  # fail to happen, and no lane has stopped. Filing it as staleness
+  # would title the watchdog as one of the lanes it watches -- which the
+  # docs and test_nightly_watchdog.py are at pains to say it is not --
+  # and would tell the reader to re-dispatch a lane to confirm it is
+  # green, diagnosing the wrong fault. `Nightly watchdog broken` also
+  # stays clear of the `Nightly <lane> lane failing` pattern
+  # docs/development.md's release gate greps for, which matters because
+  # this workflow deliberately gates nothing.
   broken_monitor:
     name: File the broken-watchdog issue
     needs: check
@@ -150,6 +166,5 @@ jobs:
       - name: File or update the broken-watchdog issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tools/file-nightly-failure-issue.sh --stale nightly-watchdog \
-              "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: tools/file-nightly-failure-issue.sh --broken watchdog "$RUN_URL"

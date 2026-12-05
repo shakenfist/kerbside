@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import tempfile
 
@@ -120,6 +121,7 @@ class DemoLaneUpModeTestCase(testtools.TestCase):
         if not os.path.exists(self.script):
             self.skipTest('no tools/demo/lane-up.sh; not a checkout')
         self.bin = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.bin, ignore_errors=True)
         self.marker = os.path.join(self.bin, 'docker-was-called')
         # Succeeds for `down` and `config` so the script reaches its
         # build step, and fails there so it stops before `up`. The

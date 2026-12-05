@@ -162,6 +162,37 @@ class RequireAgentTestCase(testtools.TestCase):
         replies = [_status([0], False)] * 40 + [_status([0], True)]
         self.assertIsNone(self._check(replies, require_agent=True))
 
+    def test_the_agent_budget_starts_when_the_display_comes_up(self):
+        """And not when polling does, or a slow display shortens it.
+
+        The budget bounds "how long after the display", because that is
+        when vdagent starts. Measured from entry instead, a guest whose
+        surfaces appeared at 25 seconds would get 65 of the 90 for the
+        agent, and the lane's failure mode would be a flake blamed on
+        the firewall allowlist. Here the agent arrives 80 seconds after
+        a display that took 25: inside its own budget, outside a shared
+        wall clock.
+        """
+        replies = ([_status([], False)] * 25
+                   + [_status([0], False)] * 80
+                   + [_status([0], True)])
+        self.assertIsNone(self._check(replies, require_agent=True))
+
+    def test_a_late_display_still_gets_the_whole_agent_budget(self):
+        """The timeout half of the test above.
+
+        An agent that never connects must be reported a full
+        AGENT_BUDGET after the surfaces appeared, not after the run
+        started. The clock is asserted and not just the exit code,
+        because both versions exit 1 with the same message -- only the
+        instant differs.
+        """
+        replies = [_status([], False)] * 25 + [_status([0], False)]
+        code, stderr, elapsed = self._verdict(replies, require_agent=True)
+        self.assertEqual(1, code)
+        self.assertIn('agent_connected is still false', stderr)
+        self.assertGreaterEqual(elapsed, 25 + self.smoke.AGENT_BUDGET)
+
     def test_a_status_rpc_failure_is_still_an_rpc_failure(self):
         """Exit 2, not 1: the lane distinguishes a broken harness from
         a failed assertion.

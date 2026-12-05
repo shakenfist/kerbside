@@ -907,6 +907,25 @@ replace the second half: the watchdog's threshold is an age, not a
 commit, so a lane whose last run predates the commit you are tagging
 by less than two days is still yours to notice.
 
+**Not every `Nightly <lane> lane failing` issue blocks a tag.** Three
+do, and they are the three named above: oVirt, OpenStack and proxmox.
+Two others share the title's shape and do not:
+
+* `Nightly demo-compose lane failing` means the demo
+  [installation.md](installation.md) documents is broken *today*
+  against the current release. One of its two honest fixes is to
+  release, so gating a tag on it could deadlock -- the reasoning is in
+  "The compose demo lane's two modes" in
+  [testing.md](testing.md#the-compose-demo-lanes-two-modes). Worth
+  reading before you tag, and not a blocker.
+* `Nightly watchdog broken` is the watchdog reporting itself, filed
+  under a title that deliberately does not match the pattern above.
+  The watchdog gates nothing, so neither does its breakage. It does
+  mean the staleness half of this check told you nothing on that run.
+
+So grep the titles, and then check which lane each one names rather
+than treating the pattern as the gate.
+
 Since the crons were
 retired there is no `schedule` badge marking that run, and the
 conductor dispatches with the same account a person does, so its runs

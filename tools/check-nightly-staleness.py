@@ -41,6 +41,14 @@ second shape #793 describes. Counting it as a run would let a lane
 starved of runners look fresh forever, so only a run which reached
 `in_progress` or `completed` counts.
 
+The report's last two lines are machine-readable: `STALE_LANES=` is the
+lanes to file about, and `STALE_CRON_LANES=` is the subset of those
+whose schedule lives in this repository rather than in the conductor's
+target list. The second exists because the triage advice differs and
+sending a demo-compose triager to a target list that does not carry the
+lane is worse than saying nothing; see
+tools/file-nightly-failure-issue.sh's --dispatch.
+
 Usage:
     tools/check-nightly-staleness.py [--max-age-hours N]
         [--input-file PATH] [--now ISO8601]
@@ -80,26 +88,46 @@ import sys
 # One workflow carries two lanes: functional-tests.yml runs both cloud
 # matrices from one dispatch, so if the dispatch stops, both stop, and
 # both issues should be filed.
+#
+# functional-tests.yml files issues for two further lanes, check-paths
+# and sanity-checks, which are deliberately absent here. They are not
+# separate nightlies: they are fast jobs of the same dispatch, so a dead
+# dispatch is one absence, and listing all four would put four issues on
+# it. Detection is unaffected -- the workflow is watched as a whole --
+# and test_the_table_omits_only_the_lanes_it_means_to in
+# kerbside/tests/unit/test_nightly_watchdog.py holds that omission
+# explicitly, so a fifth lane added to that workflow is not quietly
+# unwatched.
+#
+# `dispatch` is what the stale issue's triage advice is derived from, and
+# it is per entry because the lanes stopped sharing a dispatcher: see
+# tools/file-nightly-failure-issue.sh's --dispatch. Telling a reader to
+# check a target list that does not carry their lane is worse than
+# saying nothing.
 LANES = [
     {
         'workflow': 'functional-tests.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['oVirt', 'OpenStack'],
+        'dispatch': 'conductor',
     },
     {
         'workflow': 'proxmox-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['proxmox'],
+        'dispatch': 'conductor',
     },
     {
         'workflow': 'direct-qemu-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['direct-qemu'],
+        'dispatch': 'conductor',
     },
     {
         'workflow': 'sf-e2e-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['sf-e2e'],
+        'dispatch': 'conductor',
     },
     # The one lane with a cron of its own, and the one that needs two
     # events. Its cron is what runs the released-package mode, and a
@@ -113,12 +141,28 @@ LANES = [
     # GitHub disables scheduled workflows in a repository with no
     # activity for 60 days, and emails the owner rather than failing
     # anything -- the same silence by another route.
+    #
+    # One asymmetry, accepted knowingly: a dispatch is counted without
+    # asking which mode it chose, so a hand dispatch of `checkout` --
+    # the same /src mode a push run is, and the mode the paragraph above
+    # refuses to count -- keeps this lane looking fresh for 48 hours
+    # while the released pairing the cron exists for is not running.
+    # `gh run list` does not report a dispatch's inputs, so separating
+    # them would cost a `gh api` call per run. The approximation is safe
+    # in the direction that matters: it can only delay a report, never
+    # invent one, and the next cron corrects it.
     {
         'workflow': 'demo-compose.yml',
         'events': ['schedule', 'workflow_dispatch'],
         'lanes': ['demo-compose'],
+        'dispatch': 'cron',
     },
 ]
+
+# The dispatch mechanisms tools/file-nightly-failure-issue.sh --dispatch
+# accepts. An entry naming anything else is a broken table rather than a
+# verdict about a lane, so it exits 2.
+DISPATCH_MECHANISMS = ('conductor', 'cron')
 
 # A daily lane with one day of slack. Tight enough that a dispatcher
 # which stopped is reported the day after next rather than the week
@@ -132,8 +176,14 @@ DEFAULT_MAX_AGE_HOURS = 48
 # would let a starved lane look fresh forever.
 COUNTED_STATUSES = ('in_progress', 'completed')
 
-# Enough to find a dispatch under any number of pushes to develop on the
-# same workflow, and small enough to stay one API page.
+# How many runs of a workflow to look back over, which has to be enough
+# to find the newest nightly underneath the push runs of the same
+# workflow that are newer than it. 50 is the bound and not infinity: a
+# burst of more than 50 pushes to develop touching demo/ inside one
+# 48-hour window would hide the cron behind them and report a lane that
+# is running. At this repository's volumes that is implausible rather
+# than impossible, and small enough to stay one API page is worth more
+# than closing it.
 RUN_LIMIT = 50
 
 EXIT_CLEAR = 0
@@ -233,6 +283,13 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
     One line per workflow, so the report says what the verdict was
     measured from rather than only what it was.
     """
+    for entry in entries:
+        if entry.get('dispatch') not in DISPATCH_MECHANISMS:
+            raise RuntimeError(
+                '%s names dispatch %r, which '
+                'tools/file-nightly-failure-issue.sh does not accept'
+                % (entry['workflow'], entry.get('dispatch')))
+
     lines = ['Nightly lane staleness, measured at %s'
              % now.strftime('%Y-%m-%dT%H:%M:%SZ'),
              'A lane is stale when its newest %s run of develop is more '
@@ -241,6 +298,13 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
                  max_age_hours),
              '']
     stale = []
+    cron_stale = []
+
+    def mark(entry):
+        stale.extend(entry['lanes'])
+        if entry['dispatch'] == 'cron':
+            cron_stale.extend(entry['lanes'])
+
     for entry in entries:
         workflow = entry['workflow']
         run = newest_qualifying_run(
@@ -249,12 +313,12 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
             lines.append(
                 '%-32s STALE   no %s run of develop has run at all'
                 % (workflow, '/'.join(entry['events'])))
-            stale.extend(entry['lanes'])
+            mark(entry)
             continue
         age = (now - parse_timestamp(run['createdAt'])).total_seconds() / 3600
         verdict = 'STALE  ' if age > max_age_hours else 'fresh  '
         if age > max_age_hours:
-            stale.extend(entry['lanes'])
+            mark(entry)
         lines.append(
             '%-32s %s %5.1fh ago  %s (%s)'
             % (workflow, verdict, age, run.get('conclusion') or run['status'],
@@ -270,7 +334,14 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
     # Machine-readable and always present, so the workflow does not have
     # to parse the prose above, and an empty value is a positive "none"
     # rather than a line that failed to match.
+    #
+    # The second line is a subset of the first: the stale lanes whose
+    # schedule lives in this repository rather than in the conductor's
+    # target list, which is what the issue's triage advice turns on. A
+    # subset rather than a second verdict, so the two lines cannot
+    # disagree about whether a lane is stale.
     lines.append('STALE_LANES=%s' % ' '.join(stale))
+    lines.append('STALE_CRON_LANES=%s' % ' '.join(cron_stale))
     return '\n'.join(lines), stale
 
 
