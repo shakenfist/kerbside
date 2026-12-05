@@ -635,6 +635,47 @@ known third-party credential formats and needs GitHub Advanced
 Security for custom patterns. The fleet audit behind this lane is
 [secret-handling](https://github.com/shakenfist/development/blob/main/audits/secret-handling.md).
 
+## The nightly watchdog
+
+A nightly lane reports its own failures, and nothing reported its
+silence. `nightly-watchdog.yml` (07:00 UTC, a `static` runner, minutes
+of compute) is what closes that: `tools/check-nightly-staleness.py`
+asks for the newest run of each lane against develop and, when there
+is not one inside 48 hours, files the lane's own `Nightly <lane> lane
+failing` issue with `--stale`. The title is deliberately identical to
+the one a red run files, because a lane that has stopped and a lane
+that is failing are one problem with that lane -- and because the
+release gate in [development.md](development.md#releasing) greps for
+those exact titles.
+
+Two things about what the check counts as a run are load-bearing, and
+both are pinned by `kerbside/tests/unit/test_nightly_watchdog.py`:
+
+* **The event is filtered.** `--branch develop` alone is not enough for
+  a workflow that also runs on push to develop, because a push run is a
+  different mode of the same lane. Accepting it would make the watchdog
+  permanently blind for exactly those lanes.
+* **A queued run is not evidence.** A dispatch that never gets a runner
+  sits queued for about a day and is then cancelled, and a cancelled
+  lane makes `failure()` false, so it files nothing either. Only a run
+  that reached `in_progress` or `completed` counts, or a lane starved of
+  runners would look fresh for as long as the starvation lasted.
+
+Its lane table is held against reality rather than maintained by hand:
+a workflow with a `nightly_failure_issue` job that the table does not
+carry fails the unit tests, so a new nightly lane is watched or CI says
+so.
+
+The irony is deliberate and so is its limit. The fix for a dispatcher
+whose silence nothing notices is a cron whose silence nothing notices.
+That is survivable only because **this workflow gates nothing** --
+losing it loses the watchdog rather than hiding a broken lane behind a
+green check. Do not make it a required check or a release gate; a unit
+test asserts it is not in `tools/check-required-checks.sh`. Its
+`broken_monitor` job covers the other failure, a watchdog that runs and
+crashes, which would otherwise be a silence indistinguishable from
+"every lane is running".
+
 ## End-to-end CI coverage
 
 The proxy is exercised end to end in CI: the direct-qemu functional
@@ -1043,10 +1084,12 @@ drift between the two. This is the one coupling in this file worth
 being careful about, because these four lanes have no cron to fall
 back on: a lane dropped from that target list, or a conductor that
 stops dispatching, leaves the lane running against develop on nothing
-at all, and that absence has no symptom -- no red run, no tracking
-issue, nothing in the Actions tab. Issue #793 tracks giving it one. A
-change to either side is a change to both, and a cron was retired here
-only once a dispatch of that workflow had been seen to arrive.
+at all. A change to either side is a change to both, and a cron was
+retired here only once a dispatch of that workflow had been seen to
+arrive.
+
+What now notices that is `nightly-watchdog.yml`; see "The nightly
+watchdog" below.
 
 A failing run against develop files or updates the "Nightly sf-e2e
 lane failing" tracking issue, because nothing else runs the lane

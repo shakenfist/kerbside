@@ -20,6 +20,16 @@ _WORKFLOWS = os.path.join(
 # added.
 _FILER = 'tools/file-nightly-failure-issue.sh'
 
+# Except in its --stale mode, which is the same issue filed for the
+# opposite reason: not a red run but no run at all. That caller is
+# nightly-watchdog.yml, which is not a lane -- it reports on other
+# workflows, a stale lane is a *successful* run of it, and so none of
+# the guards below apply to it. Its own invariants are in
+# test_nightly_watchdog.py, including that it is the only --stale
+# caller. Discovering it here instead would have demanded it carry a
+# failure() guard that could never fire.
+_STALE = '--stale'
+
 _GUARD_JOB = 'nightly_failure_issue'
 
 # A cron run, or an unattended dispatch of develop by the Shaken Fist
@@ -79,8 +89,10 @@ class NightlyFailureGuardCase(testtools.TestCase):
             self.skipTest('not running from a repository checkout')
         self.workflows = {}
         for name, (text, document) in _load_workflows().items():
-            # The run: line, not a passing mention in a comment.
-            if any(_FILER in line and not line.lstrip().startswith('#')
+            # The run: line, not a passing mention in a comment, and
+            # not the watchdog's --stale call.
+            if any(_FILER in line and _STALE not in line
+                   and not line.lstrip().startswith('#')
                    for line in text.splitlines()):
                 self.workflows[name] = document
         # Otherwise every assertion below passes vacuously.

@@ -896,7 +896,18 @@ nightly rather than in the merge queue (see "CI tiers" in
 [testing.md](testing.md#ci-tiers)). Before tagging, check that no
 `Nightly oVirt lane failing`, `Nightly OpenStack lane failing` or
 `Nightly proxmox lane failing` issue is open and that the last nightly
-ran on or after the commit you are tagging. Since the crons were
+ran on or after the commit you are tagging.
+
+The second half of that check used to rest entirely on you noticing.
+`nightly-watchdog.yml` now files the same issue when a lane's newest
+run of `develop` is more than 48 hours old (see "The nightly watchdog"
+in [testing.md](testing.md#the-nightly-watchdog)), so a lane that has
+stopped running reaches the first half of the check too. It does not
+replace the second half: the watchdog's threshold is an age, not a
+commit, so a lane whose last run predates the commit you are tagging
+by less than two days is still yours to notice.
+
+Since the crons were
 retired there is no `schedule` badge marking that run, and the
 conductor dispatches with the same account a person does, so its runs
 are not distinguishable by actor either. That does not matter here:
