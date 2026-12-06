@@ -413,10 +413,6 @@
       "sha": "4bb393d94ea62fb20cb8164171fdbebbb54ad30c",
       "date": "2026-08-15"
     },
-    "tools/direct-qemu/smoke-client.py": {
-      "sha": "b7fcd8143c85217d21298b5190792abafcf9955c",
-      "date": "2026-08-15"
-    },
     "tools/direct-qemu/start-kerbside.sh": {
       "sha": "7b8048db87302f07ce6d81ce006d0c10827e847f",
       "date": "2026-08-15"

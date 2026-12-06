@@ -120,10 +120,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/smoke-client.py",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/start-kerbside.sh",
       "author": "mikal"
     },
