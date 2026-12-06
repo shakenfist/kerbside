@@ -7,6 +7,11 @@ import yaml
 # The workflows are repository data, not package data, so no wheel
 # carries them.
 from kerbside.tests.unit.test_docs_links import _repo_root
+# One normaliser for YAML's two spellings of `needs`, rather than a
+# second copy of the isinstance dance: set() over the scalar form would
+# be a set of letters, and `assertIn(job, needed)` on letters is a
+# membership test that passes or fails for the wrong reason.
+from kerbside.tests.unit.test_nightly_failure_guards import _needs
 
 
 _ROOT = _repo_root()
@@ -79,7 +84,7 @@ class NightlyFailureIssueTestCase(testtools.TestCase):
         step runs on every failure of anything -- the same class of
         defect as #626, with no symptom until it misfiles.
         """
-        needed = set(self.job['needs'])
+        needed = set(_needs(self.job))
         self.assertTrue(needed)
         for step in self.steps:
             for clause in step['if'].split('&&'):

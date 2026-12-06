@@ -20,6 +20,21 @@ _WORKFLOWS = os.path.join(
 # added.
 _FILER = 'tools/file-nightly-failure-issue.sh'
 
+# Except in its non-lane modes. --stale is the same issue filed for the
+# opposite reason -- not a red run but no run at all -- and --broken is
+# the watchdog reporting that it could not reach a verdict at all.
+# Both callers are nightly-watchdog.yml, which is not a lane: it reports
+# on other workflows, a stale lane is a *successful* run of it, and so
+# none of the guards below apply to it. Discovering it here instead
+# would have demanded it carry a failure() guard that could never fire.
+#
+# This list is the one that matters, because a mode missing from it
+# turns the watchdog into a discovered "lane". test_nightly_watchdog.py
+# imports it and holds it against the flags the filer really accepts and
+# the workflows really pass, so a fourth mode cannot be added without
+# one of the two tests saying so.
+_NON_LANE_MODES = ('--stale', '--broken')
+
 _GUARD_JOB = 'nightly_failure_issue'
 
 # A cron run, or an unattended dispatch of develop by the Shaken Fist
@@ -44,6 +59,30 @@ def _normalise(expression):
     return ' '.join(expression.split())
 
 
+def _needs(job):
+    """A job's ancestors, whichever of YAML's two spellings it used.
+
+    `needs: [demo]` parses to a one-element list and `needs: demo` to
+    the string 'demo', so a check which treats the second as a list
+    gets its *characters*: a length of 4 where it wanted 1, and a set
+    of letters where it wanted job names. Neither reads as an error --
+    a length test skips the job and a membership test quietly passes or
+    fails on a letter -- so the symptom is a guard nobody is checking.
+
+    That is not hypothetical: demo-compose.yml was added with the
+    scalar form and took its own step-level guard out of
+    test_a_smoke_lane_reports_only_its_own_lane for a round. One
+    normaliser here, used by every check in this file and imported by
+    test_nightly_failure_issues.py, is what stops the next workflow
+    doing it again -- the spelling a workflow chooses should not decide
+    whether it is covered.
+    """
+    needs = job['needs']
+    if isinstance(needs, str):
+        return [needs]
+    return list(needs)
+
+
 def _load_workflows():
     """Every workflow in the repository, as (text, parsed document).
 
@@ -64,6 +103,25 @@ def _load_workflows():
     return loaded
 
 
+class NeedsNormalisationTestCase(testtools.TestCase):
+    """Pin the normaliser itself, not just today's workflows.
+
+    Every check that reads `needs` goes through _needs(), so dropping
+    its string branch would quietly un-cover any workflow that chose
+    the scalar spelling -- and if no workflow happens to use it on the
+    day, nothing in the suite would say so. These two cases are what
+    make the property true rather than currently-unexercised.
+    """
+
+    def test_a_scalar_need_is_one_ancestor_and_not_four_letters(self):
+        self.assertEqual(['demo'], _needs({'needs': 'demo'}))
+
+    def test_a_list_of_needs_is_left_alone(self):
+        self.assertEqual(
+            ['check_paths', 'sanity_checks'],
+            _needs({'needs': ['check_paths', 'sanity_checks']}))
+
+
 class NightlyFailureGuardCase(testtools.TestCase):
     """Hold the nightly lanes' failure-issue guards in step.
 
@@ -79,8 +137,11 @@ class NightlyFailureGuardCase(testtools.TestCase):
             self.skipTest('not running from a repository checkout')
         self.workflows = {}
         for name, (text, document) in _load_workflows().items():
-            # The run: line, not a passing mention in a comment.
-            if any(_FILER in line and not line.lstrip().startswith('#')
+            # The run: line, not a passing mention in a comment, and
+            # not one of the watchdog's non-lane calls.
+            if any(_FILER in line
+                   and not any(mode in line for mode in _NON_LANE_MODES)
+                   and not line.lstrip().startswith('#')
                    for line in text.splitlines()):
                 self.workflows[name] = document
         # Otherwise every assertion below passes vacuously.
@@ -144,18 +205,30 @@ class NightlyFailureGuardCase(testtools.TestCase):
         lane skipped, so an unguarded step filed an issue naming a lane
         that never ran -- #626's class. The cloud lanes guard each step
         on its own matrix; these two guard their single step.
+
+        `needs` is normalised by _needs(), because YAML admits two
+        spellings and this case used to read only one: `needs: demo`
+        parses to the string 'demo', whose length is 4, so a job
+        written the scalar way was silently skipped and its step guard
+        pinned by nothing -- which is how demo-compose.yml was added.
+        The counter below is the other half: a selector that matches
+        nothing must fail rather than pass.
         """
+        checked = 0
         for name, document in self.workflows.items():
             job = document['jobs'][_GUARD_JOB]
-            if len(job['needs']) != 1:
+            needs = _needs(job)
+            if len(needs) != 1:
                 continue
-            lane = job['needs'][0]
+            lane = needs[0]
             filing = [step for step in job['steps']
                       if _FILER in step.get('run', '')]
             self.assertEqual(1, len(filing), name)
             self.assertEqual(
                 "needs.%s.result == 'failure'" % lane,
                 _normalise(filing[0]['if']), name)
+            checked += 1
+        self.assertNotEqual(0, checked)
 
 
 # A job that selects itself on a dispatch input, as the cloud lanes do
