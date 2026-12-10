@@ -265,6 +265,10 @@
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
       "date": "2026-08-18"
     },
+    "etc/kerbside.conf.example": {
+      "sha": "5faf4ef31edfa6668e6827d9eeffa60d687595a4",
+      "date": "2026-12-11"
+    },
     "etc/kolla-ci-globals-overlay.yml": {
       "sha": "5767de6b3958a1b4dea221cc8a2efcf8465c7129",
       "date": "2026-11-24"
