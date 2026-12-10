@@ -5,13 +5,77 @@
       "sha": "16f2c1db4f57ad49772cfb806e19df2708f3176c",
       "date": "2026-09-18"
     },
+    ".github/actionlint.yaml": {
+      "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/codeql-analysis.yml": {
+      "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/demo-compose.yml": {
+      "sha": "5def8f8fcbbd4f6672ef29cc49c973dee3a04def",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/dev-proxy-wheel.yml": {
+      "sha": "7c90c1b1d8e12d7f638fe9183bf726a7e310b466",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/direct-qemu-functional.yml": {
+      "sha": "01fd24dfe056ca917dde4ab12e33a7bcc1a5cac8",
+      "date": "2026-12-11"
+    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
+    ".github/workflows/functional-tests.yml": {
+      "sha": "6d5d49789416925524c51affbb2a156ebb98b327",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/mermaid-lint.yml": {
+      "sha": "662b844fa020d0a5f85d6b2affc185ccb92da0e1",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/nightly-watchdog.yml": {
+      "sha": "bfffdc3e6418760be9b6d93e05daafb3669d5a4a",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/pin-indirect-dependencies.yml": {
+      "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/pr-re-review.yml": {
+      "sha": "c7fe14603b162294f32435b14eb7b18de5e05b91",
+      "date": "2026-12-11"
+    },
     ".github/workflows/pr-retest.yml": {
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
+    },
+    ".github/workflows/proxmox-functional.yml": {
+      "sha": "7f148dff3b3904965e44ee038cd13b26f84b5479",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/prune-reviews.yml": {
+      "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/pypi-storage-check.yml": {
+      "sha": "36c272dff0f64ee4f7ad3024b3262e73e4dcdcc1",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/release.yml": {
+      "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/rust.yml": {
+      "sha": "2a93118488df61ca31acb1e5c0d577675c20493e",
+      "date": "2026-12-11"
+    },
+    ".github/workflows/sf-e2e-functional.yml": {
+      "sha": "81b99c7f7e79a18586ac51fd5d7f5b2baf51714d",
+      "date": "2026-12-11"
     },
     ".skillsaw.yaml": {
       "sha": "7f2245e1fb8311d66a1aac849346283ee7441425",
