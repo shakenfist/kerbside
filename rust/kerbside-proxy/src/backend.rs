@@ -970,7 +970,7 @@ mod tests {
     async fn a_target_with_no_plaintext_port_dials_the_secure_port() {
         // The TLS dial needs the process-global crypto provider main() would
         // have installed; idempotent, and other tests install it too.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await

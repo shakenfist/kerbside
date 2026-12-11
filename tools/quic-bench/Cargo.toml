@@ -21,20 +21,35 @@ path = "src/main.rs"
 clap = { version = "4", features = ["derive"] }
 
 # quinn with its defaults off. runtime-tokio matches the rest of the bench,
-# rustls-ring matches the crypto provider installed at startup, and log routes
-# quinn's tracing into the log crate. platform-verifier is a client trust store
-# this bench does not need (the client is handed the server's certificate on
-# disk), bloom is an amplification defence that would only add noise here, and
-# aws-lc-rs would pull a second crypto provider and a C toolchain.
+# rustls-aws-lc-rs matches the crypto provider installed at startup, and log
+# routes quinn's tracing into the log crate. platform-verifier is a client
+# trust store this bench does not need (the client is handed the server's
+# certificate on disk), and bloom is an amplification defence that would only
+# add noise here.
 quinn = { version = "0.11.12", default-features = false, features = [
     "runtime-tokio",
-    "rustls-ring",
+    "rustls-aws-lc-rs",
     "log",
 ] }
-# rustls with its defaults off as well. Its default feature set includes
-# aws-lc-rs, which would build a second crypto provider from C and assembly
-# alongside the ring one quinn and this bench actually use.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging"] }
+# rustls with its defaults off as well, so this bench takes only the features
+# it uses. aws-lc-rs rather than ring, matching kerbside-proxy and ryll:
+# rustls 0.23.48 deprecated `ring::default_provider()` because ring has no
+# post-quantum key exchange. `prefer-post-quantum` is named explicitly here
+# because it is a default feature that `default-features = false` would
+# otherwise drop, and it is what puts X25519MLKEM768 first. That costs this
+# bench an aws-lc-sys build, which ring did not need, so this tree now builds
+# C and assembly where it used to build none. It needs no package the proxy
+# does not already install: aws-lc-sys prefers cmake but falls back to its
+# cc-based build, and it compiles in kerbside-proxy-dev, which installs
+# build-essential and no cmake, as the bench CI lane does too. See
+# docs/performance/quic-transport-bench.md for what the backend change means
+# for the recorded numbers.
+rustls = { version = "0.23", default-features = false, features = [
+    "aws_lc_rs",
+    "prefer-post-quantum",
+    "std",
+    "logging",
+] }
 rustls-pemfile = "2"
 serde_json = "1"
 tokio = { version = "1", features = [

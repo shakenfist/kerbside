@@ -143,8 +143,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # ring compiles C and assembly, so a host compiler is needed; nothing
-      # here wants pkg-config, python or OpenSSL.
+      # aws-lc-sys compiles C and assembly, so a host compiler is needed; it
+      # prefers cmake but falls back to a cc-based build, so build-essential
+      # is enough. Nothing here wants pkg-config, python or OpenSSL.
       - name: Install build prerequisites
         run: |
           sudo apt-get update

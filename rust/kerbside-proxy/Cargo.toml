@@ -44,10 +44,17 @@ tokio-rustls = "0.26"
 # one token per session, shared by its channel relays, cancelled when the
 # control plane sends TerminateSession.
 tokio-util = "0.7"
-# rustls is declared directly (feature "ring") so we can install the ring
-# crypto provider at startup; the version matches what tokio-rustls 0.26 (and
-# thus the ryll crate) resolves.
-rustls = { version = "0.23", features = ["ring"] }
+# rustls is declared directly so we can install the crypto provider at
+# startup; the version matches what tokio-rustls 0.26 (and thus the ryll
+# crate) resolves. aws-lc-rs rather than ring: rustls 0.23.48 deprecated
+# `ring::default_provider()` because ring has no post-quantum key exchange,
+# and aws-lc-rs offers X25519MLKEM768 first -- through rustls's default
+# `prefer-post-quantum` feature, so keep the defaults on. It adds no C build
+# to this proxy, which already links aws-lc-sys because tokio-rustls's
+# default features enable it (`cargo tree -i aws-lc-sys`). The ryll library
+# crates enable no provider feature, so the provider is the embedder's to
+# choose; see ryll's design decision 30.
+rustls = { version = "0.23", features = ["aws_lc_rs"] }
 rustls-pemfile = "2"
 
 # gRPC client for the KerbsideProxy control service over the UDS. tonic 0.14
