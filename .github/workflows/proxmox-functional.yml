@@ -57,9 +57,11 @@ on:
 jobs:
   proxmox:
     name: "Proxmox VE end to end"
-    # l: this job builds the Rust proxy wheel, builds ryll from source,
-    # books a nested PVE node, and runs MariaDB plus kerbside on the runner
-    # itself.
+    # l, not a cloud size: the nested PVE node is a Shaken Fist instance,
+    # but this runner also builds the Rust proxy wheel, builds ryll from
+    # source, and runs MariaDB plus kerbside itself, which s-cloud's 2 vCPU
+    # and 4096 MB cannot hold.
+    # audit-ok: cloud-runner-size -- the on-runner builds need l.
     runs-on: [self-hosted, vm, debian-13, l]
     timeout-minutes: 120
     # These runners hold /srv/github/id_ci, the key to every node in the CI
