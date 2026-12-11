@@ -135,16 +135,16 @@ class ExcludePatternsTestCase(testtools.TestCase):
         original = os.getcwd()
         try:
             os.chdir(root)
-            counts, unused = source_size_ratchet.measure()
+            measured = source_size_ratchet.measure()
         finally:
             os.chdir(original)
 
         self.assertEqual(
-            [], unused,
+            [], measured.unused,
             'these patterns in tools/source-size-exclude match no tracked source file; the tree has '
-            'moved on and the exclusion should go, or be respelled: %r' % (unused,))
+            'moved on and the exclusion should go, or be respelled: %r' % (measured.unused,))
 
         # measure() returning nothing would make the assertion above
         # vacuous, and would mean the ratchet is measuring an empty
         # tree in CI too.
-        self.assertGreater(len(counts), 100)
+        self.assertGreater(len(measured.counts), 100)
