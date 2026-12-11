@@ -338,10 +338,32 @@ this project's current zero-credential OIDC publishing posture for a
 single account-wide credential capable of deleting the final releases
 too, in order to automate reclaiming storage that, at the measured
 growth rate, is years away from being needed. That trade was declined
-deliberately, not overlooked — the full reasoning is recorded in
-`docs/plans/PLAN-proxy-dev-releases-phase-05-pypi-prune.md`. Revisit
-this if Warehouse issue #12810 ever ships: a real delete API would
-remove the password/TOTP requirement and change the calculus.
+deliberately, not overlooked. Deleting is also the only lever that
+needs a credential. Inflow is the other lever, and excluding
+`Cargo.lock` from the publish filter (see "Dev releases" above) cost
+nothing. Revisit this if Warehouse issue #12810 ever ships: a real
+delete API would remove the password/TOTP requirement and change the
+calculus.
+
+**The measurement behind "years away".** It was taken on 2026-08-17,
+over the 42 days since the Rust tree was created. In that time, 42 of
+217 first-parent `develop` merges matched the publish filter as it was
+then, which is about 30 a month. A publish is two wheels, and the pair
+weighed 5.80 MB at the time. That is roughly 2.1 GB a year against the
+10 GB limit, or about 4.7 years of runway. 18 of those 42 merges touched
+only `Cargo.lock`, so excluding it stretched the runway to about 8.3
+years. Excluding `Cargo.toml` as well would have removed 32 and bought
+about 20 years. That was declined for the reason the workflow's header
+gives: direct dependency versions and crate features can change
+behaviour in ways the contract hash does not catch. At the reduced rate
+the 300-release threshold fires first, after roughly 17 months, with
+storage still around a sixth of the limit. The 50% storage threshold is
+about four years out. That ordering is intended: the release count
+measures tidiness, and bytes are the constraint that binds. To
+re-measure, diff each merge against its first parent only
+(`git diff --name-only M^1 M`). `git diff-tree -m --first-parent` also
+diffs each merge against its second parent, and over-counted 77
+publishes where there were 42.
 
 ## Verifying Releases
 
