@@ -2,13 +2,13 @@
   "version": 1,
   "files": {
     ".github/workflows/mermaid-lint.yml": {
-      "sha": "662b844fa020d0a5f85d6b2affc185ccb92da0e1",
-      "date": "2026-11-16",
+      "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
+      "date": "2026-12-02",
       "imported": {
         "repo": "shakenfist/development",
         "reviewer": "mikal",
         "path": ".github/workflows/mermaid-lint.yml",
-        "commit": "28ebac12ef1aa4d9a05d6400e073602aa8f4ecdf",
+        "commit": "7857c18ca5b7fe8fb3037bce1ee7379b22b4c652",
         "verified": true
       }
     },
@@ -46,13 +46,13 @@
       }
     },
     "tools/mermaid-lint.sh": {
-      "sha": "22f14bf915f76875950bb5589212b55ab0a91db1",
-      "date": "2026-09-22",
+      "sha": "7b989e8578bf69f11e727548429fc254bc838a72",
+      "date": "2026-12-02",
       "imported": {
         "repo": "shakenfist/development",
         "reviewer": "mikal",
         "path": "templates/mermaid-lint/mermaid-lint.sh",
-        "commit": "d7638dc4b8ea522d3e23e57e56cbf3d79c2c93c1",
+        "commit": "7857c18ca5b7fe8fb3037bce1ee7379b22b4c652",
         "verified": true
       }
     },
@@ -79,13 +79,13 @@
       }
     },
     "tools/source-size-ratchet.py": {
-      "sha": "f07378a356f391be5a6c6d8d949bc1607786c618",
-      "date": "2026-11-17",
+      "sha": "9418050c80fcc4f70fb90bf3fb696818a2bba178",
+      "date": "2026-12-11",
       "imported": {
         "repo": "shakenfist/development",
         "reviewer": "mikal",
         "path": "templates/source-size-ratchet/source-size-ratchet.py",
-        "commit": "eb964fc3f69b728152be391bf46af7a39dbbd688",
+        "commit": "0935cbc7834c60bfde998472cefd4908fbfbd3b0",
         "verified": true
       }
     }
