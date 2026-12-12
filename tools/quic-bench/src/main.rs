@@ -143,10 +143,10 @@ enum Command {
 }
 
 fn install_crypto_provider() {
-    // Explicit rather than implicit: quinn's rustls-ring feature makes ring
-    // available, but the process default has to be installed before any
-    // rustls config is built.
-    if rustls::crypto::ring::default_provider()
+    // Explicit rather than implicit: quinn's rustls-aws-lc-rs feature makes
+    // the provider available, but the process default has to be installed
+    // before any rustls config is built.
+    if rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .is_err()
     {
