@@ -28,10 +28,6 @@
   ],
   "auditedFiles": [
     {
-      "path": "rust/kerbside-proxy/src/tls.rs",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/__init__.py",
       "author": "mikal"
     },
