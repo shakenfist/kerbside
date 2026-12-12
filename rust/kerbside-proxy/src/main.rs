@@ -194,8 +194,9 @@ pub(crate) fn sockopt_bytes(value: &str) -> Result<u32, String> {
 #[tokio::main]
 async fn main() -> Result<()> {
     // The ryll SpiceClient (and any rustls TLS) requires a process-default
-    // crypto provider; install ring once at startup. Idempotent via `let _`.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    // crypto provider; install aws-lc-rs once at startup. Idempotent via
+    // `let _`. See the rustls entry in Cargo.toml for why aws-lc-rs.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
     let args = Args::parse();
 
