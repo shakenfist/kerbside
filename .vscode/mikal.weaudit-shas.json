@@ -33,10 +33,6 @@
       "sha": "6d5d49789416925524c51affbb2a156ebb98b327",
       "date": "2026-12-11"
     },
-    ".github/workflows/mermaid-lint.yml": {
-      "sha": "662b844fa020d0a5f85d6b2affc185ccb92da0e1",
-      "date": "2026-12-11"
-    },
     ".github/workflows/nightly-watchdog.yml": {
       "sha": "bfffdc3e6418760be9b6d93e05daafb3669d5a4a",
       "date": "2026-12-11"
@@ -53,10 +49,6 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
-    ".github/workflows/proxmox-functional.yml": {
-      "sha": "7f148dff3b3904965e44ee038cd13b26f84b5479",
-      "date": "2026-12-11"
-    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
@@ -67,10 +59,6 @@
     },
     ".github/workflows/release.yml": {
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
-      "date": "2026-12-11"
-    },
-    ".github/workflows/rust.yml": {
-      "sha": "2a93118488df61ca31acb1e5c0d577675c20493e",
       "date": "2026-12-11"
     },
     ".github/workflows/sf-e2e-functional.yml": {

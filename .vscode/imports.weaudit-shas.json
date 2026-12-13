@@ -12,28 +12,6 @@
         "verified": true
       }
     },
-    ".github/workflows/pin-indirect-dependencies.yml": {
-      "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
-      "date": "2026-11-17",
-      "imported": {
-        "repo": "shakenfist/development",
-        "reviewer": "mikal",
-        "path": "templates/pin-indirect-dependencies/pin-indirect-dependencies.yml",
-        "commit": "eb964fc3f69b728152be391bf46af7a39dbbd688",
-        "verified": true
-      }
-    },
-    ".github/workflows/prune-reviews.yml": {
-      "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
-      "date": "2026-11-25",
-      "imported": {
-        "repo": "shakenfist/development",
-        "reviewer": "mikal",
-        "path": ".github/workflows/prune-reviews.yml",
-        "commit": "ba5b12a0ff28ee446c284c591e01dffa60746df7",
-        "verified": true
-      }
-    },
     "tools/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
       "date": "2026-11-01",

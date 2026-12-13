@@ -584,10 +584,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/mermaid-lint.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/nightly-watchdog.yml",
       "author": "mikal"
     },
@@ -600,10 +596,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/proxmox-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/prune-reviews.yml",
       "author": "mikal"
     },
@@ -613,14 +605,6 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/rust.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
       "author": "mikal"
     },
     {
