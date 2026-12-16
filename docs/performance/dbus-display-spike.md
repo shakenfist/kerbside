@@ -36,7 +36,7 @@ criteria, set before the measurements, and go needed all three:
 | Criterion | What go needed | Result |
 |---|---|---|
 | Latency | Level with or better than the better of `streaming-video=off` and `=all` in most cells, and never worse than `streaming-video=off` | **Passes, on the December figures.** Faster than streaming off in all eight re-measured cells, and level with or better than the better configuration in 6 of them; the other two are 7.7 ms and 5.3 ms behind `streaming-video=all`. On October's figures it failed, worse than streaming off in 4 of 14 cells |
-| Cost | Host CPU within a factor of two of in-qemu SPICE, idle and with heavy activity | **Passes.** At most 1.27 times the cheaper spice-server configuration |
+| Cost | Host CPU within a factor of two of in-qemu SPICE, idle and with heavy activity | **Passes, on October's figures**, which the December run did not re-measure. At most 1.27 times the cheaper spice-server configuration |
 | Reachable sources | At least one Kerbside source can attach a helper without upstream work in another project | **Passes, narrowly.** Shaken Fist could, with work only in Shaken Fist and andris; Nova and oVirt cannot |
 
 **This page read no-go until 2026-12-16, and the no-go was right on
