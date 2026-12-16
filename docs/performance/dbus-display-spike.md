@@ -9,21 +9,24 @@ D-Bus display and sends keyboard and mouse back to it. That platform
 landed in andris behind its non-default `qemu` cargo feature, as
 shakenfist/andris#56.
 
-This page gives the recommendation and argues it from two sources,
-without re-measuring anything:
+This page gives the recommendation and argues it from three sources:
 
 - [a SPICE helper on qemu's D-Bus display, on a shaped link](dbus-helper-measurements.md),
   which compares the helper with qemu's own spice-server through
-  Kerbside's proxy;
+  Kerbside's proxy, measured on 2026-10-29;
 - a runtime trace of qemu's D-Bus display, taken while the helper's
   picture half was built, whose numbers are given
-  [below](#what-qemus-d-bus-display-delivered).
+  [below](#what-qemus-d-bus-display-delivered);
+- a re-measurement of the cells the first verdict turned on, run on
+  2026-12-16 against a later andris, whose figures are
+  [below](#the-december-2026-re-measurement). This page was written on
+  2026-10-29 with a no-go verdict and re-measured nothing; that is no
+  longer true of it, and the re-measurement is what turned the verdict.
 
 [Transcoding the display channel: the spike's verdict](transcoding-spike.md)
 is the previous spike on the same rig, and argued that this one need
-not wait for it. Written on 2026-10-29, with a no-go verdict; the
-verdict was revised to go on 2026-12-16, after the cells it turned on
-were measured again at a later andris.
+not wait for it. Its own verdict is still no-go: the transcoder was a
+different question and nothing here revisits it.
 
 ## Verdict: go, on the December re-measurement
 
