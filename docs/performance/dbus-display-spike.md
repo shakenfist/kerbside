@@ -499,8 +499,13 @@ control work rather than from a ticket, and are marked so below.
   recorded in the heat map independently of the send path.
 - **Andris: socket pacing, and the JPEG fringe.** The pacing half is
   **done**, at `9e09301`, as a 256 KiB byte budget that drops a stream
-  frame it has no room for rather than queueing it. The JPEG fringe
-  stays open.
+  frame it has no room for rather than queueing it. The fringe is
+  **narrower**, at `1ef26c4`: andris judges content one 64-pixel tile at
+  a time and cuts a rectangle so that no draw mixes the two kinds, so
+  text in a tile of its own is no longer carried into a neighbouring
+  JPEG. What stays open is text that shares a tile with moving content,
+  since a tile is judged whole; shakenfist/andris#168 tracks measuring
+  the classifier and what its extra compression pass costs.
 - **Andris: a lag watchdog for the qemu platform,** which re-registers
   the listener when it falls behind, before a stall grows qemu.
 - **Andris: a descriptor or bus-address attach mode,** so that a helper
