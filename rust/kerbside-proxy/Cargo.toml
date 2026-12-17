@@ -52,8 +52,11 @@ tokio-util = "0.7"
 # `prefer-post-quantum` feature, so keep the defaults on. It adds no C build
 # to this proxy, which already links aws-lc-sys because tokio-rustls's
 # default features enable it (`cargo tree -i aws-lc-sys`). The ryll library
-# crates enable no provider feature, so the provider is the embedder's to
-# choose; see ryll's design decision 30.
+# crates enable no provider feature, because one in a library would choose the
+# crypto library for every consumer, so main() must install a provider before
+# the first TLS connection or the connection fails with an error saying so.
+# ryll records that choice under "The embedder chooses the rustls crypto
+# provider" in https://github.com/shakenfist/ryll/blob/develop/docs/design-decisions.md
 rustls = { version = "0.23", features = ["aws_lc_rs"] }
 rustls-pemfile = "2"
 
