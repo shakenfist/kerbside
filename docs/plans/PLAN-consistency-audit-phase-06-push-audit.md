@@ -1024,6 +1024,79 @@ plan's diff except where marked.
 - `tools/mermaid-lint-exclude` is absent though the template
   mandates it.
 
+### What the follow-up pull request did
+
+Landed 2026-12-19, after this phase merged as 4382a5b7a4
+(#837), which is the commit the master plan's `Merged` cell
+now carries.
+
+Six of the seven advisories were fixed. The seventh was
+wrong: `tools/mermaid-lint-exclude` is **optional**, not
+mandated. The template's own table calls it "Optional,
+written by the adopting repository", and the
+`mermaid-lint-ci` specification says that an exclusion
+dropping no tracked markdown file fails the run, so the
+empty file this advisory asked for would have broken the
+lane it was meant to satisfy. The absence is correct, and
+the workflow's path-filter entry naming the file is correct
+too: it is there so that adding an exclusion later runs the
+lane that acts on it.
+
+Three of the six were undercounted, each in the direction of
+there being more to fix than the advisory said:
+
+- the audit is called daily in **two** places in
+  `docs/development.md`, not one -- the review-coverage
+  paragraph and the `sfui-vendor` paragraph. A third
+  instance, in `kerbside/api/static/sfui/README.md`, is
+  sfui's own prose inside the vendored tree: correcting it
+  here would read as drift to `tools/vendor.sh --check` and
+  to the `sfui-vendor` audit, so it belongs upstream in
+  shakenfist/sfui. The audit went weekly on 2026-10-02
+  (shakenfist/development 33def50), so every one of these
+  was true when it was written and went stale on that date.
+- the pre-`docs/spice/` protocol citations are in **three**
+  files, not two: `PLAN-TEMPLATE.md` carries a pair the
+  advisory missed. All three now name the directory rather
+  than enumerating pages, which cannot go stale again as
+  pages are added. The two remaining hits are in a Complete
+  plan and a phase plan, which are historical records.
+- the absolute host paths number **thirteen**, not eleven.
+
+That pattern is the follow-up's own finding about the audit:
+a count that comes from a reader's report is a sample rather
+than an inventory, and a follow-up that trusts the number
+instead of re-running the grep leaves work behind. Every
+one of these was found by re-deriving the count before
+fixing anything.
+
+Two further items were swept in as the same defect class,
+rather than filed. The by-hand subcommand list in
+`docs/development.md` had drifted from
+`tools/review-tracking.sh` by two subcommands, not the one
+the advisory named -- `scope-orphans` was missing as well as
+`import` -- and the same paragraph credited the
+`prune-reviews` workflow with running `prune` alone, when it
+runs `prune` and `import`, after every push and daily.
+
+The tranche ordering was moved into `docs/development.md`
+rather than relinked. The advisory asked for the master plan
+in place of the phase-plan link, but the ordering is not in
+the master plan, and the audit specification requires a
+rewording to preserve the information rather than delete it.
+Its counts were deliberately dropped: scope has grown from
+227 files to 390 since phase 4 measured them, so reproducing
+them would have shipped numbers already wrong by a factor of
+three. The page now says why no counts are given and keeps
+the one-liner that derives the current list.
+
+Found and not fixed here, because it predates this plan:
+`tools/direct-qemu/rebuild-sextant-qcow2.sh` hard-codes an
+absolute host path as the default `SEXTANT_REPO`, which is
+the same defect as floor item 3 but in a committed tool
+rather than in prose, and four more instances sit in the
+proxmox-source phase plans.
+
 ### Declined, and why
 
 - **Re-fixing the mermaid exposure.** Decision 5. The fix is
