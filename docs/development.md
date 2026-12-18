@@ -210,13 +210,25 @@ window so weAudit re-reads its state file -- it does not watch the
 file for external changes.
 
 Then pick files, read them, and mark each one reviewed with weAudit's
-*Mark File as Reviewed*. The review scope and scaffolding plan
-([PLAN-consistency-audit-phase-04-review-coverage.md](plans/PLAN-consistency-audit-phase-04-review-coverage.md))
-groups the outstanding files into tranches, ordered so the files
-most likely to repay a reading come first. Prefer working through
-a tranche over `review-tracking.sh next`, which picks at random
-and will scatter that order. This lists what is still outstanding in a
-tranche, with the prefix changed to suit:
+*Mark File as Reviewed*. Read in tranches, in the order below, which
+puts the sessions most likely to find something first. Prefer working
+through a tranche over `review-tracking.sh next`, which picks at
+random and will scatter that order.
+
+| # | Tranche | Why here |
+|---|---------|----------|
+| 1 | Application code: `kerbside/*.py`, `kerbside/sources/`, `kerbside/rpc/` | Every open security issue against this repository points somewhere in here, so it is the highest yield per line read. |
+| 2 | The web surface: `kerbside/api/templates/`, `kerbside/rpc/kerbside.proto` | Autoescape and `\|safe` live here, and these files render what tranche 1 serves. Read them while that code is fresh. |
+| 3 | Configuration that is executable in practice | `.gitleaks.toml` first: it decides what the credential scan catches, so an over-broad allow rule there is a hole that hides holes. Then `.pre-commit-config.yaml` and the workflows. |
+| 4 | `tools/` | Shell and Python that CI executes, several with repository write access. `gitleaks-scan.sh`, `flake8wrap.sh` and `shellcheck-wrap.sh` gate other checks, and a bug in one of those is a silently disabled check. |
+| 5 | Prose: repository root, `docs/`, `.claude/` | Drift here is real but not exploitable, and reading it after the code is what lets a reader tell that a document has gone stale. |
+| 6 | `docs/spice/` and the unit tests | The protocol documents describe an external protocol rather than this repository's decisions, and the tests are read constantly in the course of other work. Last, honestly. |
+
+Counts are deliberately not given: they move as marks land, as scope
+changes and as `prune-reviews` runs, so each session derives its own
+list rather than working from a number somebody wrote down. This
+lists what is still outstanding in a tranche, with the prefix changed
+to suit:
 
 ```bash
 ./tools/review-tracking.sh status | grep 'never reviewed' \
