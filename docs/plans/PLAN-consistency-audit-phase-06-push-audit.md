@@ -1026,7 +1026,7 @@ plan's diff except where marked.
 
 ### What the follow-up pull request did
 
-Landed 2026-12-19, after this phase merged as 4382a5b7a4
+Written 2026-12-19, after this phase merged as 4382a5b7a4
 (#837), which is the commit the master plan's `Merged` cell
 now carries.
 
@@ -1096,6 +1096,11 @@ absolute host path as the default `SEXTANT_REPO`, which is
 the same defect as floor item 3 but in a committed tool
 rather than in prose, and four more instances sit in the
 proxmox-source phase plans.
+
+The line between what was rewritten and what was left: a host
+path is wrong for every reader, so it was removed from completed
+plans too; a path that was correct when written and has since
+moved is part of the record, so those citations stay.
 
 ### Declined, and why
 
