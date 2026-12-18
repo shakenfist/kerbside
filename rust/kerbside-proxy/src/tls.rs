@@ -19,9 +19,9 @@ use tokio_rustls::TlsAcceptor;
 /// Load the proxy's TLS host certificate chain and private key and build a
 /// `TlsAcceptor` for the secure SPICE listener.
 ///
-/// The process-wide rustls crypto provider (aws-lc-rs) must already be installed
-/// before calling this (done once in `main`); `ServerConfig::builder()`
-/// resolves to that default provider.
+/// The config names the aws-lc-rs provider explicitly, so it does not depend
+/// on the process-wide default installed in `main` (which the ryll client
+/// code still relies on).
 ///
 /// # Errors
 ///
@@ -39,16 +39,20 @@ pub fn load_acceptor(cert_path: &Path, key_path: &Path) -> Result<TlsAcceptor> {
 
     let key = load_key(key_path)?;
 
-    let config = rustls::ServerConfig::builder()
-        .with_no_client_auth()
-        .with_single_cert(certs, key)
-        .with_context(|| {
-            format!(
-                "building TLS server config from cert {} / key {}",
-                cert_path.display(),
-                key_path.display()
-            )
-        })?;
+    let config = rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .context("selecting TLS protocol versions")?
+    .with_no_client_auth()
+    .with_single_cert(certs, key)
+    .with_context(|| {
+        format!(
+            "building TLS server config from cert {} / key {}",
+            cert_path.display(),
+            key_path.display()
+        )
+    })?;
 
     Ok(TlsAcceptor::from(Arc::new(config)))
 }

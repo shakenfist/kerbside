@@ -137,10 +137,12 @@ pub async fn serve(
     allow_gso: bool,
     priority_interactive: bool,
 ) -> Result<(), BoxError> {
-    let mut crypto =
-        rustls::ServerConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
-            .with_no_client_auth()
-            .with_single_cert(load_certs(cert)?, load_key(key)?)?;
+    let mut crypto = rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&rustls::version::TLS13])?
+    .with_no_client_auth()
+    .with_single_cert(load_certs(cert)?, load_key(key)?)?;
     crypto.alpn_protocols = vec![ALPN.to_vec()];
     let mut server_config =
         ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(crypto)?));
@@ -241,10 +243,12 @@ pub async fn connect(
     for certificate in load_certs(cert)? {
         roots.add(certificate)?;
     }
-    let mut crypto =
-        rustls::ClientConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+    let mut crypto = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&rustls::version::TLS13])?
+    .with_root_certificates(roots)
+    .with_no_client_auth();
     crypto.alpn_protocols = vec![ALPN.to_vec()];
     let mut client_config = ClientConfig::new(Arc::new(QuicClientConfig::try_from(crypto)?));
     client_config.transport_config(Arc::new(transport_config(cc, channels)));
