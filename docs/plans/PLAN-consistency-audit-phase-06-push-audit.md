@@ -7,12 +7,17 @@ and records the result. It is the last phase of the plan.
 ## Planning effort
 
 Planned at high effort in the management session on
-2026-11-04, and revised at high effort on 2026-11-25 after
-sitting unpushed for three weeks. The revision is recorded in
-*What the re-survey found* and changed two decisions and
-three step briefs; the plan's shape, audit range and
-mechanical-per-merge, judgment-over-the-union split all
-survived it unchanged. The master
+2026-11-04, revised at high effort on 2026-11-25 after
+sitting unpushed for three weeks, and refreshed on 2026-12-18
+after sitting unpushed for three weeks more. The 2026-11-25
+revision is recorded in *What the re-survey found* and
+changed two decisions and three step briefs; the plan's
+shape, audit range and mechanical-per-merge,
+judgment-over-the-union split all survived it unchanged, and
+survived the refresh unchanged as well. The refresh is
+recorded in *What the refresh found* and changes one decision
+and one step brief, both for the same reason: the audit's
+failing checks are not the ones they were. The master
 plan's *Planning effort* section said "Phase 5 follows
 `PUSH-AUDIT.md`", which was written when the plan had five
 phases; the push audit is phase 6 and that sentence is
@@ -58,10 +63,9 @@ plan where this phase's survey found it wrong.
   and the stamp needs nothing done to it. The master plan's
   success criterion is still reworded, for reasons that no
   longer include a failing check. See decision 4.
-- **The two audit failures that are not this plan's.**
-  `plan-retirement` and `review-tracking-templates` both
-  began failing after phases 1 to 5 landed, and neither
-  appears in this plan's diff. See decision 7.
+- **The audit failure that is not this plan's.**
+  `fork-guards` began failing after phases 1 to 5 landed and
+  does not appear in this plan's diff. See decision 7.
 - **Re-fixing the mermaid lane's fork-pull-request exposure.**
   It was a genuine defect in what phase 5 landed, and it has
   already been remediated on `develop`. The audit confirms the
@@ -296,9 +300,10 @@ reviewed, 246 needing review, against 89 of 356 and 267.
 **11. Two checks fail that no phase of this plan touched.**
 `plan-retirement` reports three plans terminal for more than
 90 days (`PLAN-demo-install.md`, `PLAN-sfui-conversion.md`,
-`PLAN-two-tier-ci.md`), which is #730. `review-tracking-
-templates` reports `.github/workflows/prune-reviews.yml`
-drifted from `templates/review-tracking/prune-reviews.yml` in
+`PLAN-two-tier-ci.md`), which is #730.
+`review-tracking-templates` reports
+`.github/workflows/prune-reviews.yml` drifted from
+`templates/review-tracking/prune-reviews.yml` in
 `shakenfist/development`, and has **no open issue**. Neither
 is in this plan's diff. See decision 7.
 
@@ -339,9 +344,57 @@ intact, and `6f`'s `contents: write` grep has real material
 (`release.yml` twice, `prune-reviews.yml`, and
 `export-repo-config.yml`). The `shakenfist/development`
 checkout at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/
-development` was 29 commits behind `origin/main` and has been
-fetched, so step 6e's byte-for-byte comparisons read a
-current canonical copy.
+development` has been fetched and is at `af609ba`, so step
+6e's byte-for-byte comparisons read a current canonical copy.
+
+### What the refresh found
+
+The plan sat unpushed for three weeks again. Refreshed
+2026-12-18 against `develop` at `b170eeb`, 159 commits on
+from the re-survey base, with `shakenfist/development` at
+`af609ba`. The plan's own risk table predicted this and named
+the probe to run: re-read the re-survey before executing, and
+re-run `audit-check.py`, whose summary line is the cheapest
+staleness probe the plan has. Both were run. The audit range
+is again unaffected -- all five phase merges are still
+ancestors of `develop` -- and so is every path the step
+briefs name. One finding, and it moves decision 7 and step
+6h.
+
+**14. The audit's failing checks are not the ones decision 7
+was written about.** `audit-check.py` now reports **78
+checks: 63 pass, 13 not applicable, 2 fail, 0 error**, where
+the re-survey measured 70 and three failures. Both of the
+checks finding 11 recorded have gone green. `plan-retirement`
+passes -- no plan has been terminal for more than 90 days,
+and the three it named were retired, closing #730 on
+2026-11-25, the day after the re-survey.
+`review-tracking-templates` passes -- all three review
+tracking files now match `templates/review-tracking/`, so the
+`prune-reviews.yml` drift was repaired and there is nothing
+left to file. `review-coverage` still fails and still reads
+worse as scope grows: 135 of 390 in-scope files reviewed, 255
+needing review, against 132 of 378 and 246 at the re-survey.
+
+In their place is one new failure, **`fork-guards`**, which
+reports 20 fork-reachable jobs and no
+`.github/fork-posture.json` declaring how the repository
+handles fork pull requests. It is new in the strongest sense:
+the posture half
+of the criterion landed in `shakenfist/development` on
+**2026-12-18**, hours before this refresh, as `8fd5e1b` (PR
+#595, `fork-guards-phase-03-posture`). It has no open issue,
+and the only open `consistency` issue on kerbside is #227.
+Nothing in phases 1 to 5 caused it and nothing in their diff
+can fix it. Decision 7 keeps its reasoning and is rewritten
+onto this failure, with one change of instruction that the
+timing forces: see there.
+
+`sfui-vendor` still passes -- "1 vendored sfui copy verbatim
+at canonical HEAD", stamp now `10f61a6`, so the cycle has
+turned again since the re-survey's `590e4ef` -- and #715 is
+still open, so decision 4 stands unchanged in both its
+premise and its transfer of the obligation.
 
 ## Decisions
 
@@ -531,28 +584,47 @@ from whether the *phase* does, because of decision 4:
 it failing. Step 6h sets the plan's status to `Complete` on
 that basis, and says so in the row.
 
-**Decision 7 -- the two audit failures that postdate the plan
-are recorded and not fixed, and the unfiled one is filed.**
-Re-survey finding 11. `plan-retirement` and
-`review-tracking-templates` both began failing after phases 1
-to 5 landed, and neither appears in this plan's diff, so
-fixing either here would be scope creep of the exact kind
-`PUSH-AUDIT.md` exists to prevent -- and would also put the
-fix inside the range being audited. `plan-retirement` is
-already owned by #730 and the `retire-plans` skill, so it
-needs only a sentence in *Outcome* saying it was failing at
-the time of the audit and why it is somebody else's.
+**Decision 7 -- the audit failure that postdates the plan is
+recorded and not fixed, and filed only if the daily audit has
+not already filed it.** Refresh finding 14. `fork-guards`
+began failing after phases 1 to 5 landed and does not appear
+in this plan's diff, so fixing it here would be scope creep
+of the exact kind `PUSH-AUDIT.md` exists to prevent -- and
+would also put the fix inside the range being audited. The
+two failures this decision was originally written about,
+`plan-retirement` and `review-tracking-templates`, have both
+gone green and need only a sentence in *Outcome* recording
+that they were failing at the re-survey and are not now.
 
-`review-tracking-templates` is different in one respect that
-matters: it has **no open issue**. An audit that observes a
-failing check and files nothing has converted a tracked
-failure into an untracked one, which is worse than not having
-looked. Step 6h files it -- showing Mikal the wording first --
-noting that `.github/workflows/prune-reviews.yml` has drifted
-from `templates/review-tracking/prune-reviews.yml` and that
-the `template-resync` skill is the tool for it. Filing an
-issue is recording, not remediating, so it stays inside this
-phase's scope.
+The reasoning that decided the original is unchanged: an
+audit that observes a failing check and files nothing has
+converted a tracked failure into an untracked one, which is
+worse than not having looked. What changes is the
+instruction, because `fork-guards` has been failing for hours
+rather than weeks -- the posture half of the criterion landed
+upstream on the morning of the refresh. The daily audit in
+`shakenfist/development` files these itself, and has not yet
+had a run in which to file this one. So step 6h does not file
+on sight. It checks for an open issue naming the `fork-guards`
+audit at the time of the run, and files only if there is none
+*and* at least one daily audit run has elapsed since the
+criterion began failing. Filing by hand inside that window
+would race the audit to a duplicate, which is its own small
+mess; letting it pass unfiled after the window has closed is
+the failure this decision exists to prevent. Where it does
+file, the wording goes to Mikal first, and the issue cites
+`docs/audits/fork-guards.md` for what the declaration has to
+contain.
+
+One coupling is worth naming because a reader will look for
+it. Step 6f gives a verdict on the mermaid lane's
+fork-pull-request exposure, which is the same subject matter
+this criterion measures. That verdict is evidence for the
+issue rather than a reason to widen the phase: `fork-guards`
+wants a repository-wide declaration of posture covering 20
+fork-reachable jobs, and 6f is reading one workflow inside
+this plan's range. Step 6h may quote 6f's finding in the
+issue it files. It must not let 6f fix the criterion.
 
 ## Step plan
 
@@ -573,10 +645,10 @@ and wave 1 has nothing to say about it; it is read by 6e.
 | 6b | low | sonnet | none | Style conformance, the judgment portion. Execute the brief under *Style conformance — judgment portion* in `PUSH-AUDIT.md` over the five diffs (`git diff $M^1..$M` for the four merges above, plus `16e6173^1..16e6173`), in place of its `git diff develop...HEAD`. The conventions are in `AGENTS.md`. Note before you start that there is **no new Python and no new Rust** in this range, so most bullets will have no material -- say "no material" for each such bullet rather than inventing one. What there is: shell (`tools/mermaid-lint.sh` new in `54e8d08`; `tools/shellcheck-wrap.sh` and `tools/flake8wrap.sh` edited in `5f3c80c`), YAML (`.github/workflows/mermaid-lint.yml` new, `.github/workflows/pr-re-review.yml` edited, `.github/actionlint.yaml`), TOML (`.vscode/review-scope.toml` new in `ade2788`) and markdown. Judge the shell against the repository's existing scripts in `tools/`, and the workflows against the other files in `.github/workflows/`. One specific question: `5f3c80c` edited two wrapper scripts while deleting the tool one of them referenced -- is what remains coherent, or does either script still carry a vestige of the deleted automation? Report in under 300 words. |
 | 6c | medium | sonnet | none | Wave 2 mechanical, plus 2a code quality. Derive the ranges as 6a does (`eval "$(tools/audit/plan-range.sh cbca9b1 5f3c80c ade2788 54e8d08)"`) and run `tools/audit/wave2-mechanical.sh` once over their union; report its output, and note it never exits non-zero on findings. Then execute the *2a. Code quality* brief in `PUSH-AUDIT.md` over the five diffs, with that output as input. Be honest about which of 2a's blocks bind. `python-version-discipline` has no material: this range adds no Python. `source-file-size` went to **v2** on 2026-11-24 (`1c475a7`), which turns the 1,500-line threshold from advice into a rule and makes growth of a file already over 800 lines a finding even when the branch's own addition is small; kerbside has not adopted the ratchet, so the block carries an "In this project" note saying the auditor applies it by hand. Apply it by hand and say what you find -- the largest file this range added is `tools/mermaid-lint.sh` at 124 lines as landed, so the expected answer is still no material, but say so against v2's rule rather than against the version the plan was written under. `comment-proportion` does bind, and `tools/mermaid-lint.sh` is the file to apply it to: it is heavily commented by design, being a copy of a template, so judge whether the comments explain *why* rather than *what*, and say whether the proportion is defensible. `plan-references-in-code` binds and has real material: grep the five diffs for "phase <number>" and for plan filenames in anything not under `docs/plans/`, and check `AGENTS.md`, `docs/development.md`, `docs/testing.md` and the two workflows in particular. Two cross-phase questions (decision 1). First, `.claude/CLAUDE.md` was edited by both `5f3c80c` (removing an addresser row) and `54e8d08` (adding a mermaid row), and **the file no longer exists**: `4fb6439` merged it into `AGENTS.md` on 2026-09-27 (re-survey finding 12). So do not ask whether that file is consistent; ask whether what those two merges put into it survived the consolidation correctly, and whether `AGENTS.md` is internally consistent on both points today. Second, `PUSH-AUDIT.md` was edited by both `cbca9b1` and `54e8d08` and now carries **ten** shared blocks rather than the four this plan originally assumed: are they correctly ordered and separated, with no duplicated or orphaned marker? Report blocking or advisory per finding, with file and line, in under 450 words. |
 | 6d | medium | sonnet | none | 2b test review over the five diffs. Execute the *2b. Test review* brief in `PUSH-AUDIT.md`; its `functional-test-coverage` shared block binds. This range is unusual and the brief should be read with that in mind: it adds no tests, and it **deletes** one (`kerbside/tests/unit/test_render_review.py`, 5f3c80c). Answer three questions directly. (1) Was that deletion correct -- did `test_render_review.py` test anything other than `tools/render-review.py`, which the same merge deleted? Read it with `git show 5f3c80c^1:kerbside/tests/unit/test_render_review.py`. Confirm `tox -epy3` passes on the current tree and report the test count. (2) `54e8d08` added executable shell (`tools/mermaid-lint.sh`) and a workflow, with no test of either. Apply the `functional-test-coverage` block: is that a gap, or is the lane its own test because it runs over the whole corpus on every markdown change? State which, and why. Check specifically whether the lane as `54e8d08` landed it would have run on a change to the script itself -- read the `paths:` filters in `git show 54e8d08:.github/workflows/mermaid-lint.yml` -- and compare with the filters on `develop` today. (3) `ade2788` added `.vscode/review-scope.toml`, which `./tools/review-tracking.sh scope-orphans` reads. Does anything fail if that file becomes malformed or drifts from the tree? Run `./tools/review-tracking.sh scope-orphans` and report its exit status. Do not mutate the tree; if you need to test a malformed copy, work on a copy in your scratch directory. Report in under 400 words. |
-| 6e | medium | opus | none | 2c documentation review over all five diffs, including the plan-only `16e6173`. Execute the *2c. Documentation review* brief in `PUSH-AUDIT.md`. Four shared blocks bind: `readme-discipline`, `llm-doc-discipline`, `diagram-discipline` and `plan-phase-references`. This is the largest body of material in the range. Hold these together: `docs/development.md` (the review session recipe, `ade2788`), `docs/testing.md` (the mermaid lane, `54e8d08`), `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` (the shared blocks), `AGENTS.md`, `ARCHITECTURE.md` and `README.md`. Note that `.claude/CLAUDE.md`, which `5f3c80c` and `54e8d08` both edited, was merged into `AGENTS.md` by `4fb6439` on 2026-09-27 and no longer exists (re-survey finding 12); read `AGENTS.md` where the range's diffs point at it, and check that what those two merges contributed survived the consolidation. The first question is cross-phase: does any page still state something a later phase overturned? Check at least these -- does anything still describe the comment addresser, `pr-address-comments.yml`, `render-review.py` or `review-schema.json` as live (`5f3c80c` deleted them)? Does `docs/development.md`'s review recipe still match what `./tools/review-tracking.sh` actually offers, and do the commands in it run and produce file paths? Does `docs/testing.md`'s description of the mermaid lane match the workflow on `develop` today, given that `c053cc3` later added a fork guard and `45af922` moved the runner label from `debian-12-docker` to `debian-13-docker`? Second, verify every shared block in `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` is byte-identical to its canonical copy in `shakenfist/development` at `origin/main` under `templates/shared-blocks/`, including the version number in the opening marker, using `diff` and not by eye -- the master plan's review checklist requires this. `PUSH-AUDIT.md` carries ten such blocks today, not the four this plan was written against, and `source-file-size` is at v2 as of `1c475a7` (re-survey finding 13), so enumerate what is actually in the file rather than working from a count, and record the version found on each side for every block. The checkout at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/development` was 29 commits behind `origin/main` and has been fetched, so read canonical from `origin/main` and not from its working tree. Third, apply `plan-phase-references`: grep `README.md`, `AGENTS.md`, `ARCHITECTURE.md` and `docs/` outside `docs/plans/` for "phase <number>" and for named people. Fourth, check every *Future work* entry in the five phase plans and in the master plan for an issue or somewhere live that still tracks it, reading GitHub only with `gh issue view`, `gh issue list` and `gh pr view`; note that the master plan's *Future work* names two `check_github_security()` defects and one `review-coverage` signing gap that were to be filed against `shakenfist/development` -- say for each whether an issue now exists. Report blocking or advisory per finding, with file and line, in under 550 words. |
+| 6e | medium | opus | none | 2c documentation review over all five diffs, including the plan-only `16e6173`. Execute the *2c. Documentation review* brief in `PUSH-AUDIT.md`. Four shared blocks bind: `readme-discipline`, `llm-doc-discipline`, `diagram-discipline` and `plan-phase-references`. This is the largest body of material in the range. Hold these together: `docs/development.md` (the review session recipe, `ade2788`), `docs/testing.md` (the mermaid lane, `54e8d08`), `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` (the shared blocks), `AGENTS.md`, `ARCHITECTURE.md` and `README.md`. Note that `.claude/CLAUDE.md`, which `5f3c80c` and `54e8d08` both edited, was merged into `AGENTS.md` by `4fb6439` on 2026-09-27 and no longer exists (re-survey finding 12); read `AGENTS.md` where the range's diffs point at it, and check that what those two merges contributed survived the consolidation. The first question is cross-phase: does any page still state something a later phase overturned? Check at least these -- does anything still describe the comment addresser, `pr-address-comments.yml`, `render-review.py` or `review-schema.json` as live (`5f3c80c` deleted them)? Does `docs/development.md`'s review recipe still match what `./tools/review-tracking.sh` actually offers, and do the commands in it run and produce file paths? Does `docs/testing.md`'s description of the mermaid lane match the workflow on `develop` today, given that `c053cc3` later added a fork guard and `45af922` moved the runner label from `debian-12-docker` to `debian-13-docker`? Second, verify every shared block in `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` is byte-identical to its canonical copy in `shakenfist/development` at `origin/main` under `templates/shared-blocks/`, including the version number in the opening marker, using `diff` and not by eye -- the master plan's review checklist requires this. `PUSH-AUDIT.md` carries ten such blocks today, not the four this plan was written against, and `source-file-size` is at v2 as of `1c475a7` (re-survey finding 13), so enumerate what is actually in the file rather than working from a count, and record the version found on each side for every block. The checkout at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/development` has been fetched and was at `af609ba` at the 2026-12-18 refresh, but read canonical from `origin/main` after fetching again rather than from its working tree -- that repository takes commits daily. Third, apply `plan-phase-references`: grep `README.md`, `AGENTS.md`, `ARCHITECTURE.md` and `docs/` outside `docs/plans/` for "phase <number>" and for named people. Fourth, check every *Future work* entry in the five phase plans and in the master plan for an issue or somewhere live that still tracks it, reading GitHub only with `gh issue view`, `gh issue list` and `gh pr view`; note that the master plan's *Future work* names two `check_github_security()` defects and one `review-coverage` signing gap that were to be filed against `shakenfist/development` -- say for each whether an issue now exists. Report blocking or advisory per finding, with file and line, in under 550 words. |
 | 6f | high | opus | none | 2d security review over the five diffs. Execute the *2d. Security review* brief in `PUSH-AUDIT.md`; its `path-traversal-review` block binds. There are two large, opposite changes to CI privilege here and both need a verdict. (1) `5f3c80c` **deleted** `.github/workflows/pr-address-comments.yml`, which held `contents: write` on the pull request branch. Confirm from `git show 5f3c80c^1:.github/workflows/pr-address-comments.yml` what it could do, and confirm nothing else in the tree still grants that: grep every file in `.github/workflows/` on `develop` for `contents: write` and report each hit with a judgement on whether it is justified. Also confirm the deletion left no dangling caller -- `git show 5f3c80c` edited `pr-re-review.yml` and `tools/shellcheck-wrap.sh`; does any workflow, script or doc still invoke a deleted path? (2) `54e8d08` **added** `.github/workflows/mermaid-lint.yml`, which runs the checkout's own `tools/mermaid-lint.sh` on a self-hosted VM runner, outside the container that `--network none` and the read-only mount constrain. Survey finding 5 says this was a real fork-pull-request exposure, filed as `shakenfist/development`#323 and fixed here by `c053cc3` on 2026-10-25. Do not re-fix it (decision 5); confirm three things instead. Was the exposure genuinely present as `54e8d08` landed it -- read `git show 54e8d08:.github/workflows/mermaid-lint.yml` and say what a fork pull request editing the script could have reached. Does the workflow on `develop` today fully close it -- check the `head.repo.full_name` guard, whether `persist-credentials` is now false, and whether `workflow_dispatch` or `push` leaves another route in. And does anything else in the five diffs have the same shape, i.e. runs repository-controlled content on a self-hosted runner with credentials? Then the floor checklist's item 3: did any of the five diffs put a secret, a token, a private hostname, an address outside loopback and the documentation ranges, a username or a home or scratchpad path into this public repository? The weAudit sidecars (`.vscode/mikal.weaudit`, `.vscode/mikal.weaudit-shas.json`, edited by `5f3c80c`), `REVIEWS.md` and `.vscode/review-scope.toml` are prose and paths written by a human and are the likeliest place for one -- read them in the diff. Item 2: the mermaid lane runs unattended on `push` to `develop`; does its failure reach a human, or is it only visible on the Actions tab? Say which, and whether that is acceptable for an advisory lane. Item 5: does anything in the range publish an artefact? Report severity, file, line, class and fix per finding, in under 550 words. |
 | 6g | medium | sonnet | none | Review phase 3's upstream landing under its own repository's runbook (decision 3). The commit is `223373f9d61e838242a17a447c08003c5ff5879a` in `shakenfist/development`, PR #73, merged 2026-08-31; a current checkout is at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/development`. First confirm the premise: search that repository's `docs/plans/` and the bodies of its merged pull requests around that date with `gh pr view` for any push audit whose range includes `223373f`. If one exists, report it and stop -- the block says cite rather than re-run. Otherwise read `git -C ../development show 223373f` and execute that repository's own `PUSH-AUDIT.md` judgment briefs -- style, 2a, 2b, 2c, 2d -- over that one diff. Do not run its wave 1 scripts against a worktree unless they are cheap and self-contained; if you do, use `git -C ../development worktree add --detach` under your scratch directory and remove it afterwards. Weight 2b heaviest: the change widens an audit check, and a widened check that passes a repository running no linter at all is worse than the false negative it fixed. The new route is `SKILLSAW_RUN_RE = re.compile(r'^\s*skillsaw\b')` in `scripts/audit-check.py`. Answer directly: does the anchor match an install line such as `uv pip install skillsaw==0.18.0`, or a wrapped continuation of one, or a mention inside a comment? Does `scripts/test_audit_check.py` contain a test asserting that an install with no invocation still fails, and does that test actually fail if the anchor is removed -- mutate a copy in your scratch directory and run that repository's test suite to find out. Report severity, file and fix per finding, say for each whether it is still present at `development`'s `origin/main` today, and state plainly that findings here are to be filed against `shakenfist/development` rather than fixed in kerbside. Report in under 450 words. |
-| 6h | high | (management session) | n/a | Triage and record. Take 6a to 6g's reports. Reproduce every finding against the tree before accepting it -- a sub-agent's summary describes what it intended, not necessarily what it found. Classify each as blocking or advisory, and decide for each: fix in the follow-up pull request, decline with the reason in writing, or file as an issue (showing Mikal the wording before filing). Give a verdict on each of the five floor-checklist items in `PLAN-TEMPLATE.md`'s `plan-push-audit-phase` block, for kerbside and for the upstream landing. Record the audit's own state at the time of the run: `audit-check.py` reports 70 checks with three failures, and per decisions 4 and 7 none of the three is a defect in this plan's diff -- `review-coverage` (#227, left to the label by master plan decision 5), `plan-retirement` (#730, owned by the `retire-plans` skill) and `review-tracking-templates` (unfiled). File the last one, showing Mikal the wording before filing, per decision 7. Write it all into this plan's *Outcome* section. Then close the plan out per decision 6: mark phase 6 `Complete` in the master plan's Execution table with no `Merged` cell, update `docs/plans/index.md`, and apply decision 4's rewording to the master plan's `.sfui-commit` success criterion. Note when you do that `sfui-vendor` passes on the day -- the rewording is being applied to a criterion that is green, deliberately, because it is green by the timing of the run rather than by anything this plan did; decision 4 sets out why, and Mikal confirmed it on 2026-11-25. The reworded criterion must cite #715 (*Automate the sfui re-vendor instead of waiting for the audit to notice*, open), which is where the standing obligation goes; check it is still open when you write the wording, and if it has been closed say what closed it, because an automated re-vendor would make the original criterion durably checkable and the rewording unnecessary. Re-measure the stamp against canonical as part of the step and record what you measured, rather than repeating the figure from the re-survey. Set the plan's own status to `Complete` only if every finding is resolved or declined, noting in the index row that `review-coverage` is still failing by master plan decision 5. Commit subject: "Record the consistency audit push audit." |
+| 6h | high | (management session) | n/a | Triage and record. Take 6a to 6g's reports. Reproduce every finding against the tree before accepting it -- a sub-agent's summary describes what it intended, not necessarily what it found. Classify each as blocking or advisory, and decide for each: fix in the follow-up pull request, decline with the reason in writing, or file as an issue (showing Mikal the wording before filing). Give a verdict on each of the five floor-checklist items in `PLAN-TEMPLATE.md`'s `plan-push-audit-phase` block, for kerbside and for the upstream landing. Record the audit's own state at the time of the run, re-measuring it rather than repeating this brief's figures: at the 2026-12-18 refresh `audit-check.py` reported 78 checks with two failures, and per decisions 4 and 7 neither is a defect in this plan's diff -- `review-coverage` (#227, left to the label by master plan decision 5) and `fork-guards` (no `.github/fork-posture.json`, criterion landed upstream `8fd5e1b` on 2026-12-18, unfiled at the refresh). Note in *Outcome* that `plan-retirement` and `review-tracking-templates`, the two failures decision 7 was originally written about, were failing at the 2026-11-25 re-survey and pass now. For `fork-guards`, apply decision 7's filing test rather than filing on sight: check for an open issue naming the `fork-guards` audit, and file only if there is none and at least one daily audit run has elapsed since the criterion began failing, showing Mikal the wording first and citing `docs/audits/fork-guards.md`. Step 6f's verdict on the mermaid lane may be quoted in that issue and must not be turned into a fix for the criterion. Write it all into this plan's *Outcome* section. Then close the plan out per decision 6: mark phase 6 `Complete` in the master plan's Execution table with no `Merged` cell, update `docs/plans/index.md`, and apply decision 4's rewording to the master plan's `.sfui-commit` success criterion. Note when you do that `sfui-vendor` passes on the day -- the rewording is being applied to a criterion that is green, deliberately, because it is green by the timing of the run rather than by anything this plan did; decision 4 sets out why, and Mikal confirmed it on 2026-11-25. The reworded criterion must cite #715 (*Automate the sfui re-vendor instead of waiting for the audit to notice*, open), which is where the standing obligation goes; check it is still open when you write the wording, and if it has been closed say what closed it, because an automated re-vendor would make the original criterion durably checkable and the rewording unnecessary. Re-measure the stamp against canonical as part of the step and record what you measured, rather than repeating the figure from the re-survey. Set the plan's own status to `Complete` only if every finding is resolved or declined, noting in the index row that `review-coverage` is still failing by master plan decision 5. Commit subject: "Record the consistency audit push audit." |
 
 ## Risks and mitigations
 
@@ -588,7 +660,7 @@ and wave 1 has nothing to say about it; it is read by 6e.
 | Phase 5's defect being already fixed makes the whole audit look like a formality. | It is the opposite, and 6h records it as such: the audit phase runs seven weeks after the code landed, and an exposure on a self-hosted runner was caught by an unrelated template re-sync rather than by this plan. That is a finding about the plan's own shape, and it belongs in *Outcome* where the next master plan's author will read it. |
 | 6e's byte-for-byte block comparison drifts because the canonical copies moved after this plan adopted them. | Expected, and the point: `plan-push-audit-phase` is already at v4 where phase 1 adopted an earlier version, and `source-file-size` reached v2 the day before this plan was revised. 6e enumerates the blocks actually present -- ten, not the four originally assumed -- and reports the version found on both sides, so a stale block is a recorded finding rather than a surprise. Updating blocks is follow-up work, not this phase's. |
 | The follow-up pull request never happens and the findings sit in the plan. | Decision 6 keeps the plan `In progress` until every finding is fixed or declined in writing. A declined finding must say why, in *Outcome*. |
-| The plan sits unpushed again and its survey goes stale a second time. This already happened once: three weeks and 151 commits, which inverted decision 1's instruction and decision 4's premise, and left two step briefs reading a file that had been deleted five weeks before the first survey. | Not fixable inside the plan, but cheap to detect: the first thing 6a does is echo the ranges it derived, and `plan-range.sh` refuses SHAs that are not ancestors of the base branch, so a range invalidated by history rewriting fails rather than passing. Re-read *What the re-survey found* before executing if more than a week has passed, and re-run `audit-check.py` -- its summary line is the cheapest staleness probe this plan has. |
+| The plan sits unpushed again and its survey goes stale a third time. This has now happened twice: three weeks and 151 commits, which inverted decision 1's instruction and decision 4's premise and left two step briefs reading a file deleted five weeks before the first survey; then three weeks and 159 commits more, which retired both of the audit failures decision 7 was written about and replaced them with one that had existed for hours. The pattern is specific rather than general -- what decays is the audit's own state, not the plan's shape, which has now survived two refreshes unchanged. | Not fixable inside the plan, but cheap to detect, and the detection worked: the probe this row prescribed is what found refresh finding 14. The first thing 6a does is echo the ranges it derived, and `plan-range.sh` refuses SHAs that are not ancestors of the base branch, so a range invalidated by history rewriting fails rather than passing. Re-read *What the re-survey found* and *What the refresh found* before executing if more than a week has passed, and re-run `audit-check.py` -- its summary line is the cheapest staleness probe this plan has, and decision 7 is the part of the plan it most reliably invalidates. |
 
 ## Definition of done
 
@@ -643,12 +715,15 @@ command's output.
       decision 5.
 - [ ] *Outcome* records `audit-check.py`'s summary at the time
       of the run, and gives each failing check a disposition.
-      At the re-survey there were three: `review-coverage`,
-      `plan-retirement` and `review-tracking-templates`.
-- [ ] An issue exists for `review-tracking-templates`, filed
-      by step 6h with Mikal's sign-off on the wording, and
-      *Outcome* names its number. Per decision 7, this is the
-      one audit failure the phase must not leave untracked.
+      At the refresh there were two: `review-coverage` and
+      `fork-guards`.
+- [ ] `fork-guards` is either tracked by an open issue whose
+      number *Outcome* names, or *Outcome* records that
+      decision 7's filing test was applied and why it came out
+      against filing -- an issue already open, or the
+      criterion too new for a daily audit run to have had its
+      chance. Per decision 7, this is the one audit failure
+      the phase must not silently leave untracked.
 - [ ] *Outcome* records the sfui stamp measured against
       canonical on the day of the run, rather than citing the
       re-survey's figure.
@@ -692,8 +767,8 @@ report, so they need no approval beyond the plan. Step 6h
 both records the outcome and closes the plan out, and three
 of its actions are expensive to undo: rewording the master
 plan's sfui success criterion (decision 4), filing the
-`review-tracking-templates` issue (decision 7), and setting
-the plan's status to `Complete`.
+`fork-guards` issue (decision 7), and setting the plan's
+status to `Complete`.
 
 Decision 4's direction has been settled -- it was put to
 Mikal on 2026-11-25, with the premise inverted by the
