@@ -72,7 +72,7 @@ dependencies = [
     "packaging==26.4",                  # apache2/bsd
     "PyJWT==2.15.1",                    # mit
     "requests==2.34.2",                 # apache2
-    "urllib3==2.8.0",                   # mit
+    "urllib3==2.8.1",                   # mit
 
     # Jinja2 is imported directly only by the test suite
     # (kerbside/tests/unit/test_systemd_units.py), which renders the
