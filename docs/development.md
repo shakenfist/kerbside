@@ -180,11 +180,16 @@ The state (`REVIEWS.md`, `.vscode/*.weaudit*`) is maintained with
 [shakenfist/development](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md)
 repository. In a clone it is run by hand, not from git hooks: `prune`
 after a pull to discard reviews of files that have since changed,
-`stamp` before committing new review marks, `regen` to rebuild
-`REVIEWS.md`, `next` to pick an unreviewed file, and `status` to
-report effective coverage at HEAD. On develop itself the
-`prune-reviews` workflow runs `prune` automatically after every push,
-committing the result back as shakenfist-bot, and the daily
+`stamp` before committing new review marks, `import` to claim files
+byte-identical to ones already reviewed in shakenfist/development,
+`regen` to rebuild `REVIEWS.md`, `next` to pick an unreviewed file,
+and `status` to report effective coverage at HEAD. A seventh,
+`scope-orphans`, belongs to maintaining the scope rather than to a
+session: it lists tracked files that are in neither the include nor
+the exclude list of `.vscode/review-scope.toml`, so nobody has
+decided about them. On develop itself the `prune-reviews` workflow
+runs `prune` and `import` after every push and once a day,
+committing the result back as shakenfist-bot, and the weekly
 consistency audit in shakenfist/development files an issue when five
 or more in-scope files need review.
 
@@ -342,10 +347,11 @@ feature branch commit -- or an ancestor of a merge commit -- is
 flagged even when every vendored file is byte for byte correct.
 
 Kerbside's own CI deliberately does not run `tools/vendor.sh --check`.
-It would clone sfui on every run to check what the daily `sfui-vendor`
-audit in shakenfist/development already checks, and its "behind
-canonical" verdict would depend on whatever sfui's `develop` happened
-to be that minute, so the same commit could pass and then fail. The
+It would clone sfui on every run to check what the weekly
+`sfui-vendor` audit in shakenfist/development already checks, and
+its "behind canonical" verdict would depend on whatever sfui's
+`develop` happened to be that minute, so the same commit could pass
+and then fail. The
 `trailing-whitespace` and `end-of-file-fixer` hooks exclude the
 directory for a related reason: a hook that tidied a vendored file
 would make it read, to that audit and to `vendor.sh --check`, as a
