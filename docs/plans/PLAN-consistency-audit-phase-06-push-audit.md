@@ -106,7 +106,7 @@ new TOML configuration, and documentation.
 Phase 3's code landed in `shakenfist/development` as
 `223373f9d61e838242a17a447c08003c5ff5879a`, PR #73, merged
 2026-08-31: a third route in `check_llm_context_lint_ci()`
-matching `^\s*skillsaw\b`, plus tests in
+matching a `skillsaw` invocation, plus tests in
 `scripts/test_audit_check.py`.
 
 The `plan-push-audit-phase` block says a phase that landed in
@@ -343,8 +343,7 @@ still an ancestor of `develop` so the mermaid remediation is
 intact, and `6f`'s `contents: write` grep has real material
 (`release.yml` twice, `prune-reviews.yml`, and
 `export-repo-config.yml`). The `shakenfist/development`
-checkout at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/
-development` has been fetched and is at `af609ba`, so step
+`shakenfist/development` checkout has been fetched, so step
 6e's byte-for-byte comparisons read a current canonical copy.
 
 ### What the refresh found
@@ -643,11 +642,11 @@ and wave 1 has nothing to say about it; it is read by 6e.
 |------|--------|-------|-----------|---------------------|
 | 6a | low | sonnet | none | Wave 1, mechanical, over the union of the four merge ranges. Derive them with `eval "$(tools/audit/plan-range.sh cbca9b1 5f3c80c ade2788 54e8d08)"` from the repository root, then run `tools/audit/wave1.sh` once (decision 1: the script emits one range per merge and both wave scripts cover the union, so this is the supported path as of `6fa22b0` and no longer needs a hand-written loop). Echo the derived `AUDIT_RANGE` and `AUDIT_PATHS` before running, so the audited set is on the record. Report the exit code and the advisory output; the code table is in `PUSH-AUDIT.md` under *Wave 1*. Exit 6 means a range did not resolve: stop and report. **Never widen or alter a range, and never edit `AUDIT_PATHS`, to make a run pass.** `16e6173` is excluded from the mechanical runs because its diff is three `docs/plans/` files that wave 1 has nothing to say about; 6e reads it instead. Two things changed under this plan while it sat unpushed, and both bear on how you read the output. Wave 1a's lint gate is now range-aware (`3d1acd4`): `flake8wrap.sh` has a `-RANGE a..b [c..d ...]` mode and `wave1.sh` passes it the ranges, where before it ran `tox -eflake8` bare and so inspected `HEAD~1..HEAD` regardless of the range. State per merge whether `tox -eflake8` and `tox -epy3` had any material at all -- this plan added no Python and deleted one test file (`kerbside/tests/unit/test_render_review.py`, in `5f3c80c`) -- because "no material" is the one answer a reader can check against a vacuous pass. And wave 1's raw-`print()` check and its `audit-allow-print` marker handling were tightened by `0565650`; if a run exits 3, read that commit before interpreting it. The shell is the real material in this range and `wave1.sh` does not cover it: also run `tox -eshellcheck` over the current tree and, separately, report whether `tools/mermaid-lint.sh` as `54e8d08` landed it (`git show 54e8d08:tools/mermaid-lint.sh`) passes `shellcheck` -- write it to a file in your scratch directory, do not check it out over the tree. Do the same for `tools/shellcheck-wrap.sh` and `tools/flake8wrap.sh` as `5f3c80c` left them. Report in under 400 words. |
 | 6b | low | sonnet | none | Style conformance, the judgment portion. Execute the brief under *Style conformance — judgment portion* in `PUSH-AUDIT.md` over the five diffs (`git diff $M^1..$M` for the four merges above, plus `16e6173^1..16e6173`), in place of its `git diff develop...HEAD`. The conventions are in `AGENTS.md`. Note before you start that there is **no new Python and no new Rust** in this range, so most bullets will have no material -- say "no material" for each such bullet rather than inventing one. What there is: shell (`tools/mermaid-lint.sh` new in `54e8d08`; `tools/shellcheck-wrap.sh` and `tools/flake8wrap.sh` edited in `5f3c80c`), YAML (`.github/workflows/mermaid-lint.yml` new, `.github/workflows/pr-re-review.yml` edited, `.github/actionlint.yaml`), TOML (`.vscode/review-scope.toml` new in `ade2788`) and markdown. Judge the shell against the repository's existing scripts in `tools/`, and the workflows against the other files in `.github/workflows/`. One specific question: `5f3c80c` edited two wrapper scripts while deleting the tool one of them referenced -- is what remains coherent, or does either script still carry a vestige of the deleted automation? Report in under 300 words. |
-| 6c | medium | sonnet | none | Wave 2 mechanical, plus 2a code quality. Derive the ranges as 6a does (`eval "$(tools/audit/plan-range.sh cbca9b1 5f3c80c ade2788 54e8d08)"`) and run `tools/audit/wave2-mechanical.sh` once over their union; report its output, and note it never exits non-zero on findings. Then execute the *2a. Code quality* brief in `PUSH-AUDIT.md` over the five diffs, with that output as input. Be honest about which of 2a's blocks bind. `python-version-discipline` has no material: this range adds no Python. `source-file-size` went to **v2** on 2026-11-24 (`1c475a7`), which turns the 1,500-line threshold from advice into a rule and makes growth of a file already over 800 lines a finding even when the branch's own addition is small; kerbside has not adopted the ratchet, so the block carries an "In this project" note saying the auditor applies it by hand. Apply it by hand and say what you find -- the largest file this range added is `tools/mermaid-lint.sh` at 124 lines as landed, so the expected answer is still no material, but say so against v2's rule rather than against the version the plan was written under. `comment-proportion` does bind, and `tools/mermaid-lint.sh` is the file to apply it to: it is heavily commented by design, being a copy of a template, so judge whether the comments explain *why* rather than *what*, and say whether the proportion is defensible. `plan-references-in-code` binds and has real material: grep the five diffs for "phase <number>" and for plan filenames in anything not under `docs/plans/`, and check `AGENTS.md`, `docs/development.md`, `docs/testing.md` and the two workflows in particular. Two cross-phase questions (decision 1). First, `.claude/CLAUDE.md` was edited by both `5f3c80c` (removing an addresser row) and `54e8d08` (adding a mermaid row), and **the file no longer exists**: `4fb6439` merged it into `AGENTS.md` on 2026-09-27 (re-survey finding 12). So do not ask whether that file is consistent; ask whether what those two merges put into it survived the consolidation correctly, and whether `AGENTS.md` is internally consistent on both points today. Second, `PUSH-AUDIT.md` was edited by both `cbca9b1` and `54e8d08` and now carries **ten** shared blocks rather than the four this plan originally assumed: are they correctly ordered and separated, with no duplicated or orphaned marker? Report blocking or advisory per finding, with file and line, in under 450 words. |
+| 6c | medium | sonnet | none | Wave 2 mechanical, plus 2a code quality. Derive the ranges as 6a does (`eval "$(tools/audit/plan-range.sh cbca9b1 5f3c80c ade2788 54e8d08)"`) and run `tools/audit/wave2-mechanical.sh` once over their union; report its output, and note it never exits non-zero on findings. Then execute the *2a. Code quality* brief in `PUSH-AUDIT.md` over the five diffs, with that output as input. Be honest about which of 2a's blocks bind. `python-version-discipline` has no material: this range adds no Python. `source-file-size` went to **v2** on 2026-11-24 (`1c475a7`), which turns the 1,500-line threshold from advice into a rule and makes growth of a file already over 800 lines a finding even when the branch's own addition is small; kerbside HAS adopted the ratchet (`tools/source-size-ratchet.py`, run from `.pre-commit-config.yaml` and reached by CI; the `source-size-ratchet` audit check passes), contrary to what this row said before step 6c corrected it. Say what you find -- the largest file this range added is `tools/mermaid-lint.sh` at 124 lines as landed, so the expected answer is still no material, but say so against v2's rule rather than against the version the plan was written under. `comment-proportion` does bind, and `tools/mermaid-lint.sh` is the file to apply it to: it is heavily commented by design, being a copy of a template, so judge whether the comments explain *why* rather than *what*, and say whether the proportion is defensible. `plan-references-in-code` binds and has real material: grep the five diffs for "phase <number>" and for plan filenames in anything not under `docs/plans/`, and check `AGENTS.md`, `docs/development.md`, `docs/testing.md` and the two workflows in particular. Two cross-phase questions (decision 1). First, `.claude/CLAUDE.md` was edited by both `5f3c80c` (removing an addresser row) and `54e8d08` (adding a mermaid row), and **the file no longer exists**: `4fb6439` merged it into `AGENTS.md` on 2026-09-27 (re-survey finding 12). So do not ask whether that file is consistent; ask whether what those two merges put into it survived the consolidation correctly, and whether `AGENTS.md` is internally consistent on both points today. Second, `PUSH-AUDIT.md` was edited by both `cbca9b1` and `54e8d08` and now carries **ten** shared blocks rather than the four this plan originally assumed: are they correctly ordered and separated, with no duplicated or orphaned marker? Report blocking or advisory per finding, with file and line, in under 450 words. |
 | 6d | medium | sonnet | none | 2b test review over the five diffs. Execute the *2b. Test review* brief in `PUSH-AUDIT.md`; its `functional-test-coverage` shared block binds. This range is unusual and the brief should be read with that in mind: it adds no tests, and it **deletes** one (`kerbside/tests/unit/test_render_review.py`, 5f3c80c). Answer three questions directly. (1) Was that deletion correct -- did `test_render_review.py` test anything other than `tools/render-review.py`, which the same merge deleted? Read it with `git show 5f3c80c^1:kerbside/tests/unit/test_render_review.py`. Confirm `tox -epy3` passes on the current tree and report the test count. (2) `54e8d08` added executable shell (`tools/mermaid-lint.sh`) and a workflow, with no test of either. Apply the `functional-test-coverage` block: is that a gap, or is the lane its own test because it runs over the whole corpus on every markdown change? State which, and why. Check specifically whether the lane as `54e8d08` landed it would have run on a change to the script itself -- read the `paths:` filters in `git show 54e8d08:.github/workflows/mermaid-lint.yml` -- and compare with the filters on `develop` today. (3) `ade2788` added `.vscode/review-scope.toml`, which `./tools/review-tracking.sh scope-orphans` reads. Does anything fail if that file becomes malformed or drifts from the tree? Run `./tools/review-tracking.sh scope-orphans` and report its exit status. Do not mutate the tree; if you need to test a malformed copy, work on a copy in your scratch directory. Report in under 400 words. |
-| 6e | medium | opus | none | 2c documentation review over all five diffs, including the plan-only `16e6173`. Execute the *2c. Documentation review* brief in `PUSH-AUDIT.md`. Four shared blocks bind: `readme-discipline`, `llm-doc-discipline`, `diagram-discipline` and `plan-phase-references`. This is the largest body of material in the range. Hold these together: `docs/development.md` (the review session recipe, `ade2788`), `docs/testing.md` (the mermaid lane, `54e8d08`), `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` (the shared blocks), `AGENTS.md`, `ARCHITECTURE.md` and `README.md`. Note that `.claude/CLAUDE.md`, which `5f3c80c` and `54e8d08` both edited, was merged into `AGENTS.md` by `4fb6439` on 2026-09-27 and no longer exists (re-survey finding 12); read `AGENTS.md` where the range's diffs point at it, and check that what those two merges contributed survived the consolidation. The first question is cross-phase: does any page still state something a later phase overturned? Check at least these -- does anything still describe the comment addresser, `pr-address-comments.yml`, `render-review.py` or `review-schema.json` as live (`5f3c80c` deleted them)? Does `docs/development.md`'s review recipe still match what `./tools/review-tracking.sh` actually offers, and do the commands in it run and produce file paths? Does `docs/testing.md`'s description of the mermaid lane match the workflow on `develop` today, given that `c053cc3` later added a fork guard and `45af922` moved the runner label from `debian-12-docker` to `debian-13-docker`? Second, verify every shared block in `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` is byte-identical to its canonical copy in `shakenfist/development` at `origin/main` under `templates/shared-blocks/`, including the version number in the opening marker, using `diff` and not by eye -- the master plan's review checklist requires this. `PUSH-AUDIT.md` carries ten such blocks today, not the four this plan was written against, and `source-file-size` is at v2 as of `1c475a7` (re-survey finding 13), so enumerate what is actually in the file rather than working from a count, and record the version found on each side for every block. The checkout at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/development` has been fetched and was at `af609ba` at the 2026-12-18 refresh, but read canonical from `origin/main` after fetching again rather than from its working tree -- that repository takes commits daily. Third, apply `plan-phase-references`: grep `README.md`, `AGENTS.md`, `ARCHITECTURE.md` and `docs/` outside `docs/plans/` for "phase <number>" and for named people. Fourth, check every *Future work* entry in the five phase plans and in the master plan for an issue or somewhere live that still tracks it, reading GitHub only with `gh issue view`, `gh issue list` and `gh pr view`; note that the master plan's *Future work* names two `check_github_security()` defects and one `review-coverage` signing gap that were to be filed against `shakenfist/development` -- say for each whether an issue now exists. Report blocking or advisory per finding, with file and line, in under 550 words. |
+| 6e | medium | opus | none | 2c documentation review over all five diffs, including the plan-only `16e6173`. Execute the *2c. Documentation review* brief in `PUSH-AUDIT.md`. Four shared blocks bind: `readme-discipline`, `llm-doc-discipline`, `diagram-discipline` and `plan-phase-references`. This is the largest body of material in the range. Hold these together: `docs/development.md` (the review session recipe, `ade2788`), `docs/testing.md` (the mermaid lane, `54e8d08`), `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` (the shared blocks), `AGENTS.md`, `ARCHITECTURE.md` and `README.md`. Note that `.claude/CLAUDE.md`, which `5f3c80c` and `54e8d08` both edited, was merged into `AGENTS.md` by `4fb6439` on 2026-09-27 and no longer exists (re-survey finding 12); read `AGENTS.md` where the range's diffs point at it, and check that what those two merges contributed survived the consolidation. The first question is cross-phase: does any page still state something a later phase overturned? Check at least these -- does anything still describe the comment addresser, `pr-address-comments.yml`, `render-review.py` or `review-schema.json` as live (`5f3c80c` deleted them)? Does `docs/development.md`'s review recipe still match what `./tools/review-tracking.sh` actually offers, and do the commands in it run and produce file paths? Does `docs/testing.md`'s description of the mermaid lane match the workflow on `develop` today, given that `c053cc3` later added a fork guard and `45af922` moved the runner label from `debian-12-docker` to `debian-13-docker`? Second, verify every shared block in `PUSH-AUDIT.md` and `PLAN-TEMPLATE.md` is byte-identical to its canonical copy in `shakenfist/development` at `origin/main` under `templates/shared-blocks/`, including the version number in the opening marker, using `diff` and not by eye -- the master plan's review checklist requires this. `PUSH-AUDIT.md` carries ten such blocks today, not the four this plan was written against, and `source-file-size` is at v2 as of `1c475a7` (re-survey finding 13), so enumerate what is actually in the file rather than working from a count, and record the version found on each side for every block. Read canonical from a `shakenfist/development` checkout's `origin/main` after fetching, rather than from its working tree -- that repository takes commits most days. Third, apply `plan-phase-references`: grep `README.md`, `AGENTS.md`, `ARCHITECTURE.md` and `docs/` outside `docs/plans/` for "phase <number>" and for named people. Fourth, check every *Future work* entry in the five phase plans and in the master plan for an issue or somewhere live that still tracks it, reading GitHub only with `gh issue view`, `gh issue list` and `gh pr view`; note that the master plan's *Future work* names two `check_github_security()` defects and one `review-coverage` signing gap that were to be filed against `shakenfist/development` -- say for each whether an issue now exists. Report blocking or advisory per finding, with file and line, in under 550 words. |
 | 6f | high | opus | none | 2d security review over the five diffs. Execute the *2d. Security review* brief in `PUSH-AUDIT.md`; its `path-traversal-review` block binds. There are two large, opposite changes to CI privilege here and both need a verdict. (1) `5f3c80c` **deleted** `.github/workflows/pr-address-comments.yml`, which held `contents: write` on the pull request branch. Confirm from `git show 5f3c80c^1:.github/workflows/pr-address-comments.yml` what it could do, and confirm nothing else in the tree still grants that: grep every file in `.github/workflows/` on `develop` for `contents: write` and report each hit with a judgement on whether it is justified. Also confirm the deletion left no dangling caller -- `git show 5f3c80c` edited `pr-re-review.yml` and `tools/shellcheck-wrap.sh`; does any workflow, script or doc still invoke a deleted path? (2) `54e8d08` **added** `.github/workflows/mermaid-lint.yml`, which runs the checkout's own `tools/mermaid-lint.sh` on a self-hosted VM runner, outside the container that `--network none` and the read-only mount constrain. Survey finding 5 says this was a real fork-pull-request exposure, filed as `shakenfist/development`#323 and fixed here by `c053cc3` on 2026-10-25. Do not re-fix it (decision 5); confirm three things instead. Was the exposure genuinely present as `54e8d08` landed it -- read `git show 54e8d08:.github/workflows/mermaid-lint.yml` and say what a fork pull request editing the script could have reached. Does the workflow on `develop` today fully close it -- check the `head.repo.full_name` guard, whether `persist-credentials` is now false, and whether `workflow_dispatch` or `push` leaves another route in. And does anything else in the five diffs have the same shape, i.e. runs repository-controlled content on a self-hosted runner with credentials? Then the floor checklist's item 3: did any of the five diffs put a secret, a token, a private hostname, an address outside loopback and the documentation ranges, a username or a home or scratchpad path into this public repository? The weAudit sidecars (`.vscode/mikal.weaudit`, `.vscode/mikal.weaudit-shas.json`, edited by `5f3c80c`), `REVIEWS.md` and `.vscode/review-scope.toml` are prose and paths written by a human and are the likeliest place for one -- read them in the diff. Item 2: the mermaid lane runs unattended on `push` to `develop`; does its failure reach a human, or is it only visible on the Actions tab? Say which, and whether that is acceptable for an advisory lane. Item 5: does anything in the range publish an artefact? Report severity, file, line, class and fix per finding, in under 550 words. |
-| 6g | medium | sonnet | none | Review phase 3's upstream landing under its own repository's runbook (decision 3). The commit is `223373f9d61e838242a17a447c08003c5ff5879a` in `shakenfist/development`, PR #73, merged 2026-08-31; a current checkout is at `/srv/kasm_profiles/mikal/vscode/src/shakenfist/development`. First confirm the premise: search that repository's `docs/plans/` and the bodies of its merged pull requests around that date with `gh pr view` for any push audit whose range includes `223373f`. If one exists, report it and stop -- the block says cite rather than re-run. Otherwise read `git -C ../development show 223373f` and execute that repository's own `PUSH-AUDIT.md` judgment briefs -- style, 2a, 2b, 2c, 2d -- over that one diff. Do not run its wave 1 scripts against a worktree unless they are cheap and self-contained; if you do, use `git -C ../development worktree add --detach` under your scratch directory and remove it afterwards. Weight 2b heaviest: the change widens an audit check, and a widened check that passes a repository running no linter at all is worse than the false negative it fixed. The new route is `SKILLSAW_RUN_RE = re.compile(r'^\s*skillsaw\b')` in `scripts/audit-check.py`. Answer directly: does the anchor match an install line such as `uv pip install skillsaw==0.18.0`, or a wrapped continuation of one, or a mention inside a comment? Does `scripts/test_audit_check.py` contain a test asserting that an install with no invocation still fails, and does that test actually fail if the anchor is removed -- mutate a copy in your scratch directory and run that repository's test suite to find out. Report severity, file and fix per finding, say for each whether it is still present at `development`'s `origin/main` today, and state plainly that findings here are to be filed against `shakenfist/development` rather than fixed in kerbside. Report in under 450 words. |
+| 6g | medium | sonnet | none | Review phase 3's upstream landing under its own repository's runbook (decision 3). The commit is `223373f9d61e838242a17a447c08003c5ff5879a` in `shakenfist/development`, PR #73, merged 2026-08-31; read it from a current `shakenfist/development` checkout. First confirm the premise: search that repository's `docs/plans/` and the bodies of its merged pull requests around that date with `gh pr view` for any push audit whose range includes `223373f`. If one exists, report it and stop -- the block says cite rather than re-run. Otherwise read `git -C ../development show 223373f` and execute that repository's own `PUSH-AUDIT.md` judgment briefs -- style, 2a, 2b, 2c, 2d -- over that one diff. Do not run its wave 1 scripts against a worktree unless they are cheap and self-contained; if you do, use `git -C ../development worktree add --detach` under your scratch directory and remove it afterwards. Weight 2b heaviest: the change widens an audit check, and a widened check that passes a repository running no linter at all is worse than the false negative it fixed. The new route is `SKILLSAW_RUN_RE` in `scripts/audit-check.py`; read the pattern rather than assuming it, because PR #73 is a four-commit merge and the landed regex is not the single-anchor form this plan originally recorded. Answer directly: does it match an install line such as `uv pip install skillsaw==0.18.0`, or a wrapped continuation of one, or a mention inside a comment? Does `scripts/test_audit_check.py` contain a test asserting that an install with no invocation still fails, and does that test actually fail if the anchor is removed -- mutate a copy in your scratch directory and run that repository's test suite to find out. Report severity, file and fix per finding, say for each whether it is still present at `development`'s `origin/main` today, and state plainly that findings here are to be filed against `shakenfist/development` rather than fixed in kerbside. Report in under 450 words. |
 | 6h | high | (management session) | n/a | Triage and record. Take 6a to 6g's reports. Reproduce every finding against the tree before accepting it -- a sub-agent's summary describes what it intended, not necessarily what it found. Classify each as blocking or advisory, and decide for each: fix in the follow-up pull request, decline with the reason in writing, or file as an issue (showing Mikal the wording before filing). Give a verdict on each of the five floor-checklist items in `PLAN-TEMPLATE.md`'s `plan-push-audit-phase` block, for kerbside and for the upstream landing. Record the audit's own state at the time of the run, re-measuring it rather than repeating this brief's figures: at the 2026-12-18 refresh `audit-check.py` reported 78 checks with two failures, and per decisions 4 and 7 neither is a defect in this plan's diff -- `review-coverage` (#227, left to the label by master plan decision 5) and `fork-guards` (no `.github/fork-posture.json`, criterion landed upstream `8fd5e1b` on 2026-12-18, unfiled at the refresh). Note in *Outcome* that `plan-retirement` and `review-tracking-templates`, the two failures decision 7 was originally written about, were failing at the 2026-11-25 re-survey and pass now. For `fork-guards`, apply decision 7's filing test rather than filing on sight: check for an open issue naming the `fork-guards` audit, and file only if there is none and at least one daily audit run has elapsed since the criterion began failing, showing Mikal the wording first and citing `docs/audits/fork-guards.md`. Step 6f's verdict on the mermaid lane may be quoted in that issue and must not be turned into a fix for the criterion. Write it all into this plan's *Outcome* section. Then close the plan out per decision 6: mark phase 6 `Complete` in the master plan's Execution table with no `Merged` cell, update `docs/plans/index.md`, and apply decision 4's rewording to the master plan's `.sfui-commit` success criterion. Note when you do that `sfui-vendor` passes on the day -- the rewording is being applied to a criterion that is green, deliberately, because it is green by the timing of the run rather than by anything this plan did; decision 4 sets out why, and Mikal confirmed it on 2026-11-25. The reworded criterion must cite #715 (*Automate the sfui re-vendor instead of waiting for the audit to notice*, open), which is where the standing obligation goes; check it is still open when you write the wording, and if it has been closed say what closed it, because an automated re-vendor would make the original criterion durably checkable and the rewording unnecessary. Re-measure the stamp against canonical as part of the step and record what you measured, rather than repeating the figure from the re-survey. Set the plan's own status to `Complete` only if every finding is resolved or declined, noting in the index row that `review-coverage` is still failing by master plan decision 5. Commit subject: "Record the consistency audit push audit." |
 
 ## Risks and mitigations
@@ -744,17 +743,331 @@ command's output.
 
 ## Outcome
 
-To be written by step 6h. Expected subsections: *Wave
-results*, *Floor checklist: kerbside*, *Floor checklist:
-upstream landing*, *To fix in the follow-up pull request*,
-*Filed*, and *Declined, and why*.
+Run on 2026-12-18 (AEDT) against `develop` at `b170eeb`, with
+`shakenfist/development` at `2306a1d`. Nothing blocking. One
+high-severity finding, historical and already remediated; the
+rest advisory. Five issues filed.
+
+### Derived ranges
+
+`eval "$(tools/audit/plan-range.sh cbca9b1 5f3c80c ade2788
+54e8d08)"` exited 0. Recorded verbatim:
+
+```
+AUDIT_RANGE=cbca9b1^1..cbca9b1 5f3c80c^1..5f3c80c ade2788^1..ade2788 54e8d08^1..54e8d08
+```
+
+```
+AUDIT_PATHS=.claude/CLAUDE.md .github/actionlint.yaml
+.github/workflows/mermaid-lint.yml
+.github/workflows/pr-address-comments.yml
+.github/workflows/pr-re-review.yml .vscode/mikal.weaudit
+.vscode/mikal.weaudit-shas.json .vscode/review-scope.toml
+PLAN-TEMPLATE.md PUSH-AUDIT.md REVIEWS.md docs/development.md
+docs/plans/PLAN-consistency-audit-phase-01-blocks-and-stamp.md
+docs/plans/PLAN-consistency-audit-phase-02-retire-addresser.md
+docs/plans/PLAN-consistency-audit-phase-04-review-coverage.md
+docs/plans/PLAN-consistency-audit-phase-05-diagram-discipline.md
+docs/plans/PLAN-consistency-audit.md docs/plans/index.md
+docs/testing.md kerbside/api/static/sfui/.sfui-commit
+kerbside/tests/unit/test_render_review.py
+tools/address-comments-with-claude.sh tools/flake8wrap.sh
+tools/mermaid-lint.sh tools/render-review.py
+tools/review-schema.json tools/shellcheck-wrap.sh
+```
+
+No run exited 6; every range resolved. `16e6173` is excluded
+from the mechanical runs because its diff is three
+`docs/plans/` files, and step 6e read it instead.
+
+### Wave results
+
+| Run | Result |
+|-----|--------|
+| `tools/audit/wave1.sh` over the union of four ranges | exit 0 |
+| Wave 1a flake8, range-aware | passed with **no material**: "No python files remain in the end state" for all four ranges |
+| Wave 1a `tox -epy3` | 1189 passed, 0 failed |
+| Wave 1b (raw `print()`, bare `except`) | nothing added, no exit 3 |
+| `tox -eshellcheck` | clean over 71 scripts |
+| `tools/audit/wave2-mechanical.sh` | every report "(none)" |
+| Historical shellcheck (`mermaid-lint.sh`, `shellcheck-wrap.sh`, `flake8wrap.sh` as landed) | clean |
+
+Per merge, whether the Python gates had any material at all,
+established with `git diff --name-status <sha>^1 <sha> --
+'*.py'`:
+
+| Merge | `tox -eflake8` | `tox -epy3` |
+|-------|----------------|-------------|
+| `cbca9b1` | no material -- no Python in the diff | no material |
+| `5f3c80c` | no material -- two Python files **deleted** (`tools/render-review.py`, `kerbside/tests/unit/test_render_review.py`), none added or modified | no material, beyond the suite now running without the deleted file |
+| `ade2788` | no material -- no Python in the diff | no material |
+| `54e8d08` | no material -- no Python in the diff | no material |
+
+The lint gate passing on no material is the honest reading.
+`tox -epy3` ran the whole suite regardless of range, so its
+pass says the tree is green, not that the range was tested.
+`tools/mermaid-lint.sh` as `54e8d08` landed it passes
+`shellcheck` cleanly, checked from a copy written out with
+`git show`, as do `tools/shellcheck-wrap.sh` and
+`tools/flake8wrap.sh` as `5f3c80c` left them.
+
+### Shared blocks: verdicts and versions
+
+Every block that binds, with its verdict. A block with no
+material says so rather than being omitted.
+
+| Block | Binds? | Verdict |
+|-------|--------|---------|
+| `python-version-discipline` v1 | no material -- range adds no Python | not applicable |
+| `comment-proportion` v2 | yes | defensible. `tools/mermaid-lint.sh` as landed is 124 lines, 58 of them comment (~47%), and the comments are why-and-trap notes, none restating the code |
+| `source-file-size` v2 | yes | no finding. Largest file the range added is 124 lines, well under the threshold, and nothing in range grew an already-large file |
+| `plan-references-in-code` v1 | yes | one in-range advisory: `docs/development.md:209-211` links a phase plan as live procedure. The two instances in `tools/shellcheck-wrap.sh` were pre-existing and are already gone from `develop` |
+| `functional-test-coverage` v1 | yes | no finding. The mermaid script has no CLI surface of its own and the lane is its own test; the deletion of `test_render_review.py` was correct |
+| `readme-discipline` v2 | no material -- no merge touched `README.md` | not applicable |
+| `llm-doc-discipline` v1 | no material -- no merge touched `AGENTS.md` or `ARCHITECTURE.md` | not applicable |
+| `diagram-discipline` v1 | no material -- no diagram added in range | not applicable |
+| `plan-phase-references` v1 | yes | pass. Zero hits for "phase <number>" or named people across `README.md`, `AGENTS.md`, `ARCHITECTURE.md` and `docs/` outside `docs/plans/` |
+| `path-traversal-review` v1 | yes | compliant. `tools/mermaid-lint.sh` resolves each argument with `realpath --relative-to`, rejects a `../` prefix, and says why. Containment proved, not asserted |
+
+Versions found on each side, diffed rather than eyeballed.
+All twenty are byte-identical and every version matches:
+
+| File | Blocks (local = canonical) |
+|------|----------------------------|
+| `PUSH-AUDIT.md` | python-version-discipline v1, comment-proportion v2, source-file-size v2, plan-references-in-code v1, functional-test-coverage v1, readme-discipline v2, llm-doc-discipline v1, diagram-discipline v1, plan-phase-references v1, path-traversal-review v1 |
+| `PLAN-TEMPLATE.md` | plan-file-conventions v3, plan-push-audit-phase v5, plan-phase-landing v2, plan-status-vocabulary v1, subagent-execution-model v1, plan-planning-effort v1, subagent-step-guidance v1, subagent-model-roster v1, plan-review-checklist v1, plan-closeout-sections v1 |
+
+The blocks were enumerated from the files themselves. This
+plan's risk table names `plan-push-audit-phase` as v4; it is
+v5, and the plan's prose is what is stale.
+
+### The audit's own state at the time of the run
+
+`python3 scripts/audit-check.py --repo-path <kerbside>
+--repo-name kerbside` reports **78 checks: 63 pass, 13 not
+applicable, 2 fail, 0 error**. Dispositions:
+
+- `review-coverage` -- 135 of 390 in-scope files reviewed,
+  255 needing review. Left to kerbside#227 by master plan
+  decision 5, and the reason this plan can complete while it
+  fails.
+- `fork-guards` -- filed as kerbside#836. See *Filed*.
+
+Neither is a defect in this plan's diff. `sfui-vendor` passes
+("1 vendored sfui copy verbatim at canonical HEAD"); the
+stamp was re-measured on the day at `10f61a6`, equal to
+sfui's `develop` HEAD, and **#715 was open at the time of the
+run**. `plan-retirement` and `review-tracking-templates`, the
+two failures decision 7 was originally written about, were
+failing at the 2026-11-25 re-survey and both pass now.
+
+All twenty shared blocks in `PUSH-AUDIT.md` and
+`PLAN-TEMPLATE.md` are byte-identical to canonical at
+`origin/main`, versions included, verified by extracting each
+and diffing rather than by eye. The risk table predicted
+drift here; it did not materialise. `shakenfist/development`
+#518 is an open tripwire for exactly this check.
+
+### Floor checklist: kerbside
+
+1. **Audited under the current runbook.** Yes, decision 2:
+   today's `PUSH-AUDIT.md`, ten blocks.
+2. **Unattended paths reach a human.** As landed, nothing in
+   the range ran unattended; the mermaid lane's `push`
+   trigger arrived later (`63920cf`). Today's lane reports to
+   the Actions tab and commit status only, which is
+   acceptable for a lane that gates neither tier, and
+   `docs/testing.md` says how to make it gate.
+3. **No secret, token, private address or path.** No secret,
+   token, key, email or private hostname in any added line.
+   One low finding: 11 added lines carry absolute host paths
+   embedding a username, in the phase 1, 2 and 3 plan files,
+   all inside sub-agent step briefs. The username is already
+   public in commit metadata; the directory layout is the new
+   information.
+4. **Tests prove the behaviour.** The range adds no tests and
+   deletes one. The deletion was correct: the deleted test
+   imported `tools/render-review.py` by path and exercised
+   only its two functions, so it could not outlive it.
+5. **Nothing published.** Nothing in the range publishes. The
+   range removes one publisher: the deleted workflow's
+   14-day artefact upload of its own run log.
+
+### Floor checklist: upstream landing
+
+Step 6g confirmed the premise before reviewing: no push audit
+in `shakenfist/development` covers `223373f`, and PR #73's
+body carries *Why*, *What changed*, *Regression evidence* and
+*Known narrowness* but no audit section. So this is the
+review, not a citation (decision 3).
+
+1. **Audited under the current runbook.** Yes, but only
+   because step 6g did it here. The block's assumption that a
+   cross-repository landing audited itself does not hold for
+   #73.
+2. **Unattended paths reach a human.** No material: the diff
+   is a regex, a helper call and a test file, and adds no
+   workflow or scheduled job.
+3. **No secret, token, private address or path.** No
+   material, and none found.
+4. **Tests prove the behaviour.** This is the substance, and
+   it found a gap. The suite itself is sound: all 8 mutants
+   of the landed state were killed, and the one that removes
+   the prefix group fails three tests. Its coverage has the
+   hole, not its rigour. The wrapped-install test asserts
+   only the pinned `skillsaw==` form, so the unpinned form
+   that reads as an invocation goes unnoticed. Filed as
+   development#601.
+5. **Nothing published.** No material: the diff publishes
+   nothing.
+
+### The high finding, confirmed and already remediated
+
+Phase 5 shipped a real fork-pull-request exposure in
+`.github/workflows/mermaid-lint.yml`, and it is **worse than
+survey finding 5 records**. As `54e8d08` landed it the lane
+ran the checkout's own bash on a self-hosted VM with
+`actions/checkout@v7` at its default `persist-credentials:
+true`, and `tools/mermaid-lint.sh` ran `docker run` with
+**no** `--network none`, mounting the repository root --
+`.git/config` and its token included -- into a third-party
+container. `--network none` arrived five weeks later with
+`63920cf`. So exfiltration did not require editing the
+script, as the survey assumed; the container was handed the
+network and the credential.
+
+Fully closed on `develop`: `head.repo.full_name` guard,
+`persist-credentials: false`, SHA-pinned checkout, and the
+checker moved out of the checkout into
+`shakenfist/actions/mermaid-lint@main` (`078c057`). Decision
+5 governs: confirmed, not reopened, and found by a template
+re-sync seven weeks before this audit rather than by it.
+
+A second instance of the same pattern turned up. The comment
+`54e8d08` added at `mermaid-lint.yml:40` cited "the CI script
+rule in AGENTS.md". No such rule has ever been in
+`AGENTS.md`, nor in `.claude/CLAUDE.md` before `4fb6439`
+consolidated it; it exists only in the author's personal
+global configuration, which a contributor cannot read. It too
+is gone from `develop`, removed incidentally by `078c057`.
+
+Two defects phase 5 landed, both fixed by unrelated later
+work rather than by this plan. That is this audit's most
+durable result: a push audit at the end of a plan runs too
+late to be the thing that catches what the plan shipped.
+
+### Filed
+
+| Issue | What |
+|-------|------|
+| kerbside#836 | `fork-guards`: 20 fork-reachable jobs, no `.github/fork-posture.json` |
+| development#598 | `check_github_security()` does not check Dependabot |
+| development#599 | `check_github_security()` returns pass when its API call fails |
+| development#600 | `review-coverage` counts a mark without checking it was signed |
+| development#601 | `SKILLSAW_RUN_RE` matches an unpinned wrapped install as an invocation |
+
+The middle three are the master plan's *Future work* items.
+Step 6e established that none had ever been filed, across all
+of `shakenfist/development`'s issues open and closed, so
+closing this plan would have dropped all three.
+
+development#601 is a live defect in what phase 3 shipped: an
+unpinned `skillsaw` continuation line reads as an invocation,
+so a repository that installs the linter and never runs it
+passes the CI half of its own audit. The landed regex is not
+the single-anchor form this plan recorded; that claim is
+corrected at source. Mutation testing killed all 8 mutants,
+so the suite is sound and this is a coverage gap rather than
+a broken guard.
+
+kerbside#836 was filed rather than left to the audit. Decision
+7's test says to wait for "at least one daily audit run", and
+there is no daily run: `consistency-audit.yml` is weekly by
+deliberate choice, its own comment recording that a daily run
+"filed and closed issues faster than the fleet could absorb
+them". The test existed to avoid racing the audit to a
+same-day duplicate. With the next run days away there is no
+duplicate to race, so the condition it guarded cannot arise
+and waiting would only leave a failing check untracked --
+which is what decision 7 exists to prevent. Filed on that
+reading, with the duplicate risk noted in the issue.
+
+### To fix in the follow-up pull request
+
+None blocking; all advisory, and none is a defect in this
+plan's diff except where marked.
+
+- `docs/testing.md:122` describes the mermaid lane as
+  "pull_request and push to `develop`", path-filtered to
+  `**.md` excluding `REVIEWS.md`. The workflow also pushes on
+  `main` and filters on `.github/workflows/mermaid-lint.yml`
+  and `tools/mermaid-lint-exclude`.
+- `docs/development.md:188` calls the consistency audit
+  daily. It is weekly. This is the only instance outside a
+  plan archive, and the one worth fixing.
+- `docs/development.md`'s subcommand list omits `import`,
+  which `tools/review-tracking.sh` offers and
+  `prune-reviews.yml` runs.
+- `docs/development.md:209-211` links a *phase* plan as live
+  procedure for tranche ordering. `plan-phase-references`
+  prefers the master plan, and a phase-plan link breaks at
+  retirement.
+- `PUSH-AUDIT.md:555-559` and `ARCHITECTURE.md:220` cite six
+  protocol documents at paths that predate their move under
+  `docs/spice/`. Pre-existing, not in range.
+- The 11 absolute host paths of floor item 3. Note that a
+  sibling checkout has no repository-relative path, so the
+  fix is to name the repository and let the reader locate
+  their own clone, not to rewrite the paths. This plan's own
+  three instances were removed when the record was written,
+  so the advisory covers the phase 1, 2 and 3 files only.
+- `tools/mermaid-lint-exclude` is absent though the template
+  mandates it.
+
+### Declined, and why
+
+- **Re-fixing the mermaid exposure.** Decision 5. The fix is
+  merged; claiming the audit found it would be false.
+- **The `.vscode/review-scope.toml` exclusion of
+  `.github/exported-config/*`.** That archive records the
+  repository's own branch protection, so excluding it puts
+  the artefact that would show a posture regression outside
+  the review queue. The stated reason -- the settings are
+  reviewed on GitHub -- is defensible, and the archive is
+  machine-written, so a human attestation is weak evidence.
+  Recorded rather than changed.
+- **`scope-orphans` has no gate.** Nothing in
+  `.pre-commit-config.yaml`, `tox.ini` or `.github/` runs it;
+  enforcement is the weekly `review-scope-completeness`
+  audit. It fails loudly on malformed input rather than
+  reporting a false clean, which is the property that
+  matters.
+- **The `@main` reference in the mermaid action.** Mutable
+  tag on a self-hosted runner: supply-chain, outside this
+  range, and the template's own decision.
+
+### Corrections made to this plan at source
+
+Four, found by the steps themselves and applied as the audit
+ran: the skillsaw regex is not the single-anchor form
+(step 6g); kerbside *has* adopted the source-size ratchet,
+where the 6c row said it had not (step 6c); `plan-push-audit-
+phase` is at v5, not the v4 the risk table names (step 6e);
+and the plan's "daily" audit is weekly. Step 6c also
+corrected two corrections the management session had put into
+its brief -- the mermaid script *was* already a template copy
+when phase 5 landed it, and the stale plan references in
+`tools/shellcheck-wrap.sh` are already gone from `develop`,
+so there was nothing to file.
 
 ## Future work
 
-To be written by step 6h, if the audit raises anything that
-is neither fixed nor declined. The master plan's own *Future
-work* section already carries three upstream items that 6e
-checks for issues.
+Nothing beyond the five issues in *Filed* and the advisories
+in *To fix in the follow-up pull request*. The master plan's
+three upstream *Future work* items are now
+`shakenfist/development` #598, #599 and #600, and its
+`review-coverage` entry remains kerbside#227 by master plan
+decision 5.
 
 ## Back brief
 

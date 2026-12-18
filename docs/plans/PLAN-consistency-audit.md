@@ -246,7 +246,7 @@ to forcing it.
 | 3. Skillsaw CI detection, upstream | [PLAN-consistency-audit-phase-03-skillsaw-detection.md](PLAN-consistency-audit-phase-03-skillsaw-detection.md) | Complete | development 223373f (#73); kerbside 16e6173 (plan only) |
 | 4. Review scope and session scaffolding | [PLAN-consistency-audit-phase-04-review-coverage.md](PLAN-consistency-audit-phase-04-review-coverage.md) | Complete | ade2788 |
 | 5. Diagram discipline and mermaid linting | [PLAN-consistency-audit-phase-05-diagram-discipline.md](PLAN-consistency-audit-phase-05-diagram-discipline.md) | Complete | 54e8d08 |
-| 6. Push audit | [PLAN-consistency-audit-phase-06-push-audit.md](PLAN-consistency-audit-phase-06-push-audit.md) | In progress | |
+| 6. Push audit | [PLAN-consistency-audit-phase-06-push-audit.md](PLAN-consistency-audit-phase-06-push-audit.md) | Complete | |
 
 Phase sketches (to be expanded into per-phase plans):
 
@@ -405,9 +405,10 @@ ordering hazard it names resolves the other way round: phase
 1 does add three criteria to `PUSH-AUDIT.md`, but phase 5
 later added a fourth block to the same file, and the
 `plan-push-audit-phase` block in `PLAN-TEMPLATE.md` has since
-moved to v4. The audit therefore runs from the copy on
-`develop` today, a strict superset of the one phase 1
-produced, rather than from phase 1's.
+moved on again, and was at v5 when phase 6 ran. The audit
+therefore runs from the copy on `develop` today, a strict
+superset of the one phase 1 produced, rather than from phase
+1's.
 
 ### Phase status
 
@@ -635,9 +636,18 @@ implemented because the following statements will be true:
   shared blocks, byte-identical to their canonical copies.
 * `PLAN-TEMPLATE.md` carries the `plan-push-audit-phase`
   shared block, byte-identical to its canonical copy.
-* `kerbside/api/static/sfui/.sfui-commit` names the commit
-  at sfui's `develop` HEAD, and `tools/vendor.sh --check`
-  from a checkout at that commit reports no difference.
+* `kerbside/api/static/sfui/.sfui-commit` named the commit
+  at sfui's `develop` HEAD when this plan's work landed, and
+  `tools/vendor.sh --check` from a checkout at that commit
+  reported no difference. The criterion is satisfied by the
+  state at that moment rather than durably: sfui takes
+  commits, the stamp goes stale within days, and the
+  `sfui-vendor` audit has filed and closed nine issues
+  against it since phase 1. Holding it green is #715's job --
+  *Automate the sfui re-vendor instead of waiting for the
+  audit to notice*, open -- not this plan's. Measured at the
+  phase 6 push audit on 2026-12-18: stamp `10f61a6`, equal to
+  sfui's `develop` HEAD.
 * No file matching `pr-address-comments.yml`,
   `address-comments-with-claude.sh`, `render-review.py` or
   `review-schema.json` exists anywhere in the tree, and
