@@ -19,7 +19,7 @@ use tokio_rustls::TlsAcceptor;
 /// Load the proxy's TLS host certificate chain and private key and build a
 /// `TlsAcceptor` for the secure SPICE listener.
 ///
-/// The process-wide rustls crypto provider (ring) must already be installed
+/// The process-wide rustls crypto provider (aws-lc-rs) must already be installed
 /// before calling this (done once in `main`); `ServerConfig::builder()`
 /// resolves to that default provider.
 ///

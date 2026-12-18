@@ -52,8 +52,13 @@ tokio-util = "0.7"
 # `prefer-post-quantum` feature, so keep the defaults on. It adds no C build
 # to this proxy, which already links aws-lc-sys because tokio-rustls's
 # default features enable it (`cargo tree -i aws-lc-sys`). The ryll library
-# crates enable no provider feature, so the provider is the embedder's to
-# choose; see ryll's design decision 30.
+# crates enable no provider feature, because one in a library would choose the
+# crypto library for every consumer, so main() must install a provider before
+# the first rustls config is built (`tls.rs::load_acceptor`, at startup), or
+# rustls panics with "no process-level CryptoProvider available".
+# ryll records that choice under "The embedder chooses the rustls crypto
+# provider" in
+# https://github.com/shakenfist/ryll/blob/develop/docs/design-decisions.md
 rustls = { version = "0.23", features = ["aws_lc_rs"] }
 rustls-pemfile = "2"
 
@@ -134,5 +139,5 @@ protoc-bin-vendored = "3"
 # Python side's generated kerbside/rpc/contract.py constant before launching
 # this binary). Deliberately a build-dependency only: the hashing happens at
 # compile time, so there is no reason to pull sha2 into the runtime dependency
-# tree alongside ring/rustls.
+# tree alongside aws-lc-rs/rustls.
 sha2 = "0.11"
