@@ -217,8 +217,9 @@ SPICE wire-format parsing lives in the Rust proxy, which reuses the ryll
 `rust/kerbside-proxy/Cargo.toml`) for the link handshake, ticket
 decryption, mini-header framing, and per-channel message types. The
 firewall's L1 message-type grammar is derived from that crate in
-`rust/kerbside-proxy/src/allowlist.rs`. See `docs/channel-protocols.md`
-and `docs/spice-link-protocol.md` for the protocol reference.
+`rust/kerbside-proxy/src/allowlist.rs`. See
+`docs/spice/channel-protocols.md` and
+`docs/spice/spice-link-protocol.md` for the protocol reference.
 
 **Channels the proxy models:**
 
