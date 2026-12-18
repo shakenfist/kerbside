@@ -13,7 +13,7 @@
 # and the built-in frontend in Docker 23+ already supports everything
 # used here. demo/README.md states the version requirement.
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # The Debian package set is taken from bindep.txt rather than guessed.
 # It exists because mysqlclient ships no wheel: every install builds it
