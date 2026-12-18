@@ -53,9 +53,13 @@ tokio-util = "0.7"
 # to this proxy, which already links aws-lc-sys because tokio-rustls's
 # default features enable it (`cargo tree -i aws-lc-sys`). The ryll library
 # crates enable no provider feature, because one in a library would choose the
-# crypto library for every consumer, so main() must install a provider before
-# the first rustls config is built (`tls.rs::load_acceptor`, at startup), or
-# rustls panics with "no process-level CryptoProvider available".
+# crypto library for every consumer, so main() must install a provider at
+# startup for the ryll client code on the backend leg, which builds its rustls
+# config from the process default (or rustls panics with "no process-level
+# CryptoProvider available"). The proxy's own server config names the provider
+# explicitly in `tls.rs::load_acceptor`: 0.23.49 deprecated the builders that
+# resolve the process default, and CI's `clippy -D warnings` makes that a
+# build failure.
 # ryll records that choice under "The embedder chooses the rustls crypto
 # provider" in
 # https://github.com/shakenfist/ryll/blob/develop/docs/design-decisions.md

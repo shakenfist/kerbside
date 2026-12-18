@@ -143,9 +143,9 @@ enum Command {
 }
 
 fn install_crypto_provider() {
-    // Explicit rather than implicit: quinn's rustls-aws-lc-rs feature makes
-    // the provider available, but the process default has to be installed
-    // before any rustls config is built.
+    // The bench's own configs name the provider explicitly; this installs the
+    // process default so any quinn or rustls path that still resolves it gets
+    // aws-lc-rs rather than panicking.
     if rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .is_err()

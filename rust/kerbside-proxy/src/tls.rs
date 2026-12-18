@@ -87,10 +87,6 @@ mod tests {
     /// through `load_acceptor` without error.
     #[test]
     fn load_acceptor_from_self_signed_cert() {
-        // The crypto provider must be installed before building any TLS
-        // config; idempotent via `let _`, mirroring main.rs.
-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-
         let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()])
             .expect("rcgen self-signed cert");
 
