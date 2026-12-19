@@ -202,7 +202,7 @@ RELAY_ENDED_ORACLE = 'relay ended'
 
 # The ryll protocol crate's client, which the proxy dials the backend with,
 # logs these; deploy-kerbside.sh raises that module to debug so that it
-# does. They are not this repository's text, and the crate is rev-pinned
+# does. They are not this repository's text, and the crate is pinned
 # in rust/kerbside-proxy/Cargo.toml, so a reword arrives with a pin bump
 # and nothing here flags it. Each is a positive oracle, so a stale needle
 # fails closed, as a harness fault. A tunnelled target is named

@@ -184,8 +184,8 @@ has these reasons:
   host_subject: certificate subject does not match expected "<pin>": ...))`,
   so the event alone says the pin caused the refusal and names the subject
   expected; the proxy's log line `TLS: rejecting certificate: pinned
-  host_subject ...` says the same. There is no separate audit event type, as there was none in
-  the Python proxy.
+  host_subject ...` says the same. There is no separate audit event type,
+  as there was none in the Python proxy.
 - **oVirt's subjects need no normalisation.** The oVirt API reports
   `host.certificate.subject` already in the spice-common form
   (`O=local,CN=ovirt.local` from the oVirt CI engine, 2026-07-17), so the

@@ -2,7 +2,8 @@
 #   - build-essential + pkg-config: standard native build toolchain.
 #   - git: for a temporary git pin of a ryll crate (see Cargo.toml).
 #   - ca-certificates: TLS trust for crates.io and any git fetch.
-# The rustls `ring` provider needs no OpenSSL or cmake, and protoc is vendored
+# The rustls aws-lc-rs provider needs no OpenSSL (it builds its own C and
+# assembly with build-essential), and protoc is vendored
 # via the protoc-bin-vendored build-dependency, so no protobuf package is
 # needed. Source is mounted at run time (see the Makefile), not COPYed in.
 #

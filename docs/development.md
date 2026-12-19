@@ -782,10 +782,10 @@ proposes each new ryll release as one pull request that moves all three
 and the `Cargo.lock`. The exact pin is load-bearing: `dev-proxy-wheel.yml`
 does not publish on a lockfile-only change, so a ryll update has to edit
 `Cargo.toml`. To take ryll work that is not yet released, cut a ryll
-release; a temporary git `rev` pin works too, but Renovate cannot bring it
-forward to the next release, so replace it with the release once there is
-one. CI
-runs fmt/clippy/test/build via `.github/workflows/rust.yml`; end-to-end
+release; a temporary git `rev` pin works too (rev-pin all three, or the
+transcode build resolves two copies of the protocol crate), but Renovate
+cannot bring it forward to the next release, so replace it with the release
+once there is one. CI runs fmt/clippy/test/build via `.github/workflows/rust.yml`; end-to-end
 verification against qemu is [direct-qemu-harness.md](direct-qemu-harness.md).
 
 ### Packaging and release

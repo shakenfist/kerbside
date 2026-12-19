@@ -22,7 +22,10 @@ path = "src/main.rs"
 # Renovate proposes the three as one pull request (the "ryll" group in
 # renovate.json), which a caret range would let drift apart through lockfile
 # maintenance. Taking unreleased ryll work means cutting a ryll release, or a
-# temporary git `rev` pin that Renovate cannot bring forward again.
+# temporary git `rev` pin of all three crates (a partial pin resolves two
+# copies of the protocol crate) that Renovate cannot bring forward again. Drift
+# between the three shows up only in the `transcode` CI steps, as a type
+# mismatch at the `DisplayChannel::new` boundary, not in the default build.
 shakenfist-spice-protocol = "=0.4.0"
 
 # The transcoding display channel (src/transcode/, behind the `transcode`

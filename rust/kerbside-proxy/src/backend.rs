@@ -56,7 +56,7 @@ use crate::session::SharedState;
 /// covers only the client leg.
 ///
 /// The crate does bound its own stages, but not the attempt as a whole: at the
-/// pinned rev `connect_channel` applies `DIAL_TIMEOUT` to the dial and
+/// pinned release `connect_channel` applies `DIAL_TIMEOUT` to the dial and
 /// `HANDSHAKE_TIMEOUT` separately to each of the TLS handshake, the link
 /// exchange and ticket authentication, 15 s apiece. A backend that stalls each
 /// stage just short of its limit can therefore take about a minute. This is
@@ -600,8 +600,9 @@ fn set_backend_rcvbuf(stream: &SpiceStream, bytes: u32, connection_ref: &str) {
 /// The audit message for a failed hypervisor connect. Rendered with `{:#}`
 /// so the whole error chain survives: ryll wraps each connect stage in
 /// context ("TLS handshake with <addr>"), and plain Display prints only that
-/// outermost context, dropping the cause an operator needs (rustls's
-/// `NotValidForName` for a host_subject mismatch, an unknown CA, and so on).
+/// outermost context, dropping the cause an operator needs (ryll's
+/// `pinned host_subject: certificate subject does not match ...` for a
+/// subject mismatch, rustls's `UnknownIssuer` for an unknown CA, and so on).
 fn connect_failure_message(err: &Error) -> String {
     format!("Hypervisor connection failed: {err:#}")
 }
