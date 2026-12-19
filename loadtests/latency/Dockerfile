@@ -4,7 +4,7 @@
 # Clone from main HEAD — no pinned ref, by design: ryll cuts no release
 # tags to pin to, and pinning a commit is worth its upkeep only once an
 # unpinned build has failed to reproduce.
-FROM rust:1.97-trixie AS builder
+FROM rust:1.99-trixie AS builder
 
 # System build dependencies required by the ryll workspace:
 #   pkg-config    — locates system libs for build scripts
