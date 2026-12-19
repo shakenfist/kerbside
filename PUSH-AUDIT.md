@@ -551,13 +551,8 @@ edit -- the canonical copy lives in shakenfist/development at
   documented in `docs/development.md` instead.
 - Protocol documentation in `docs/` is consistent with
   the implementation. In particular: if a packet type,
-  capability, or channel was touched, the matching
-  page (`docs/channel-protocols.md`,
-  `docs/spice-link-protocol.md`,
-  `docs/vd-agent-protocol.md`,
-  `docs/compression-protocols.md`,
-  `docs/usb-redirection.md`, `docs/scancodes.md`) has
-  been reviewed.
+  capability, or channel was touched, the matching page
+  under `docs/spice/` has been reviewed.
 - Plan files in `docs/plans/` are up to date —
   completed phases are marked complete, deferred items
   are listed.

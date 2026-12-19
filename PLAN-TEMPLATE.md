@@ -566,10 +566,9 @@ implemented because the following statements will be true:
   or the SPICE proxy contract.
 * Documentation in `docs/` has been updated to describe
   any new features or configuration options. If protocol
-  documentation in `docs/channel-protocols.md`,
-  `docs/spice-link-protocol.md`, or related files is
-  affected, it has been updated and cross-checked against
-  the implementation.
+  documentation under `docs/spice/` is affected, it has
+  been updated and cross-checked against the
+  implementation.
 * If the changes affect the hypervisor-facing contract,
   the relevant patches in `shakenfist/kerbside-patches`
   have been reviewed and updated if needed.
