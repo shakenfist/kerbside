@@ -785,7 +785,9 @@ does not publish on a lockfile-only change, so a ryll update has to edit
 release; a temporary git `rev` pin works too (rev-pin all three, or the
 transcode build resolves two copies of the protocol crate), but Renovate
 cannot bring it forward to the next release, so replace it with the release
-once there is one. CI runs fmt/clippy/test/build via `.github/workflows/rust.yml`; end-to-end
+once there is one.
+
+CI runs fmt/clippy/test/build via `.github/workflows/rust.yml`; end-to-end
 verification against qemu is [direct-qemu-harness.md](direct-qemu-harness.md).
 
 ### Packaging and release

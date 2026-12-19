@@ -10,7 +10,7 @@ picks between them on whether the target carries a tunnel.
 A direct target is conditional in four ways. The proxy dials the
 insecure port first and escalates to TLS only inside
 `if !is_need_secured(&first_err) || target.secure_port == 0 { return
-Err(first_err); }` (:341, in `connect_direct`, :317-364), so TLS
+Err(first_err); }` (:341, in `connect_direct`, :317-361), so TLS
 happens when the hypervisor rejects plaintext by asking for a secure
 connection and there is a secure port to escalate to. The exception
 is a target with a secure port and no insecure one at all

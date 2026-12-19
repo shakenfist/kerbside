@@ -36,6 +36,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{anyhow, Error, Result};
+use shakenfist_spice_protocol::SpiceError;
 use shakenfist_spice_protocol::link::{LinkRefusal, SpiceLinkReply, SpiceStream};
 use shakenfist_spice_protocol::proxy::parse_proxy_uri;
 use shakenfist_spice_protocol::{ChannelType, ConnectionConfig, SpiceClient};
@@ -73,7 +74,7 @@ fn is_need_secured(err: &Error) -> bool {
     err.chain().any(|cause| {
         matches!(
             cause.downcast_ref::<LinkRefusal>(),
-            Some(LinkRefusal::NeedSecured)
+            Some(LinkRefusal::NeedSecured | LinkRefusal::Other(SpiceError::NeedSecured))
         )
     })
 }
@@ -523,9 +524,8 @@ fn log_backend_caps(
 ///
 /// Bounded by `BACKEND_CONNECT_TIMEOUT` so a hypervisor that accepts TCP but
 /// stalls the handshake cannot pin the connection's permit forever. A timeout
-/// is a hard failure -- its message deliberately does not match
-/// `is_need_secured`, so a stalled insecure attempt is not mistaken for a
-/// "requires TLS" signal and does not trigger the secure retry.
+/// is a hard failure: it carries no `LinkRefusal`, so it cannot trigger the
+/// secure retry.
 async fn connect_once(
     config: &ConnectionConfig,
     link: &BackendLink,
@@ -648,7 +648,6 @@ mod tests {
     use super::*;
     use anyhow::anyhow;
     use shakenfist_spice_protocol::proxy::HttpProxy;
-    use shakenfist_spice_protocol::SpiceError;
 
     /// A stand-in for a signed CONNECT host, shaped like Proxmox's. It must
     /// never appear in an error kerbside builds.
@@ -716,6 +715,12 @@ mod tests {
     }
 
     #[test]
+    fn is_need_secured_matches_the_other_spelling() {
+        let err = Error::from(LinkRefusal::Other(SpiceError::NeedSecured));
+        assert!(is_need_secured(&err));
+    }
+
+    #[test]
     fn is_need_secured_matches_down_the_chain() {
         let wrapped = Error::from(LinkRefusal::NeedSecured).context("connecting backend channel");
         assert!(is_need_secured(&wrapped));
@@ -749,6 +754,9 @@ mod tests {
         )));
     }
 
+    // The next three pass bare strings, which can never downcast to a
+    // `LinkRefusal`: they guard against regressing to text matching, and
+    // the typed cases above are what prove the matcher.
     #[test]
     fn is_need_secured_rejects_unrelated_errors() {
         assert!(!is_need_secured(&anyhow!("connection refused")));

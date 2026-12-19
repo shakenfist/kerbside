@@ -917,9 +917,10 @@ mod handshake_tests {
 
     /// A tunnelled target dials only its proxy, asks it for the connect
     /// host on the secure port, and makes exactly one attempt. The proxy's
-    /// refusal reads like the crate's "requires TLS" error, which would
-    /// trigger the insecure-first retry of a direct target; a tunnel must
-    /// not retry, and must never reach the hypervisor address directly.
+    /// refusal text once matched the text-based "requires TLS" detector, so it
+    /// stays as a regression fixture; a tunnel must make exactly one attempt
+    /// whatever the refusal says, and never reach the hypervisor address
+    /// directly.
     #[tokio::test]
     async fn tunnelled_target_dials_only_its_proxy_once() {
         tokio::time::timeout(TEST_TIMEOUT, async {
