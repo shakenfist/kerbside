@@ -151,7 +151,7 @@ exit 1
 """
 
 # A random canary per run: the tests assert it never reaches the artifacts.
-_SECRET = 'canary-%s' % uuid.uuid4().hex
+_CANARY = 'canary-%s' % uuid.uuid4().hex
 
 # Larger than any pipe buffer, so a check that pipes sed into grep -q under
 # pipefail fails open on it.
@@ -194,7 +194,7 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
 
     def assertNoSecret(self, gathered):
         for name, content in gathered.items():
-            self.assertNotIn(_SECRET, content, '%s kept the secret' % name)
+            self.assertNotIn(_CANARY, content, '%s kept the canary' % name)
 
     def test_unquoted_value_in_a_json_message_is_redacted_and_passes(self):
         """SF's config dump: the value runs up to the JSON string's close."""
@@ -202,7 +202,7 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
             '{"function": "startup_tasks", "message": "Configuration item '
             'MARIADB_PASSWORD = %s", "exception_class": null}\n'
             '{"message": "Configuration item PASSWORD = %s"}\n'
-            % (_SECRET, _SECRET)) + _PADDING
+            % (_CANARY, _CANARY)) + _PADDING
         result, gathered = self._gather(journal)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn('sf-daemons.journal', gathered)
@@ -211,7 +211,7 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
 
     def test_value_in_escaped_quotes_is_redacted_whole(self):
         journal = ('{"message": "body {\\"password\\": \\"%s\\"}"}\n'
-                   '{"message": "argv password=\\"%s\\""}\n' % (_SECRET, _SECRET))
+                   '{"message": "argv password=\\"%s\\""}\n' % (_CANARY, _CANARY))
         result, gathered = self._gather(journal)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertNoSecret(gathered)
@@ -224,7 +224,7 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
             'run --password %s\n'
             'mysql+pymysql://kerbside:%s@127.0.0.1/kerbside\n'
             'spice password not supported\n'
-            % ((_SECRET,) * 5))
+            % ((_CANARY,) * 5))
         result, gathered = self._gather(journal)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertNoSecret(gathered)
@@ -235,17 +235,17 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
         The leak is on the first line and the padding follows it, which is
         the arrangement a piped grep -q missed.
         """
-        journal = 'password = "%s and the rest\n' % _SECRET + _PADDING
+        journal = 'password = "%s and the rest\n' % _CANARY + _PADDING
         result, gathered = self._gather(journal)
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn('a secret survived redaction in sf-daemons.journal', result.stderr)
         self.assertNotIn('sf-daemons.journal', gathered)
         self.assertNoSecret(gathered)
-        self.assertNotIn(_SECRET, result.stdout + result.stderr)
+        self.assertNotIn(_CANARY, result.stdout + result.stderr)
 
     def test_split_value_behind_an_escaped_key_fails_the_gather(self):
         """The check must recognise an escaped key without the redaction's help."""
-        journal = '{"message": "{\\"password\\": \\"%s and the rest"}\n' % _SECRET
+        journal = '{"message": "{\\"password\\": \\"%s and the rest"}\n' % _CANARY
         result, gathered = self._gather(journal)
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertNotIn('sf-daemons.journal', gathered)
