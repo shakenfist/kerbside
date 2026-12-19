@@ -55,9 +55,9 @@
 #   tree below, it executes in our CI and decides whether a merge is
 #   allowed, so a copy that has drifted from the template is exactly
 #   what a local reviewer should be the one to notice.
-#   tools/mermaid-lint.sh is the other template copy carried here and
-#   is in scope for the same reason, so excluding this one would be
-#   the odd case.
+#   The other template copies carried here -- tools/mermaid-lint.sh,
+#   tools/review-tracking.sh and the rest named in
+#   tools/comment-block-exclude -- are in scope for the same reason.
 #
 # What is excluded, and why. Each entry is a decision somebody made;
 # a file that matches nothing in `include` is not a decision, which
@@ -96,20 +96,16 @@
 #   fails the audit until somebody weighs it: these icons are pulled
 #   into pages with {% include %}, so a file of that kind can carry
 #   Jinja or <script> and would then be web surface, not artwork.
-# - tools/source-size-baseline -- rewritten whole by
-#   tools/source-size-ratchet.py on every --init or --update, so no
-#   review mark on it survives. The hand edits it does take -- raising
-#   an entry, or adding a file that has just crossed 1,500 lines -- are
-#   one-line diffs reviewed in the pull request that makes them. Left
-#   in scope it would sit in the review queue permanently stale. It
-#   carries no extension, so nothing in `include` matches it and the
-#   review-scope-completeness audit would otherwise call it an orphan.
-#   tools/source-size-exclude is the opposite case and is included.
-# - tools/comment-block-baseline -- excluded for the same reason as
-#   tools/source-size-baseline above: the tool rewrites it whole, and
-#   a hand edit to it is a one-line diff reviewed in the pull request
-#   that makes it. tools/comment-block-exclude is the opposite case
-#   and is included.
+# - tools/source-size-baseline and tools/comment-block-baseline --
+#   rewritten whole by tools/source-size-ratchet.py on every --init or
+#   --update, so no review mark on them survives. The hand edits they
+#   do take -- raising an entry, or adding a file that has just crossed
+#   1,500 lines -- are one-line diffs reviewed in the pull request that
+#   makes them. Left in scope they would sit in the review queue
+#   permanently stale. They carry no extension, so nothing in `include`
+#   matches them and the review-scope-completeness audit would
+#   otherwise call them orphans. tools/source-size-exclude and
+#   tools/comment-block-exclude are the opposite case and are included.
 # - AUTHORS and LICENSE -- not authored here.
 include = [
     # Executable artifacts.

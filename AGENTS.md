@@ -253,7 +253,7 @@ https://www.spice-space.org/spice-protocol.html.
   that file in the same pull request and justifying it in the
   description. Only the languages the ratchet counts are measured, so
   YAML, Jinja and HTML are on you rather than on the tool. A comment
-  block over fifteen lines is ratcheted the same way, against
+  block over 15 lines is ratcheted the same way, against
   `tools/comment-block-baseline`: lengthening or adding one fails the
   hook until its entry is raised by hand.
   `tools/source-size-ratchet.py` is a verbatim copy of

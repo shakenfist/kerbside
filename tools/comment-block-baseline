@@ -16,15 +16,13 @@
 85 25 .github/workflows/direct-qemu-functional.yml
 199 41 .github/workflows/functional-tests.yml
 46 30 .github/workflows/nightly-watchdog.yml
-110 54 .github/workflows/pr-re-review.yml
-18 18 .github/workflows/pr-retest.yml
 16 16 .github/workflows/proxmox-functional.yml
 16 16 .github/workflows/pypi-storage-check.yml
 28 28 .github/workflows/release.yml
 90 24 .github/workflows/sf-e2e-functional.yml
 56 39 .gitleaks.toml
 34 17 .pre-commit-config.yaml
-113 113 .vscode/review-scope.toml
+109 109 .vscode/review-scope.toml
 52 36 ansible/roles/kerbside/tasks/bootstrap.yml
 68 35 ansible/roles/kerbside/tasks/register.yml
 23 23 ansible/roles/kerbside/tasks/validate.yml

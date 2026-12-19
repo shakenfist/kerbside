@@ -19,6 +19,8 @@ kerbside/api/static/sfui/
 .github/workflows/export-repo-config.yml
 .github/workflows/mermaid-lint.yml
 .github/workflows/pin-indirect-dependencies.yml
+.github/workflows/pr-re-review.yml
+.github/workflows/pr-retest.yml
 .github/workflows/prune-reviews.yml
 tools/ci-prune-reviews.sh
 tools/mermaid-lint.sh

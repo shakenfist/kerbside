@@ -112,6 +112,17 @@ class ThresholdInStepTestCase(testtools.TestCase):
             'these files no longer mention the threshold at all, so nothing holds them in step: %r'
             % (missing,))
 
+    def test_the_block_threshold_is_spelled_as_documented(self):
+        """AGENTS.md and docs/development.md say "N lines" for BLOCK_THRESHOLD."""
+        wanted = '%d lines' % source_size_ratchet.BLOCK_THRESHOLD
+        for name in ('AGENTS.md', 'docs/development.md'):
+            with open(os.path.join(self.root, name), encoding='utf-8') as f:
+                text = ' '.join(f.read().split())
+            self.assertIn(
+                wanted, text,
+                '%s no longer says "%s"; BLOCK_THRESHOLD is re-synced from shakenfist/development, '
+                'so fix the documentation to match it' % (name, wanted))
+
 
 class ExcludePatternsTestCase(testtools.TestCase):
     """Every pattern in tools/source-size-exclude earns its place.
@@ -144,7 +155,13 @@ class ExcludePatternsTestCase(testtools.TestCase):
             'these patterns in tools/source-size-exclude match no tracked source file; the tree has '
             'moved on and the exclusion should go, or be respelled: %r' % (measured.unused,))
 
-        # measure() returning nothing would make the assertion above
+        self.assertEqual(
+            [], measured.comment_unused,
+            'these patterns in tools/comment-block-exclude match no tracked source file; the tree has '
+            'moved on and the exclusion should go, or be respelled: %r' % (measured.comment_unused,))
+
+        # measure() returning nothing would make the assertions above
         # vacuous, and would mean the ratchet is measuring an empty
         # tree in CI too.
         self.assertGreater(len(measured.counts), 100)
+        self.assertGreater(len(measured.blocks), 0)

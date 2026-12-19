@@ -1102,7 +1102,7 @@ the one to notice.
 
 The same script ratchets comment blocks. A block is a run of full-line
 `#` or `//` comments (not `///` or `//!` doc comments) with no code
-line between them, and one over fifteen lines is oversize.
+line between them, and one over 15 lines is oversize.
 `tools/comment-block-baseline` lists every file holding one, with the
 total length of its oversize blocks and the length of its longest.
 Either number rising past its entry fails the hook and the
@@ -1117,8 +1117,8 @@ welcome, and `--update` then tightens its entry.
 in the format of `tools/source-size-exclude`, and holds the vendored
 sfui tree and the byte-identical copies of shakenfist/development
 templates, whose comments can only change in the template. Like the
-length baseline, the comment baseline is out of
-review scope and the exclude file is in it.
+length baseline, the comment baseline is out of review scope and the
+exclude file is in it.
 
 ### Keeping the threshold and the prose in step
 
@@ -1129,7 +1129,9 @@ here may edit. A template bump therefore arrives as a re-sync and
 would leave every one of them quietly wrong, so
 `kerbside/tests/unit/test_source_size_ratchet.py` fails when any of
 them disagrees with the script, or stops naming the threshold at all.
-The baseline's own header needs no such check: the tool rewrites it.
+`BLOCK_THRESHOLD`, the comment-block length spelled "15 lines" in
+`AGENTS.md` and this page, is held by the same test. The baseline's own
+header needs no such check: the tool rewrites it.
 `PUSH-AUDIT.md` states the threshold inside a shared block, which
 arrives from the same re-sync.
 

@@ -85,6 +85,11 @@ MUTATIONS = [
      'AGENTS.md', 'A source file over 1,500 lines is listed in',
      'A long source file is listed in'),
 
+    # The comment-block threshold is a second constant in the same
+    # template copy, spelled in two documents.
+    ('BLOCK_THRESHOLD bumped upstream with no documentation change',
+     'tools/source-size-ratchet.py', 'BLOCK_THRESHOLD = 15', 'BLOCK_THRESHOLD = 20'),
+
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it
     # look like it still checks something.
@@ -97,6 +102,11 @@ MUTATIONS = [
      'tools/source-size-exclude', 'kerbside/api/static/sfui/', 'kerbside/api/statics/sfui/'),
     ('an exclusion left behind for a tree that no longer exists',
      'tools/source-size-exclude', 'kerbside/api/static/sfui/',
+     'kerbside/api/static/sfui/\nkerbside/api/static/oldui/'),
+    ('a comment-pass exclusion left behind for a file that no longer exists',
+     'tools/comment-block-exclude', 'tools/mermaid-lint.sh', 'tools/mermaid-lint-gone.sh'),
+    ('a bogus glob added to the comment-pass exclude file',
+     'tools/comment-block-exclude', 'kerbside/api/static/sfui/',
      'kerbside/api/static/sfui/\nkerbside/api/static/oldui/'),
 ]
 
