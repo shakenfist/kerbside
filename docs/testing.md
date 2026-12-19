@@ -119,7 +119,7 @@ nothing worth saving.
 | `sf-e2e-functional.yml` | pull_request, merge_group, workflow_dispatch (the conductor's nightly dispatch of `develop`, or one by hand) | smoke |
 | `rust.yml` | push and pull_request, path-filtered to `rust/**` and the proto | neither (advisory) |
 | `demo-compose.yml` | push and pull_request, path-filtered to `demo/**`, `tools/demo/**`, the migrations, the proto, `pyproject.toml` and `docs/installation.md`, against the checkout; plus a nightly cron and `workflow_dispatch` against the *released* package, see "The compose demo lane's two modes" below | neither (advisory) |
-| `mermaid-lint.yml` | pull_request and push to `develop`, path-filtered to `**.md` excluding `REVIEWS.md`; workflow_dispatch | neither (advisory) |
+| `mermaid-lint.yml` | pull_request, and push to `develop` and `main` (the template ships both branch names, and the one a repository does not have never matches), both path-filtered to `**.md`, the workflow itself and `tools/mermaid-lint-exclude`, excluding `REVIEWS.md`; workflow_dispatch | neither (advisory) |
 | `dev-proxy-wheel.yml` | push to develop, path-filtered to the proxy binary's inputs; workflow_dispatch (dry-run by default) | neither |
 | `codeql-analysis.yml` | push, pull_request, weekly | neither |
 | `prune-reviews.yml` | push to develop | neither |
