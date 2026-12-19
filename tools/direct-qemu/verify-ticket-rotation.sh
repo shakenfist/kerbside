@@ -224,7 +224,7 @@ echo "[verify-rotation] baseline: qemu holds $(echo "${BASELINE_CHANNELS}" | wc 
 indent <<< "${BASELINE_CHANNELS}"
 # channel-type 1 is main and 2 is display (spice-protocol's SPICE_CHANNEL_*).
 for want in 1 2; do
-    if ! echo "${BASELINE_CHANNELS}" | awk '{print $2}' | grep -qx "${want}"; then
+    if ! grep -qx "${want}" <<< "$(echo "${BASELINE_CHANNELS}" | awk '{print $2}')"; then
         fail "the baseline has no channel of type ${want}"
     fi
 done

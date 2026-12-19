@@ -155,7 +155,7 @@ set -e
 
 heading "Tempest exit status: ${status}"
 if [ -d ".stestr" ]; then
-    cp -r .stestr "${log_dir}/" || true
+    cp -R .stestr "${log_dir}/" || true
 fi
 
 exit "${status}"

@@ -131,9 +131,9 @@ while IFS= read -r -d '' f; do
     # workflow log, which is as public as the artifact. The file is deleted
     # rather than the gather failed, because the upload step runs regardless
     # and the other files are still worth having.
-    if sed -E -e "s/(${LEAK_SHAPE})[[:space:]]*REDACTED([^[:alnum:]'\"]|$)/ /gI" \
-            -e "s#://[^:/@[:space:]]+:REDACTED@# #g" "${f}" \
-            | grep -qiE "${LEAK_SHAPE}|${URL_LEAK_SHAPE}"; then
+    if grep -qiE "${LEAK_SHAPE}|${URL_LEAK_SHAPE}" \
+            <<< "$(sed -E -e "s/(${LEAK_SHAPE})[[:space:]]*REDACTED([^[:alnum:]'\"]|$)/ /gI" \
+                -e "s#://[^:/@[:space:]]+:REDACTED@# #g" "${f}")"; then
         echo "[sf-e2e] ERROR: a secret survived redaction in" \
             "$(basename "${f}"); not uploading it" >&2
         rm -f "${f}"

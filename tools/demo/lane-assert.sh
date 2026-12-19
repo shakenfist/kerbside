@@ -366,14 +366,14 @@ docker compose start spice-target > /dev/null \
 # failure and be attributed to the mint guard -- the same
 # wrong-attribution shape as findings 13 and 14.
 for _ in $(seq 1 60); do
-    if docker compose ps --status running --services 2> /dev/null \
-            | grep -qx 'spice-target'; then
+    if grep -qx 'spice-target' \
+            <<< "$(docker compose ps --status running --services 2> /dev/null)"; then
         break
     fi
     sleep 1
 done
-if docker compose ps --status running --services 2> /dev/null \
-        | grep -qx 'spice-target'; then
+if grep -qx 'spice-target' \
+        <<< "$(docker compose ps --status running --services 2> /dev/null)"; then
     ok 'spice-target came back after the restart'
 else
     bad 'spice-target did not come back after the restart'
