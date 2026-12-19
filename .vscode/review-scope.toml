@@ -101,12 +101,11 @@
 #   --update, so no review mark on them survives. The hand edits they
 #   do take -- raising an entry, adding a file that has just crossed
 #   1,500 lines, or one that has acquired a comment block over 15 lines
-#   -- are one-line diffs reviewed in the pull request that
-#   makes them. Left in scope they would sit in the review queue
-#   permanently stale. They carry no extension, so nothing in `include`
-#   matches them and the review-scope-completeness audit would
-#   otherwise call them orphans. tools/source-size-exclude and
-#   tools/comment-block-exclude are the opposite case and are included.
+#   -- are one-line diffs reviewed in the pull request that makes them.
+#   Left in scope they would sit in the review queue permanently stale.
+#   They carry no extension, so nothing in `include` matches them and
+#   the review-scope-completeness audit would call them orphans. The
+#   two *-exclude files are the opposite case and are included.
 # - AUTHORS and LICENSE -- not authored here.
 include = [
     # Executable artifacts.
