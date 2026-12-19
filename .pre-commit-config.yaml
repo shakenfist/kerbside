@@ -31,7 +31,7 @@ repos:
   # disagree, so a hand bump of one of them is caught rather than
   # having to be remembered.
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
         files: ^(tools|demo)/
