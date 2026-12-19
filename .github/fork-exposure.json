@@ -1,0 +1,82 @@
+{
+  "codeql-analysis.yml:analyze": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out with fetch-depth 2 and runs git checkout HEAD^2 to put the pull request's head in the tree, then runs CodeQL init for actions, javascript-typescript, python and rust and codeql-action/autobuild. Autobuild resolves the branch's crates and compiles their build scripts and proc-macros on the static runner, so the branch chooses dependencies and its code executes. Unguarded; a fork's run waits for approval."
+  },
+  "demo-compose.yml:demo": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the branch and runs tools/demo/install-docker.sh, probe-runner.sh, pair-proxy.sh, lane-up.sh, lane-assert.sh and redact-artifacts.sh from it, which build and start the branch's demo/ docker compose stack. Only ryll comes from elsewhere, a clone of ryll main. Unguarded; a fork's run waits for approval."
+  },
+  "direct-qemu-functional.yml:check_paths": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch so a pinned dorny/paths-filter can read the diff, then echoes the filter's output. Nothing from the checkout executes."
+  },
+  "direct-qemu-functional.yml:direct-qemu-lane": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the branch, pip installs it into a venv, builds the proxy wheel from the branch's rust/ with maturin, and runs tools/direct-qemu/*.sh and smoke-client.py from the checkout against a local qemu, with sudo available on the runner. Unguarded; a fork's run waits for approval."
+  },
+  "direct-qemu-functional.yml:can_enqueue_direct_qemu": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Gate job: a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the runner."
+  },
+  "functional-tests.yml:check_paths": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch so a pinned dorny/paths-filter can read the diff, then echoes the filter's output. Nothing from the checkout executes."
+  },
+  "functional-tests.yml:credential_scan": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Installs a version-pinned, sha256-checked gitleaks binary, then runs tools/gitleaks-scan.sh from the checkout against the checkout's .gitleaks.toml. The binary is the base branch's choice, but the driver script and the rules it applies are the branch's. Unguarded; a fork's run waits for approval."
+  },
+  "functional-tests.yml:docs_checks": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs tools/check-backend-tls-claims.py from the checkout on the static runner. The script reads the docs as data, but the script itself is the branch's copy. Unguarded; a fork's run waits for approval (kerbside#797)."
+  },
+  "functional-tests.yml:source_size_ratchet": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs tools/source-size-ratchet.py from the checkout. Fork-guarded, so it skips on a fork's pull request even after approval; the guard is in a file the pull request can edit, so the approval gate is still the boundary."
+  },
+  "functional-tests.yml:sanity_checks": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs tools/check-required-checks.sh, the branch's tox environments (flake8, shellcheck, py3, failing, cover), uv pip install of the branch's pyproject.toml, tools/check-wheel.py, python3 -m build and tools/ci-*.sh, all from the checkout. The branch chooses the dependencies and the commands. Unguarded; a fork's run waits for approval (kerbside#797)."
+  },
+  "functional-tests.yml:can_see_status": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "One step that runs true. No checkout step."
+  },
+  "functional-tests.yml:can_enqueue": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Gate job: a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the runner."
+  },
+  "mermaid-lint.yml:mermaid-lint": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch without persisted credentials and runs the shakenfist/actions mermaid-lint action, whose checker comes from that repository rather than from the checkout and reads the branch's markdown as data in a container with no network. Fork-guarded as well, because a pull request can edit this workflow."
+  },
+  "pin-indirect-dependencies.yml:indirect-dependencies": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "On a pull request it runs tools/pin-indirect-dependencies-apt.sh and tools/pin-indirect-dependencies.sh from the checkout as a self-test, with the token withheld and credentials not persisted. Fork-guarded, so it skips on a fork's pull request even after approval."
+  },
+  "proxmox-functional.yml:proxmox": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Builds the proxy wheel with the branch's tools/build-proxy-wheel.sh and runs the branch's tools/proxmox-e2e/ scripts, which use /srv/github/id_ci to create and log in to a Shaken Fist instance. Fork-guarded, so it skips on a fork's pull request even after approval."
+  },
+  "rust.yml:rust": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs cargo fmt, clippy, test and build --release in rust/kerbside-proxy, so the branch's manifests choose the crates and its build scripts, proc-macros and tests execute; then runs tools/verify-wheel-stamping.sh from the checkout. Unguarded; a fork's run waits for approval."
+  },
+  "rust.yml:quic-bench": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs cargo fmt, clippy and test in tools/quic-bench, so the branch's Cargo.toml and Cargo.lock choose the crates and its build scripts, proc-macros and tests execute. Unguarded; a fork's run waits for approval."
+  },
+  "sf-e2e-functional.yml:check_paths": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the branch so a pinned dorny/paths-filter can read the diff, then echoes the filter's output. Nothing from the checkout executes."
+  },
+  "sf-e2e-functional.yml:sf-e2e": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Builds wheels with the branch's tools/sf-e2e/build-wheels.sh, copies the checkout to the smoke cluster's primary over /srv/github/id_ci, and runs the branch's prepare-drivers.sh, import-instance.sh, drive-happy-path.py and drive-adversarial.py there, the last two under sudo. The runner is a per-run bound VM. Unguarded; a fork's run waits for approval."
+  },
+  "sf-e2e-functional.yml:can_enqueue_sf_e2e": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Gate job: a jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the runner."
+  }
+}
