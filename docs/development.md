@@ -1098,6 +1098,26 @@ executes in our CI and decides whether a merge is allowed, so a copy
 that has drifted from the template is what a local reviewer should be
 the one to notice.
 
+### Comment blocks
+
+The same script ratchets comment blocks. A block is a run of full-line
+`#` or `//` comments (not `///` or `//!` doc comments) with no code
+line between them, and one over fifteen lines is oversize.
+`tools/comment-block-baseline` lists every file holding one, with the
+total length of its oversize blocks and the length of its longest.
+Either number rising past its entry fails the hook and the
+`source_size_ratchet` job, so lengthening a long comment, or adding a
+new one, is the same hand edit as growing a long file, with the reason
+in the pull request description. The baseline was written from the
+tree as it stood on adoption and is a starting point rather than an
+endorsement: rewriting a block to the `comment-proportion` rule is
+welcome, and `--update` then tightens its entry.
+
+`tools/comment-block-exclude` is the comment pass's own exclude file,
+in the format of `tools/source-size-exclude`, and holds the vendored
+sfui tree. Like the length baseline, the comment baseline is out of
+review scope and the exclude file is in it.
+
 ### Keeping the threshold and the prose in step
 
 `AGENTS.md`, this page, `.pre-commit-config.yaml` and

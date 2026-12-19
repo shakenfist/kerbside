@@ -105,6 +105,11 @@
 #   carries no extension, so nothing in `include` matches it and the
 #   review-scope-completeness audit would otherwise call it an orphan.
 #   tools/source-size-exclude is the opposite case and is included.
+# - tools/comment-block-baseline -- excluded for the same reason as
+#   tools/source-size-baseline above: the tool rewrites it whole, and
+#   a hand edit to it is a one-line diff reviewed in the pull request
+#   that makes it. tools/comment-block-exclude is the opposite case
+#   and is included.
 # - AUTHORS and LICENSE -- not authored here.
 include = [
     # Executable artifacts.
@@ -118,6 +123,7 @@ include = [
     '*.proto',
     'tools/run-tempest-tests',
     'tools/source-size-exclude',
+    'tools/comment-block-exclude',
     # Executable in practice: CI, containers, build and packaging.
     '*.yml',
     '*.yaml',
@@ -159,6 +165,7 @@ exclude = [
     'docs/performance/*.jpg',
     'kerbside/api/templates/icons/*.svg',
     'tools/source-size-baseline',
+    'tools/comment-block-baseline',
     'AUTHORS',
     'LICENSE',
 ]

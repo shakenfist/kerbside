@@ -1,0 +1,111 @@
+# Source files with a comment block over 15 lines, one
+# "<total> <longest> <path>" per line, sorted by path: the total length of
+# the file's oversize blocks and the length of its longest. Written by
+# tools/source-size-ratchet.py, which fails when such a file is missing from
+# this list or either of its numbers is above its entry here.
+#
+# Shrinking needs no edit by hand: `tools/source-size-ratchet.py --update`
+# lowers numbers and drops files with no oversize block left, and never
+# raises one. Raising a number or adding a file is a deliberate hand edit:
+# make it in the pull request that grows the block, and say in the pull
+# request description why it should stay that long.
+# Comments here are not preserved when the tool rewrites this file.
+
+69 51 .github/workflows/demo-compose.yml
+62 62 .github/workflows/dev-proxy-wheel.yml
+85 25 .github/workflows/direct-qemu-functional.yml
+199 41 .github/workflows/functional-tests.yml
+72 38 .github/workflows/mermaid-lint.yml
+46 30 .github/workflows/nightly-watchdog.yml
+69 34 .github/workflows/pin-indirect-dependencies.yml
+110 54 .github/workflows/pr-re-review.yml
+18 18 .github/workflows/pr-retest.yml
+16 16 .github/workflows/proxmox-functional.yml
+37 21 .github/workflows/prune-reviews.yml
+16 16 .github/workflows/pypi-storage-check.yml
+28 28 .github/workflows/release.yml
+90 24 .github/workflows/sf-e2e-functional.yml
+56 39 .gitleaks.toml
+34 17 .pre-commit-config.yaml
+113 113 .vscode/review-scope.toml
+52 36 ansible/roles/kerbside/tasks/bootstrap.yml
+68 35 ansible/roles/kerbside/tasks/register.yml
+23 23 ansible/roles/kerbside/tasks/validate.yml
+22 22 demo/demo-env.sh
+16 16 demo/docker-compose.yml
+34 17 demo/get-console.sh
+20 20 demo/sources.yaml
+39 39 etc/example-static-sources.yaml
+68 24 kerbside/api.py
+23 23 kerbside/migrations/versions/3b8d5f1a6c92_consoles_keyed_on_source_and_uuid.py
+18 18 kerbside/migrations/versions/dabe2f66e369_console_uuids_and_usernames_widened.py
+20 20 kerbside/migrations/versions/f7b2e9c4a1d8_drop_proxychannels_session_id_fk.py
+19 19 kerbside/sources/proxmox.py
+54 54 kerbside/sources/static.py
+16 16 kerbside/util.py
+18 18 pyproject.toml
+19 19 rust/kerbside-proxy/Cargo.toml
+24 24 rust/kerbside-proxy/pyproject.toml
+17 17 tempest-plugin/kerbside_tempest_plugin/tests/scenario/test_sextant_scenario.py
+39 39 tools/audit/plan-range.sh
+73 33 tools/audit/wave1.sh
+39 21 tools/audit/wave2-mechanical.sh
+30 30 tools/build-collection.sh
+150 40 tools/build-proxy-wheel.sh
+61 24 tools/check-backend-tls-claims.py
+74 30 tools/check-nightly-staleness.py
+16 16 tools/check-required-checks.sh
+31 31 tools/ci-check-ansible-collection.sh
+70 39 tools/ci-prune-reviews.sh
+58 58 tools/ci-test-ansible-role.sh
+41 41 tools/demo/install-docker.sh
+43 22 tools/demo/lane-assert.sh
+42 42 tools/demo/lane-up.sh
+31 31 tools/demo/pair-proxy.sh
+17 17 tools/demo/probe-runner.sh
+25 25 tools/demo/redact-artifacts.sh
+18 18 tools/direct-qemu/generate-tls.sh
+17 17 tools/direct-qemu/install-proxy-wheel.sh
+24 24 tools/direct-qemu/lane-up.sh
+42 42 tools/direct-qemu/run-host-subject-checks.sh
+25 25 tools/direct-qemu/run-loadtest.sh
+17 17 tools/direct-qemu/run-ticket-lock-test.sh
+49 49 tools/direct-qemu/run-tunnel-checks.sh
+21 21 tools/direct-qemu/start-kerbside.sh
+46 27 tools/direct-qemu/start-qemu.sh
+52 52 tools/direct-qemu/start-rust-proxy.sh
+119 119 tools/direct-qemu/verify-rust-proxy.sh
+17 17 tools/direct-qemu/verify-terminate-live.sh
+48 48 tools/direct-qemu/verify-ticket-rotation.sh
+18 18 tools/dump-ovirt-host-subject.py
+60 60 tools/file-nightly-failure-issue.sh
+24 24 tools/file-pypi-storage-issue.sh
+30 30 tools/file-stale-nightly-issues.sh
+25 25 tools/gather-kolla-logs.sh
+34 34 tools/gitleaks-scan.sh
+29 29 tools/mermaid-lint.sh
+61 39 tools/ovirt-e2e/deploy-kerbside.sh
+39 39 tools/ovirt-e2e/gather-diagnostics.sh
+16 16 tools/pin-indirect-dependencies-apt.sh
+77 77 tools/pin-indirect-dependencies.sh
+26 26 tools/preview-templates.py
+66 66 tools/proxmox-e2e/deploy-kerbside.sh
+75 75 tools/proxmox-e2e/prepare-node.sh
+22 22 tools/quic-bench/lib.sh
+29 29 tools/quic-bench/mutation-check.sh
+80 60 tools/quic-bench/run-bench.sh
+35 35 tools/review-tracking.sh
+26 26 tools/run-nightly-staleness-check.sh
+23 23 tools/sf-e2e/build-wheels.sh
+28 28 tools/sf-e2e/gather-artifacts.sh
+19 19 tools/sf-e2e/import-instance.sh
+31 31 tools/sf-e2e/prepare-drivers.sh
+28 28 tools/shaped-link/build-andris.sh
+16 16 tools/shaped-link/build-guest.sh
+23 23 tools/shaped-link/build-ryll.sh
+29 29 tools/shaped-link/quality.sh
+157 157 tools/shaped-link/run-matrix.sh
+17 17 tools/shellcheck-wrap.sh
+33 33 tools/stamp-dev-proxy-version.sh
+40 40 tools/stamp-proxy-version.sh
+29 29 tools/verify-wheel-stamping.sh

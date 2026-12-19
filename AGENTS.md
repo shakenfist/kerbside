@@ -252,7 +252,10 @@ https://www.spice-space.org/spice-protocol.html.
   it: growing one, or pushing a new file over the line, means editing
   that file in the same pull request and justifying it in the
   description. Only the languages the ratchet counts are measured, so
-  YAML, Jinja and HTML are on you rather than on the tool.
+  YAML, Jinja and HTML are on you rather than on the tool. A comment
+  block over fifteen lines is ratcheted the same way, against
+  `tools/comment-block-baseline`: lengthening or adding one fails the
+  hook until its entry is raised by hand.
   `tools/source-size-ratchet.py` is a verbatim copy of
   shakenfist/development's template -- never edit it here. See "Source
   file size" in [`docs/development.md`](docs/development.md).
