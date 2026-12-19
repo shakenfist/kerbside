@@ -118,6 +118,9 @@ and a database error can print the SQL URL with its password. So every
 collected file is redacted in one pass over the output directory, and a
 file in which a password-shaped value survives, as a key or in a URL, is
 withheld from the upload and fails the step by name. See shakenfist/kerbside#482.
+A lane run that passes says nothing about that check, so
+`kerbside/tests/unit/test_sf_e2e_tools.py` runs the script against a
+stubbed `ssh` with journals it must redact and journals it must refuse.
 
 ## Env-file contract
 

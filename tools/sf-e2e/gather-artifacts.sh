@@ -97,9 +97,13 @@ journal libvirtd.journal -u libvirtd -u virtqemud
 # command line (--password ...). passwdValidTo is a timestamp and has no
 # separator straight after "passwd", so it is not matched. The value may be
 # empty, so every match gets REDACTED appended, which is what lets the check
-# below treat any unredacted key as a failure.
-SECRET_KEY="(passw(or)?d['\"]?[[:space:]]*[=:][[:space:]]*|--passw(or)?d[[:space:]]+)"
-SECRET_VALUE="('[^']*'|\"[^\"]*\"|[^[:space:],}'\"]*)"
+# below treat any unredacted key as a failure. JSON nested in a JSON log line
+# escapes its quotes ({\"password\": \"...\"}), so the key's closing quote
+# may follow a backslash, and a value in escaped quotes is its own
+# alternative: the unquoted one would stop at the backslash and leave the
+# secret after REDACTED.
+SECRET_KEY="(passw(or)?d(\\\\?['\"])?[[:space:]]*[=:][[:space:]]*|--passw(or)?d[[:space:]]+)"
+SECRET_VALUE="('[^']*'|\"[^\"]*\"|\\\\\"[^\"\\\\]*\\\\\"|[^[:space:],}'\"]*)"
 
 # URL_USERINFO is a password in a URL's userinfo, as in an SQL URL
 # (mysql://kerbside:...@127.0.0.1/kerbside) which a traceback or a connection
@@ -111,7 +115,7 @@ URL_USERINFO="(://[^:/@[:space:]]+:)[^/@[:space:]]*@"
 # purpose: were it derived from SECRET_KEY, narrowing SECRET_KEY would narrow
 # the check with it, and the check would only ever confirm the redaction
 # agreed with itself.
-LEAK_SHAPE="(--password|--passwd)[[:space:]=]|(password|passwd)[\"']?[[:space:]]*[=:]"
+LEAK_SHAPE="(--password|--passwd)[[:space:]=]|(password|passwd)(\\\\?[\"'])?[[:space:]]*[=:]"
 URL_LEAK_SHAPE="://[^:/@[:space:]]+:[^/@[:space:]]*@"
 
 LEAKED=0
@@ -124,7 +128,12 @@ while IFS= read -r -d '' f; do
     # every redacted key whose REDACTED ends cleanly (REDACTED'rest' is a
     # quoted value the redaction split, not a redacted one), then look for
     # any key-and-separator left over, and likewise every user:REDACTED@ in
-    # a URL before looking for a URL password left over.
+    # a URL before looking for a URL password left over. REDACTED", and
+    # REDACTED"} end cleanly too: they close the JSON string an unquoted value
+    # sat in, as SF's "Configuration item MARIADB_PASSWORD = ..." line does.
+    # Feed grep from a here-string, never a pipe: under pipefail, grep -q
+    # exiting on its first match kills sed with SIGPIPE on any file larger
+    # than a pipe buffer, the pipeline fails, and the check passes a leak.
     # Prose ("spice password not supported") has no separator and is not
     # flagged, which matters: a false alarm deletes a journal. Report
     # the file name only: printing the match would copy the secret into the
@@ -132,7 +141,7 @@ while IFS= read -r -d '' f; do
     # rather than the gather failed, because the upload step runs regardless
     # and the other files are still worth having.
     if grep -qiE "${LEAK_SHAPE}|${URL_LEAK_SHAPE}" \
-            <<< "$(sed -E -e "s/(${LEAK_SHAPE})[[:space:]]*REDACTED([^[:alnum:]'\"]|$)/ /gI" \
+            <<< "$(sed -E -e "s/(${LEAK_SHAPE})[[:space:]]*REDACTED([^[:alnum:]'\"]|\"[,}]|$)/ /gI" \
                 -e "s#://[^:/@[:space:]]+:REDACTED@# #g" "${f}")"; then
         echo "[sf-e2e] ERROR: a secret survived redaction in" \
             "$(basename "${f}"); not uploading it" >&2

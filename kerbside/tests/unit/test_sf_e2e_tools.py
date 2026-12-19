@@ -1,5 +1,8 @@
 import ast
+import os
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 import testtools
@@ -7,9 +10,11 @@ import testtools
 
 # The sf-e2e lane's helpers live in tools/sf-e2e/ (outside the importable
 # package) and import shakenfist_client, which is not a test dependency, so
-# they are read and parsed rather than imported. These are static contract
-# tests: they assert how the lane's scripts fit together, which no unit test
-# could otherwise reach and only a 90-minute lane run would otherwise catch.
+# they are read and parsed rather than imported. Most of these are static
+# contract tests: they assert how the lane's scripts fit together, which no
+# unit test could otherwise reach and only a 90-minute lane run would
+# otherwise catch. gather-artifacts.sh is shell, and is run for real against
+# stubbed ssh and scp.
 _TOOLS = Path(__file__).resolve().parents[3] / 'tools' / 'sf-e2e'
 
 _DRIVERS = ('drive-adversarial.py', 'drive-happy-path.py')
@@ -132,3 +137,114 @@ class SfE2eCredentialTestCase(testtools.TestCase):
                         '%s calls %s on line %d; namespace fixtures belong '
                         'in import-instance.sh, which holds the deploy key '
                         '(kerbside#697).' % (driver, node.attr, node.lineno))
+
+
+# Stands in for ssh: every journalctl over ssh prints the fixture journal.
+_FAKE_SSH = """#!/bin/bash
+cat "${FAKE_JOURNAL}"
+"""
+
+# Stands in for scp: none of the best-effort file copies exist.
+_FAKE_SCP = """#!/bin/bash
+exit 1
+"""
+
+_SECRET = 'hunter2-do-not-leak'
+
+# Larger than any pipe buffer, so a check that pipes sed into grep -q under
+# pipefail fails open on it.
+_PADDING = 'Dec 19 14:30:00 primary sf-cluster[1]: filler line\n' * 8000
+
+
+class SfE2eGatherRedactionTestCase(testtools.TestCase):
+    """Runs gather-artifacts.sh's redaction and leak check end to end.
+
+    The artifacts are public for 90 days. The check's job is to fail the
+    gather when the redaction misses a shape, and it has failed open before:
+    piped into grep -q under pipefail, it passed every journal larger than a
+    pipe buffer (PR #854).
+    """
+
+    def _gather(self, journal):
+        tmp = Path(self._tempdir())
+        bindir = tmp / 'bin'
+        bindir.mkdir()
+        for name, body in (('ssh', _FAKE_SSH), ('scp', _FAKE_SCP)):
+            stub = bindir / name
+            stub.write_text(body)
+            stub.chmod(0o755)
+        fixture = tmp / 'journal'
+        fixture.write_text(journal)
+        outdir = tmp / 'out'
+        env = dict(os.environ, PATH='%s:%s' % (bindir, os.environ['PATH']),
+                   FAKE_JOURNAL=str(fixture))
+        result = subprocess.run(
+            ['bash', str(_TOOLS / 'gather-artifacts.sh'), 'debian',
+             '10.0.0.10', str(outdir)],
+            env=env, capture_output=True, text=True, timeout=60)
+        gathered = {f.name: f.read_text() for f in outdir.iterdir()}
+        return result, gathered
+
+    def _tempdir(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return tmp.name
+
+    def assertNoSecret(self, gathered):
+        for name, content in gathered.items():
+            self.assertNotIn(_SECRET, content, '%s kept the secret' % name)
+
+    def test_unquoted_value_in_a_json_message_is_redacted_and_passes(self):
+        """SF's config dump: the value runs up to the JSON string's close."""
+        journal = (
+            '{"function": "startup_tasks", "message": "Configuration item '
+            'MARIADB_PASSWORD = %s", "exception_class": null}\n'
+            '{"message": "Configuration item PASSWORD = %s"}\n'
+            % (_SECRET, _SECRET)) + _PADDING
+        result, gathered = self._gather(journal)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('sf-daemons.journal', gathered)
+        self.assertIn('MARIADB_PASSWORD = REDACTED"', gathered['sf-daemons.journal'])
+        self.assertNoSecret(gathered)
+
+    def test_value_in_escaped_quotes_is_redacted_whole(self):
+        journal = ('{"message": "body {\\"password\\": \\"%s\\"}"}\n'
+                   '{"message": "argv password=\\"%s\\""}\n' % (_SECRET, _SECRET))
+        result, gathered = self._gather(journal)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNoSecret(gathered)
+
+    def test_clean_shapes_pass(self):
+        journal = (
+            "<graphics type='spice' passwd='%s' passwdValidTo='x'/>\n"
+            'password: %s\n'
+            "{'password': '%s'}\n"
+            'run --password %s\n'
+            'mysql+pymysql://kerbside:%s@127.0.0.1/kerbside\n'
+            'spice password not supported\n'
+            % ((_SECRET,) * 5))
+        result, gathered = self._gather(journal)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNoSecret(gathered)
+
+    def test_split_quoted_value_fails_the_gather_on_a_large_file(self):
+        """An unterminated quote defeats the redaction; the check must see it.
+
+        The leak is on the first line and the padding follows it, which is
+        the arrangement a piped grep -q missed.
+        """
+        journal = 'password = "%s and the rest\n' % _SECRET + _PADDING
+        result, gathered = self._gather(journal)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('a secret survived redaction in sf-daemons.journal', result.stderr)
+        self.assertNotIn('sf-daemons.journal', gathered)
+        self.assertNoSecret(gathered)
+        self.assertNotIn(_SECRET, result.stdout + result.stderr)
+
+    def test_split_value_behind_an_escaped_key_fails_the_gather(self):
+        """The check must recognise an escaped key without the redaction's help."""
+        journal = '{"message": "{\\"password\\": \\"%s and the rest"}\n' % _SECRET
+        result, gathered = self._gather(journal)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertNotIn('sf-daemons.journal', gathered)
+        self.assertNoSecret(gathered)
