@@ -1115,7 +1115,9 @@ welcome, and `--update` then tightens its entry.
 
 `tools/comment-block-exclude` is the comment pass's own exclude file,
 in the format of `tools/source-size-exclude`, and holds the vendored
-sfui tree and the byte-identical copies of shakenfist/development templates, whose comments can only change in the template. Like the length baseline, the comment baseline is out of
+sfui tree and the byte-identical copies of shakenfist/development
+templates, whose comments can only change in the template. Like the
+length baseline, the comment baseline is out of
 review scope and the exclude file is in it.
 
 ### Keeping the threshold and the prose in step
