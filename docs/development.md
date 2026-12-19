@@ -744,8 +744,14 @@ Makefile, which mounts the repo root so the crate can reach
 ```bash
 make -C rust/kerbside-proxy build   # cargo build in the kerbside-proxy-dev image
 make -C rust/kerbside-proxy test    # cargo test
+make -C rust/kerbside-proxy fmt     # cargo fmt, rewriting in place
 make -C rust/kerbside-proxy lint    # cargo fmt --check + clippy -D warnings
 ```
+
+The `rustfmt` pre-commit hook runs `make -C rust/kerbside-proxy fmt-check`
+on any commit touching the crate's `.rs` files, so it needs Docker but no
+host Rust toolchain. It is the same check that opens the CI job, which
+otherwise fails there before clippy or a test has run.
 
 Add `FEATURES=transcode` to any of them to include the experimental
 transcoding display channel, which is off by default and never in release

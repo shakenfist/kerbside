@@ -36,9 +36,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{anyhow, Error, Result};
-use shakenfist_spice_protocol::SpiceError;
 use shakenfist_spice_protocol::link::{LinkRefusal, SpiceLinkReply, SpiceStream};
 use shakenfist_spice_protocol::proxy::parse_proxy_uri;
+use shakenfist_spice_protocol::SpiceError;
 use shakenfist_spice_protocol::{ChannelType, ConnectionConfig, SpiceClient};
 use socket2::SockRef;
 use tokio::net::TcpStream;

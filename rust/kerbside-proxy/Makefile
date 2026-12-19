@@ -36,7 +36,7 @@ DOCKER_RUN = docker run --rm \
 	-e HOME=/tmp \
 	$(IMAGE)
 
-.PHONY: all image cache build release test lint clean help
+.PHONY: all image cache build release test fmt fmt-check lint clean help
 
 all: build
 
@@ -46,6 +46,8 @@ help:
 	@echo "  make build  - Build the crate (debug) in the container"
 	@echo "  make release - Build the crate (release) in the container"
 	@echo "  make test   - Run the test suite in the container"
+	@echo "  make fmt    - Reformat the crate with rustfmt"
+	@echo "  make fmt-check - Run rustfmt --check only (the pre-commit hook)"
 	@echo "  make lint   - Run rustfmt --check and clippy -D warnings"
 	@echo "  make clean  - Remove target/ and the cargo cache"
 	@echo "Add FEATURES=transcode to build, test or lint the transcoding display channel."
@@ -66,6 +68,12 @@ release: image cache
 
 test: image cache
 	$(DOCKER_RUN) cargo test $(CARGO_FEATURES)
+
+fmt: image cache
+	$(DOCKER_RUN) cargo fmt --all
+
+fmt-check: image cache
+	$(DOCKER_RUN) cargo fmt --all --check
 
 lint: image cache
 	$(DOCKER_RUN) sh -c "cargo fmt --all --check && cargo clippy --all-targets $(CARGO_FEATURES) -- -D warnings"
