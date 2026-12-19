@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 
 import testtools
@@ -149,7 +150,8 @@ _FAKE_SCP = """#!/bin/bash
 exit 1
 """
 
-_SECRET = 'hunter2-do-not-leak'
+# A random canary per run: the tests assert it never reaches the artifacts.
+_SECRET = 'canary-%s' % uuid.uuid4().hex
 
 # Larger than any pipe buffer, so a check that pipes sed into grep -q under
 # pipefail fails open on it.
