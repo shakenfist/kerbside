@@ -125,7 +125,7 @@ class ThresholdInStepTestCase(testtools.TestCase):
 
 
 class ExcludePatternsTestCase(testtools.TestCase):
-    """Every pattern in tools/source-size-exclude earns its place.
+    """Every pattern in tools/source-size-exclude and tools/comment-block-exclude earns its place.
 
     The script reports a pattern that matches no tracked source file as
     a note and still exits 0, so a tree that moved on leaves a stale
@@ -164,4 +164,4 @@ class ExcludePatternsTestCase(testtools.TestCase):
         # vacuous, and would mean the ratchet is measuring an empty
         # tree in CI too.
         self.assertGreater(len(measured.counts), 100)
-        self.assertGreater(len(measured.blocks), 0)
+        self.assertGreater(len(measured.blocks), 50)

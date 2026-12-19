@@ -232,13 +232,13 @@ jobs:
     # time rather than with `pre-commit run --all-files`.
     #
     # Deliberately NOT gated on check_paths.code_changed, for the same
-    # reason the hook is always_run: the verdict depends on either
-    # baseline and either exclude file (tools/source-size-* and
+    # reason the hook is always_run: the verdict depends on both
+    # baselines and both exclude files (tools/source-size-* and
     # tools/comment-block-*) as well as on the source, and a pull
     # request that edits only one of them is exactly the one worth
-    # measuring. It is seconds of python on a
-    # static runner, so running it everywhere costs nothing worth
-    # saving. docs_checks above is ungated for a related reason.
+    # measuring. It is seconds of python on a static runner, so
+    # running it everywhere costs nothing worth saving. docs_checks
+    # above is ungated for a related reason.
     runs-on: [self-hosted, static]
     timeout-minutes: 15
     # Fork-guarded, because the job runs tools/source-size-ratchet.py
