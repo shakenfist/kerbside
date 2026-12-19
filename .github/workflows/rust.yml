@@ -51,9 +51,9 @@ jobs:
     runs-on: [self-hosted, vm, debian-13, m]
     defaults:
       run:
-        # build.rs and the shakenfist-spice-protocol git dependency reference
-        # ../../kerbside/rpc; running cargo from the crate dir (with the full
-        # repo checked out) resolves it. protoc is vendored via
+        # build.rs references ../../kerbside/rpc; running cargo from the
+        # crate dir (with the full repo checked out) resolves it. protoc is
+        # vendored via
         # protoc-bin-vendored, so no system protobuf package is needed, and
         # the rustls `ring` provider needs no OpenSSL.
         working-directory: rust/kerbside-proxy

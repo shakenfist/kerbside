@@ -40,6 +40,7 @@ use shakenfist_spice_protocol::messages::{DrawBase, WireType};
 use shakenfist_spice_protocol::reader::BoundedReader;
 use shakenfist_spice_protocol::{display_server, ImageType};
 use shakenfist_spice_renderer::channels::{DisplayChannel, EventSink};
+use shakenfist_spice_renderer::session_state::SessionState;
 use shakenfist_spice_renderer::{
     ByteCounter, ChannelEvent, DisplaySnapshot, LogConfig, MmClock, TrafficSink,
 };
@@ -83,10 +84,15 @@ pub fn start(stream: SpiceStream, tap: Arc<Tap>) -> Backend {
     // pairs with each event has no listener.
     let sink = EventSink::new(tx, Arc::new(Notify::new()));
     let snapshot = Arc::new(Mutex::new(DisplaySnapshot::default()));
+    // The renderer publishes the primary surface's size for a main channel
+    // to judge a resize by. The transcoder has no main channel, so nothing
+    // reads it.
+    let primary_surface_size = SessionState::new().primary_surface_size();
     let mut channel = DisplayChannel::new(
         RENDERER_CHANNEL_ID,
         stream,
         sink,
+        primary_surface_size,
         None,
         Arc::new(ByteCounter::new()),
         tap,

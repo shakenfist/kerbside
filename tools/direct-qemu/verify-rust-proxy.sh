@@ -85,12 +85,13 @@
 #            mismatch -- require authorized >= 1 (authorization precedes the
 #                        backend connect), ZERO bytes relayed in either
 #                        direction, a mock-logged audit event matching
-#                        "Hypervisor connection failed" +
-#                        "NotValidForName" (what the rustls error renders
-#                        as in the audit message), AND the proxy log
-#                        naming "pinned host_subject" -- together proving
-#                        the backend was refused specifically because its
-#                        certificate subject did not match the pin. Run
+#                        "Hypervisor connection failed" + "pinned
+#                        host_subject: certificate subject does not
+#                        match" (the reason ryll gives the rustls error,
+#                        which the audit message carries), proving the
+#                        backend was refused specifically because its
+#                        certificate subject did not match the pin, AND
+#                        the proxy log naming "pinned host_subject". Run
 #                        after driving a client (the client's connection
 #                        is what triggers the backend attempt; the client
 #                        itself fails to get a session, which is the
@@ -459,15 +460,16 @@ if [ "${ACTION}" = 'assert-host-subject' ]; then
     echo "[verify-rust-proxy] asserting host_subject outcome (expect=${HOST_SUBJECT_EXPECT})" \
          "via ${METRICS_URL} + ${GRPC_LOG} (timeout ${ASSERT_TIMEOUT}s)"
 
-    # Two logs together prove WHY the backend was refused. The audit event
-    # ("Hypervisor connection failed: TLS handshake with <addr>: invalid
-    # peer certificate: NotValidForName", via the mock's RecordAuditEvent;
-    # the proxy renders the whole error chain) proves the refusal
-    # surfaced to the control plane -- but rustls's error rendering does not
-    # name host_subject. The proxy's own log carries the ryll verifier's
-    # descriptive line ("pinned host_subject <subject>: ... does not match"),
-    # pinning the cause to subject verification specifically. Metrics alone
-    # cannot distinguish a subject refusal from a dead backend.
+    # The audit event proves WHY the backend was refused: the proxy renders
+    # the whole error chain into it ("Hypervisor connection failed: TLS
+    # handshake with <addr>: invalid peer certificate: Other(OtherError(
+    # pinned host_subject: certificate subject does not match expected
+    # ...))", via the mock's RecordAuditEvent), and only a subject pin
+    # produces that reason; an ordinary hostname mismatch does not. The
+    # proxy's own log line ("TLS: rejecting certificate: pinned
+    # host_subject <subject>: ...") is a second, independent signal.
+    # Metrics alone cannot distinguish a subject refusal from a dead backend.
+    SUBJECT_REFUSAL_REASON='pinned host_subject: certificate subject does not match'
     _mock_failed_audit() {
         grep -F 'Hypervisor connection failed' "${GRPC_LOG}" 2>/dev/null || true
     }
@@ -527,12 +529,12 @@ if [ "${ACTION}" = 'assert-host-subject' ]; then
             fi
         else
             # mismatch: authorization succeeds (it precedes the backend
-            # connect), the refusal reaches the audit trail as a certificate
-            # name error, the proxy log attributes it to the subject pin,
-            # and nothing is ever relayed.
+            # connect), the refusal reaches the audit trail naming the
+            # subject pin as its reason, the proxy log agrees, and nothing
+            # is ever relayed.
             SUBJECT_REFUSAL="$(_proxy_subject_refusal)"
             if [ "${AUTHORIZED}" -ge 1 ] 2>/dev/null && [ -n "${SUBJECT_REFUSAL}" ] \
-                    && printf '%s' "${FAILED_AUDIT}" | grep -q 'NotValidForName'; then
+                    && printf '%s' "${FAILED_AUDIT}" | grep -qF "${SUBJECT_REFUSAL_REASON}"; then
                 if [ "${C2S}" -eq 0 ] 2>/dev/null && [ "${S2C}" -eq 0 ] 2>/dev/null; then
                     echo "[verify-rust-proxy] refusal audit event:"
                     printf '%s\n' "${FAILED_AUDIT}" | tail -1 | sed 's/^/[verify-rust-proxy]   /'

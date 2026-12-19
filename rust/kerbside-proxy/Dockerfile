@@ -1,7 +1,7 @@
 # Build image for the kerbside-proxy Rust crate. Kept deliberately minimal:
 #   - build-essential + pkg-config: standard native build toolchain.
-#   - git: required to fetch the shakenfist-spice-protocol git dependency.
-#   - ca-certificates: TLS trust for the git fetch and crates.io.
+#   - git: for a temporary git pin of a ryll crate (see Cargo.toml).
+#   - ca-certificates: TLS trust for crates.io and any git fetch.
 # The rustls `ring` provider needs no OpenSSL or cmake, and protoc is vendored
 # via the protoc-bin-vendored build-dependency, so no protobuf package is
 # needed. Source is mounted at run time (see the Makefile), not COPYed in.

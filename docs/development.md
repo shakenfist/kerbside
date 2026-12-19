@@ -774,9 +774,17 @@ crate that moves without its code generator emits stubs that will not
 compile. The `tonic-prost-rust` group in `renovate.json` keeps Renovate
 proposing them as one PR.
 
-The crate depends on the ryll `shakenfist-spice-protocol` crate as a
-git dependency pinned to a specific rev in `Cargo.toml`; bump the `rev`
-(and commit the updated `Cargo.lock`) when picking up ryll changes. CI
+The crate depends on ryll's `shakenfist-spice-protocol` crate, and the
+`transcode` feature on its `shakenfist-spice-renderer` and
+`shakenfist-spice-compression` crates. All three are pinned exactly (`=`)
+to the same crates.io release, and the `ryll` group in `renovate.json`
+proposes each new ryll release as one pull request that moves all three
+and the `Cargo.lock`. The exact pin is load-bearing: `dev-proxy-wheel.yml`
+does not publish on a lockfile-only change, so a ryll update has to edit
+`Cargo.toml`. To take ryll work that is not yet released, cut a ryll
+release; a temporary git `rev` pin works too, but Renovate cannot bring it
+forward to the next release, so replace it with the release once there is
+one. CI
 runs fmt/clippy/test/build via `.github/workflows/rust.yml`; end-to-end
 verification against qemu is [direct-qemu-harness.md](direct-qemu-harness.md).
 

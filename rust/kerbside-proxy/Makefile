@@ -2,15 +2,15 @@
 #
 # Rust builds are wrapped in Docker (matching the operator's preference and
 # the ryll cargo-cache mount pattern). The crate lives at rust/kerbside-proxy/
-# but build.rs and the shakenfist-spice-protocol git dependency both reference
-# ../../kerbside/rpc/kerbside.proto, so the container MUST see the whole repo.
+# but build.rs references ../../kerbside/rpc/kerbside.proto, so the container
+# MUST see the whole repo.
 # We therefore mount the REPO ROOT at /repo and set the workdir to the crate
 # inside it (/repo/rust/kerbside-proxy) -- mounting only the crate dir would
 # leave ../../kerbside/rpc unresolved and the build would fail.
 #
 # The cargo registry + git caches are mounted from .cargo-cache/ so repeated
 # builds do not re-download crates. NOTE: `make build` needs network access on
-# the first run to fetch crates.io and the ryll git dependency.
+# the first run to fetch crates from crates.io.
 
 IMAGE := kerbside-proxy-dev
 REPO_ROOT := $(abspath $(CURDIR)/../..)
