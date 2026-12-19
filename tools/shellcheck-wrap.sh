@@ -75,8 +75,8 @@ mapfile -t FILES < <(
                 # skipped every one of those; word boundaries at both
                 # ends keep #!/usr/bin/python3 out without needing the
                 # anchor.
-                if head -1 "${f}" 2> /dev/null \
-                        | grep -qE '^#!.*\b(sh|bash|dash|ksh)\b'; then
+                if grep -qE '^#!.*\b(sh|bash|dash|ksh)\b' \
+                        <<< "$(head -1 "${f}" 2> /dev/null)"; then
                     echo "${f}"
                 fi
                 ;;

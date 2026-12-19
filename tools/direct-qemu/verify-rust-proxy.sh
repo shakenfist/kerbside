@@ -501,7 +501,7 @@ if [ "${ACTION}" = 'assert-host-subject' ]; then
             # A tunnel without a pin: authorization succeeds, the backend is
             # refused before any dial, and the refusal names the missing pin.
             if [ "${AUTHORIZED}" -ge 1 ] 2>/dev/null \
-                    && printf '%s' "${FAILED_AUDIT}" | grep -q 'host_subject'; then
+                    && grep -q 'host_subject' <<< "${FAILED_AUDIT}"; then
                 if [ "${C2S}" -eq 0 ] 2>/dev/null && [ "${S2C}" -eq 0 ] 2>/dev/null; then
                     echo "[verify-rust-proxy] refusal audit event:"
                     printf '%s\n' "${FAILED_AUDIT}" | tail -1 | sed 's/^/[verify-rust-proxy]   /'

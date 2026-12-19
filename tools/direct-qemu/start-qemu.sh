@@ -103,7 +103,7 @@ fi
 # one that does not; it exits non-zero either way, so match the output
 # rather than the status.
 SPICE_HELP="$(qemu-system-x86_64 -spice help 2>&1 || true)"
-if ! echo "${SPICE_HELP}" | grep -q 'spice options:'; then
+if ! grep -q 'spice options:' <<< "${SPICE_HELP}"; then
     echo "ERROR: this qemu has no SPICE support -- install the" >&2
     echo "       qemu-system-modules-spice package (Debian 13 and" >&2
     echo "       later ship SPICE as a module, recommended but not" >&2

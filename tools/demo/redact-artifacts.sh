@@ -73,7 +73,7 @@ redact_everywhere 'GENERATED ROOT PASSWORD: ' \
 # delete-this-file=1), so "no console token anywhere" is the normal case.
 residual_files() {
     { grep -rl "$1" "${ARTIFACT_DIR}" 2> /dev/null || true; } | while read -r f; do
-        if grep "$1" "${f}" | grep -qv 'REDACTED'; then
+        if grep "$1" "${f}" | grep -v 'REDACTED' > /dev/null; then
             echo "  ${f}"
         fi
     done
