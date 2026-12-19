@@ -1051,8 +1051,8 @@ there being more to fix than the advisory said:
   instance, in `kerbside/api/static/sfui/README.md`, is
   sfui's own prose inside the vendored tree: correcting it
   here would read as drift to `tools/vendor.sh --check` and
-  to the `sfui-vendor` audit, so it belongs upstream in
-  shakenfist/sfui. The audit went weekly on 2026-10-02
+  to the `sfui-vendor` audit, so it is filed upstream as
+  shakenfist/sfui#96. The audit went weekly on 2026-10-02
   (shakenfist/development 33def50), so every one of these
   was true when it was written and went stale on that date.
 - the pre-`docs/spice/` protocol citations are in **three**
@@ -1090,12 +1090,20 @@ them would have shipped numbers already wrong by a factor of
 three. The page now says why no counts are given and keeps
 the one-liner that derives the current list.
 
-Found and not fixed here, because it predates this plan:
-`tools/direct-qemu/rebuild-sextant-qcow2.sh` hard-codes an
-absolute host path as the default `SEXTANT_REPO`, which is
-the same defect as floor item 3 but in a committed tool
-rather than in prose, and four more instances sit in the
-proxmox-source phase plans.
+Found and not fixed here, because it predates this plan and
+filed instead: `tools/direct-qemu/rebuild-sextant-qcow2.sh`
+hard-codes an absolute host path as the default
+`SEXTANT_REPO`, which is the same defect as floor item 3 but
+in a committed tool rather than in prose, and four more
+instances sit in the proxmox-source phase plans (#853).
+
+One check failed against the follow-up branch that did not
+exist when the audit ran: `merge-process`, whose criterion
+landed in shakenfist/development as 1bae80e on 2026-12-18,
+taking the audit from 78 checks to 79. It is filed as #852
+rather than left for the weekly run, on the same reasoning
+decision 7 settled on. It is not a defect in this plan's
+diff.
 
 The line between what was rewritten and what was left: a host
 path is wrong for every reader, so it was removed from completed
