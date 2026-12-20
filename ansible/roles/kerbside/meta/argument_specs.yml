@@ -370,6 +370,9 @@ argument_specs:
             pip and uv at them with PIP_CONFIG_FILE and UV_CONFIG_FILE, and
             removes them when the installs finish or fail, so it is never on a command
             line or in a task's environment.
+            pip ranks PIP_CONFIG_FILE below the host's own pip.conf, so an
+            index-url in /etc/pip.conf or the user's pip.conf wins for the
+            pip step; clear it on hosts which carry one. uv is unaffected.
       kerbside_api_address:
         type: str
         default: "0.0.0.0"

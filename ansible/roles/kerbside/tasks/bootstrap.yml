@@ -99,6 +99,7 @@
       ansible.builtin.tempfile:
         state: directory
         suffix: .kerbside-index
+      check_mode: false
       register: kerbside_index_dir
       when: kerbside_index_url | length > 0
 

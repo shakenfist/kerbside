@@ -70,8 +70,9 @@ class UnknownSession(Exception):
     ...
 
 
-# The source fields which may be returned to an API client, rendered in
-# a template, or logged. This is an allowlist, and that is the whole
+# The source fields which may be returned to an API client or rendered
+# in a template. Logging is governed separately: SOURCE_SECRET_FIELDS
+# never, SOURCE_PRIVATE_FIELDS allowed. This is an allowlist, and that is the whole
 # point: a column added to the model and to Source.export() is private
 # until someone names it here, so the cost of forgetting a step is a
 # field which does not appear rather than a credential which does.

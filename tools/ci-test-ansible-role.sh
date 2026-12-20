@@ -1866,8 +1866,10 @@ case_20_index_url() {
     [ -z "$(cat "${WORK}/pip-config" "${WORK}/uv-index")" ] || fail 'an index was set without kerbside_index_url'
 
     CURRENT_CASE='case 20: validate refuses a password in kerbside_pip_extra'
-    validate_fails 'kerbside_pip_extra on localhost holds a URL with a password in it' \
+    validate_fails 'kerbside_pip_extra on localhost holds a URL with credentials in it' \
         "$(write_vars pip-extra-password '{"kerbside_pip_extra": "--index-url https://u:p@index.example.com/simple"}')"
+    validate_fails 'kerbside_pip_extra on localhost holds a URL with credentials in it' \
+        "$(write_vars pip-extra-token '{"kerbside_pip_extra": "--index-url https://ghp_deadbeef@index.example.com/simple"}')"
     validate_passes "$(write_vars pip-extra-plain '{"kerbside_pip_extra": "--index-url https://index.example.com/simple"}')"
 }
 
@@ -1909,6 +1911,7 @@ case_16_local_wheels
 case_17_readiness
 case_18_extra_settings
 case_20_index_url
+# Case 19 must stay last: it searches the logs of every earlier run.
 case_19_secrets
 
 echo "kerbside role: all twenty cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"

@@ -310,10 +310,10 @@
     # the host's process table show them. The message cannot quote the value.
     - name: Refuse a credential in kerbside_pip_extra
       ansible.builtin.assert:
-        that: kerbside_pip_extra is not search('://[^/@\\s]*:[^/@\\s]*@')
+        that: kerbside_pip_extra is not search('://[^/@\\s]+@')
         fail_msg: >-
-          kerbside_pip_extra on {{ inventory_hostname }} holds a URL with a
-          password in it, which pip and uv would be passed on their command
+          kerbside_pip_extra on {{ inventory_hostname }} holds a URL with
+          credentials in it, which pip and uv would be passed on their command
           line. Put an index URL in kerbside_index_url instead.
         quiet: true
 
@@ -328,9 +328,10 @@
       ansible.builtin.assert:
         that: kerbside_index_url == '' or kerbside_pip_extra is not search('--(extra-)?index-url')
         fail_msg: >-
-          kerbside_pip_extra on {{ inventory_hostname }} names an index while
-          kerbside_index_url is set, and the command line would win. Put the index
-          in kerbside_index_url.
+          kerbside_pip_extra on {{ inventory_hostname }} names an index on
+          the command line while kerbside_index_url is set, so the two would
+          disagree about where packages come from. Put the index in
+          kerbside_index_url.
         quiet: true
 
     - name: Refuse a short Kerbside auth secret seed
