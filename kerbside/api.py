@@ -100,11 +100,9 @@ def configure_session_cookies(flask_app):
 
     JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on
     cross-site subrequests, which is the <img src=...> vector described
-    by issue #133. That matters for the one destructive GET which
-    remains, ConsolesProxyVirtViewer, tracked as issue #319. Lax rather
-    than Strict because kerbside is linked to from other console UIs, and
-    under Strict following such a link would land the operator on the
-    login page.
+    by issue #133. Lax rather than Strict because kerbside is linked to
+    from other console UIs, and under Strict following such a link would
+    land the operator on the login page.
 
     JWT_COOKIE_SECURE adds the Secure attribute to both session cookies,
     so a browser will not send them over plain HTTP even if something
@@ -171,15 +169,14 @@ NO_SESSION = (
 #
 # default-src 'none' makes every kind of subresource an explicit
 # decision, and everything kerbside serves is first party: the vendored
-# sfui scripts and stylesheets, the logo, and fetches to its own routes
-# by the poll, the login and the terminate buttons.
+# sfui scripts and stylesheets, the logo, and fetches to its own routes.
 #
 # script-src and style-src take a per-response nonce rather than
-# 'unsafe-inline' because the inline blocks are the point: there are
-# five inline scripts and three inline <style> blocks across these
-# templates, kept inline on purpose (docs/development.md, "Template
-# conventions"), and 'unsafe-inline' to permit them would permit an
-# injected one too, which is the whole attack this is for.
+# 'unsafe-inline' because the inline blocks are the point: the templates
+# keep their scripts and <style> blocks inline on purpose
+# (docs/development.md, "Template conventions"), and 'unsafe-inline' to
+# permit them would permit an injected one too, which is the whole attack
+# this is for.
 #
 # sfui's lit components style themselves through constructed
 # stylesheets, which style-src does not police -- but only where
@@ -364,6 +361,25 @@ def verify_token(func):
 
         # Keep the verified claims for session_is_admin() and
         # session_username()
+        flask.g.jwt_claims = jwt_data
+        return func(*args, **kwargs)
+    return wrapper
+
+
+def verify_bearer_token(func):
+    """Like verify_token, but accepting only an Authorization header.
+
+    For a GET which changes state: a browser attaches the session cookie
+    to a cross-site top-level navigation, which SameSite=Lax allows, and
+    CSRF protection only covers the methods which are not GET. A header
+    is something no other site can make a browser send. A refusal is
+    re-raised rather than sent to the login page, because that would
+    clear the cookie it ignored, and so log an operator out from another
+    site.
+    """
+    def wrapper(*args, **kwargs):
+        _, jwt_data = verify_jwt_in_request(
+            False, False, False, ['headers'], True)
         flask.g.jwt_claims = jwt_data
         return func(*args, **kwargs)
     return wrapper
@@ -1049,8 +1065,18 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
 
 
 class ConsolesProxyVirtViewer(sf_api.Resource):
-    @verify_token
+    # Minting a console token changes state, so a GET answers only a
+    # Bearer token, and the web UI posts with its cookie and the CSRF
+    # header instead (issue #319).
+    @verify_bearer_token
     def get(self, source=None, uuid=None):
+        return self._mint(source, uuid)
+
+    @verify_token
+    def post(self, source=None, uuid=None):
+        return self._mint(source, uuid)
+
+    def _mint(self, source, uuid):
         s = db.get_source(source)
         if not s:
             return sf_api.error(404, 'source not found')

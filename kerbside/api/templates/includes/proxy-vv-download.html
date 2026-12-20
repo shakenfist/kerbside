@@ -1,0 +1,44 @@
+{# Needs includes/csrf-token.html included before it. #}
+<script nonce="{{ csp_nonce }}">
+    // Fetching a proxied .vv mints a console token, so the server
+    // answers a cookie session only on a POST carrying the CSRF header
+    // (issue #319), which a link cannot send. The file is fetched here
+    // and handed to the browser as a download instead. Delegated from
+    // document because the poll morphs the rows in place.
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-kb-proxy-vv-url]');
+        if (!button) {
+            return;
+        }
+
+        fetch(button.dataset.kbProxyVvUrl, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/x-virt-viewer',
+                'X-CSRF-TOKEN': kbCsrfToken()
+            }
+        }).then(function (response) {
+            if (!response.ok) {
+                // The next poll tick repaints the server's label.
+                button.textContent = 'Failed';
+                return;
+            }
+            return response.blob().then(function (blob) {
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = 'console.vv';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                // Not revoked at once: Firefox cancels a download whose
+                // object URL is revoked in the same task as the click.
+                setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 10000);
+            });
+        }).catch(function () {
+            button.textContent = 'Failed';
+        });
+    });
+</script>

@@ -204,7 +204,8 @@ single local administrator account for deployments without Keystone
 | `GET /source` | List configured sources |
 | `GET /console` | List all discovered consoles |
 | `GET /console/direct/<source>/<uuid>/console.vv` | Generate a direct-connection virt-viewer config, bypassing the proxy; administrators only (`KEYSTONE_ADMIN_GROUP`, or the local administrator) |
-| `GET /console/proxy/<source>/<uuid>/console.vv` | Generate a proxied virt-viewer config, minting a console token |
+| `GET /console/proxy/<source>/<uuid>/console.vv` | Generate a proxied virt-viewer config, minting a console token; Bearer token only |
+| `POST /console/proxy/<source>/<uuid>/console.vv` | The same, for the web UI's cookie session with its CSRF header |
 | `POST /console/<source>/<uuid>/terminate` | Terminate every session for a console |
 | `GET /nova-console.vv` | Exchange a Nova spice-direct console token (validated against Nova) for a console token and virt-viewer config |
 | `GET /sf-console.vv?token=<jwt>` | Exchange a Shaken Fist Ed25519 JWT (verified offline) for a console token and virt-viewer config |

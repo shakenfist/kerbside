@@ -566,14 +566,24 @@ it came from, and an API client with a 200 and the token list.
 "Previewing templates" below says where to look when a live terminate
 returns an unexpected 401.
 
-One destructive GET remains: the proxy `.vv` download
-(`ConsolesProxyVirtViewer`) writes a ticket and mints a token. Making
-it a POST would mean either a form submission, which does not satisfy
-the CSRF check because `JWT_CSRF_CHECK_FORM` defaults to off, or
-replacing a browser-native download on the product's core path with a
-`fetch` and a synthesised blob. It is mitigated instead by the
-`SameSite=Lax` cookie set in `kerbside/api.py`, and the residual risk
-is [#319](https://github.com/shakenfist/kerbside/issues/319).
+The proxy `.vv` download (`ConsolesProxyVirtViewer`) mints a console
+token, so it is state-changing too, but it is also how every CI lane,
+the demo and every API client get a console, with a Bearer token on a
+GET. It therefore answers a GET only with an `Authorization` header
+(`verify_bearer_token`), which no other site can make a browser send,
+and a cookie session must POST it with the CSRF header
+([#319](https://github.com/shakenfist/kerbside/issues/319)).
+`SameSite=Lax` alone left a cross-site top-level navigation able to
+mint. A refused cookie GET is a plain 401, never the login page:
+that would clear the cookie, and let another site log the operator
+out. A form POST would not do, because `JWT_CSRF_CHECK_FORM` is off,
+so the consoles page's Proxy button is a `<button>` whose delegated
+listener (`templates/includes/proxy-vv-download.html`) fetches the
+file and hands it to the browser as a download. That is JavaScript no
+CI lane runs in a browser
+([#764](https://github.com/shakenfist/kerbside/issues/764)).
+`ProxyVvCsrfTestCase` in `kerbside/tests/unit/test_api_auth.py` holds
+the server's half.
 
 ### When a session goes
 

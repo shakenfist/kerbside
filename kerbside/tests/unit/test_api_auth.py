@@ -1,6 +1,7 @@
 from unittest import mock
 import urllib.parse
 
+import flask_jwt_extended
 import testtools
 
 from kerbside import api
@@ -503,3 +504,84 @@ class NextAfterLoginTestCase(testtools.TestCase):
                                headers={'Accept': 'text/html'})
         self.assertEqual(302, resp.status_code)
         self.assertTrue(resp.headers['Location'].endswith('/source'))
+
+
+class ProxyVvCsrfTestCase(testtools.TestCase):
+    """The proxied .vv mints a console token, so a cookie alone is not
+    enough to fetch it (issue #319).
+
+    A GET answers only a Bearer token; a cookie session must POST with
+    the CSRF header. A real token goes through the real verifier, as in
+    CsrfEnforcementTestCase, with the db layer mocked.
+    """
+
+    ROUTE = '/console/proxy/src/u/console.vv'
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+
+        for target, value in [
+                ('kerbside.api.db.get_source', {'name': 'src', 'type': 'static'}),
+                ('kerbside.api.db.get_console', {'name': 'a console'}),
+                ('kerbside.api._vv_ca_cert', None)]:
+            patch = mock.patch(target, return_value=value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.create_token = mock.MagicMock(return_value={
+            'token': 'a-proxy-token', 'session_id': 'sess', 'expires': 1730500000})
+        patch = mock.patch('kerbside.consoletoken.create_token', self.create_token)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        with api.app.app_context():
+            self.token = api.create_access_token(identity='alice')
+            self.csrf = flask_jwt_extended.get_csrf_token(self.token)
+
+    def _request(self, method, cookie=False, bearer=False, csrf=None,
+                 accept='application/json'):
+        headers = {'Accept': accept}
+        if bearer:
+            headers['Authorization'] = 'Bearer %s' % self.token
+        if csrf is not None:
+            headers['X-CSRF-TOKEN'] = csrf
+        client = api.app.test_client()
+        if cookie:
+            client.set_cookie('access_token_cookie', self.token)
+        return client.open(self.ROUTE, method=method, headers=headers)
+
+    def test_a_bearer_get_mints(self):
+        # Every CI lane, the demo and the e2e drivers fetch it this way.
+        resp = self._request('GET', bearer=True)
+        self.assertEqual(200, resp.status_code)
+        self.assertIn('password=a-proxy-token', resp.get_data(as_text=True))
+
+    def test_a_cookie_get_does_not_mint(self):
+        # What a cross-site link or window.open carries under SameSite=Lax.
+        for accept in ('application/json', 'text/html'):
+            resp = self._request('GET', cookie=True, accept=accept)
+            self.assertEqual(401, resp.status_code, accept)
+        self.create_token.assert_not_called()
+
+    def test_a_cookie_get_does_not_log_the_operator_out(self):
+        # Sending it to the login page would clear the cookie, which would
+        # let another site log an operator out.
+        resp = self._request('GET', cookie=True, accept='text/html')
+        self.assertEqual([], resp.headers.getlist('Set-Cookie'))
+        self.assertNotIn('Location', resp.headers)
+
+    def test_a_cookie_post_without_csrf_does_not_mint(self):
+        resp = self._request('POST', cookie=True)
+        self.assertEqual(401, resp.status_code)
+        self.assertIn('CSRF', resp.get_data(as_text=True))
+        self.create_token.assert_not_called()
+
+    def test_a_cookie_post_with_csrf_mints(self):
+        # What the consoles page's Proxy button sends.
+        resp = self._request('POST', cookie=True, csrf=self.csrf)
+        self.assertEqual(200, resp.status_code)
+        self.assertIn('password=a-proxy-token', resp.get_data(as_text=True))
+        self.create_token.assert_called_once_with('src', 'u')
+
+    def test_a_bearer_post_mints(self):
+        self.assertEqual(200, self._request('POST', bearer=True).status_code)
