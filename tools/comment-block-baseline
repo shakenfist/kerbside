@@ -12,7 +12,7 @@
 # Comments here are not preserved when the tool rewrites this file.
 
 69 51 .github/workflows/demo-compose.yml
-62 62 .github/workflows/dev-proxy-wheel.yml
+63 63 .github/workflows/dev-proxy-wheel.yml
 85 25 .github/workflows/direct-qemu-functional.yml
 199 41 .github/workflows/functional-tests.yml
 46 30 .github/workflows/nightly-watchdog.yml
@@ -39,7 +39,7 @@
 54 54 kerbside/sources/static.py
 16 16 kerbside/util.py
 18 18 pyproject.toml
-19 19 rust/kerbside-proxy/Cargo.toml
+36 19 rust/kerbside-proxy/Cargo.toml
 24 24 rust/kerbside-proxy/pyproject.toml
 17 17 tempest-plugin/kerbside_tempest_plugin/tests/scenario/test_sextant_scenario.py
 39 39 tools/audit/plan-range.sh
@@ -68,7 +68,7 @@
 21 21 tools/direct-qemu/start-kerbside.sh
 46 27 tools/direct-qemu/start-qemu.sh
 52 52 tools/direct-qemu/start-rust-proxy.sh
-119 119 tools/direct-qemu/verify-rust-proxy.sh
+120 120 tools/direct-qemu/verify-rust-proxy.sh
 17 17 tools/direct-qemu/verify-terminate-live.sh
 48 48 tools/direct-qemu/verify-ticket-rotation.sh
 18 18 tools/dump-ovirt-host-subject.py
