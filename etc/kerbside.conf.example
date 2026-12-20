@@ -95,7 +95,7 @@ auth_secret_seed = ~~unconfigured~~
 
 # How long in minutes an API JWT stays valid after being issued.
 # Keystone credentials are only checked when the JWT is created, so a
-# JWT can outlive the Keystone token it was minted from.
+# user disabled in Keystone keeps their session until it expires.
 # api_token_duration = 60
 
 # Whether the web interface's session cookies carry the Secure
@@ -130,13 +130,27 @@ proxy_host_cert_path = /etc/pki/CA/certs/proxy.pem
 proxy_host_cert_key_path = /etc/pki/CA/certs/proxy-key.pem
 
 ####################################################################
+# Local Administrator
+####################################################################
+#
+# One administrator account which logs in without Keystone, for
+# static, oVirt, Proxmox or Shaken Fist deployments with no Keystone
+# to log in against, and as a way in when Keystone is down. Set both
+# or neither. The hash comes from "kerbside auth hash-password",
+# which prompts for the password; never put the password itself here.
+# The account is a Kerbside administrator, so it may fetch direct
+# console files.
+
+# local_admin_username =
+# local_admin_password_hash =
+
+####################################################################
 # Keystone Settings
 ####################################################################
 #
-# Keystone integration for OpenStack deployments, and today the only
-# way a human can log in to the admin interface. Leave these at their
-# defaults for static, oVirt or Shaken Fist deployments, where there
-# is currently no interactive login path at all (issue #300).
+# Keystone integration for OpenStack deployments. Leave these at
+# their defaults where there is no Keystone, and log in with the
+# local administrator above instead.
 #
 # The first four default to the sentinel "~~unconfigured~~" rather
 # than to nothing, so an unset value is not distinguishable from a
@@ -163,6 +177,10 @@ proxy_host_cert_key_path = /etc/pki/CA/certs/proxy-key.pem
 # keystone_service_auth_project = admin
 # keystone_service_auth_project_domain_id = default
 
+# The Keystone domain the users who log in reside in. Login is not
+# scoped to a project, so the group below is all a user needs.
+# keystone_user_domain_id = default
+
 # The Keystone group a user must belong to in order to reach the
 # administrative interface or the REST API.
 # keystone_access_group = kerbside
@@ -170,8 +188,8 @@ proxy_host_cert_key_path = /etc/pki/CA/certs/proxy-key.pem
 # The Keystone group whose members are Kerbside administrators.
 # Only administrators may fetch a direct console file, which points
 # the client at the hypervisor with its own SPICE ticket and so
-# bypasses the proxy entirely. Empty means nobody is an
-# administrator and direct console access is refused for everyone.
+# bypasses the proxy entirely. Empty means no Keystone user is an
+# administrator; the local administrator above always is.
 # keystone_admin_group =
 
 ####################################################################

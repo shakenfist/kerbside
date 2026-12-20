@@ -15,12 +15,14 @@ from flask_jwt_extended.exceptions import (
 from flask_request_id import RequestID
 import jwt as pyjwt
 import flask_restful
+import hmac
 import importlib
 import json
 import os
 import requests
 import secrets
 import unicodedata
+import urllib.parse
 from webargs import fields
 from webargs.flaskparser import use_kwargs
 
@@ -30,6 +32,7 @@ from .config import config
 from .config import is_unconfigured
 from . import consoletoken
 from . import db
+from . import localauth
 from . import sf_token
 from .sources import driver_class
 from .sources import minting
@@ -97,11 +100,9 @@ def configure_session_cookies(flask_app):
 
     JWT_COOKIE_SAMESITE stops the browser sending the JWT cookie on
     cross-site subrequests, which is the <img src=...> vector described
-    by issue #133. That matters for the one destructive GET which
-    remains, ConsolesProxyVirtViewer, tracked as issue #319. Lax rather
-    than Strict because kerbside is linked to from other console UIs, and
-    under Strict following such a link would land the operator on the
-    login page.
+    by issue #133. Lax rather than Strict because kerbside is linked to
+    from other console UIs, and under Strict following such a link would
+    land the operator on the login page.
 
     JWT_COOKIE_SECURE adds the Secure attribute to both session cookies,
     so a browser will not send them over plain HTTP even if something
@@ -168,15 +169,14 @@ NO_SESSION = (
 #
 # default-src 'none' makes every kind of subresource an explicit
 # decision, and everything kerbside serves is first party: the vendored
-# sfui scripts and stylesheets, the logo, and fetches to its own routes
-# by the poll, the login and the terminate buttons.
+# sfui scripts and stylesheets, the logo, and fetches to its own routes.
 #
 # script-src and style-src take a per-response nonce rather than
-# 'unsafe-inline' because the inline blocks are the point: there are
-# five inline scripts and three inline <style> blocks across these
-# templates, kept inline on purpose (docs/development.md, "Template
-# conventions"), and 'unsafe-inline' to permit them would permit an
-# injected one too, which is the whole attack this is for.
+# 'unsafe-inline' because the inline blocks are the point: the templates
+# keep their scripts and <style> blocks inline on purpose
+# (docs/development.md, "Template conventions"), and 'unsafe-inline' to
+# permit them would permit an injected one too, which is the whole attack
+# this is for.
 #
 # sfui's lit components style themselves through constructed
 # stylesheets, which style-src does not police -- but only where
@@ -301,8 +301,33 @@ def login_redirect():
     an operator reaches by navigating to a page after their cookie was
     cleared or their session expired on another tab, and nothing in
     kerbside made the choice for itself.
+
+    A GET carries the page it asked for as ?next=, so that logging in
+    returns the operator there rather than to the source list.
     """
-    return clear_session_cookies(flask.redirect('/', code=302))
+    target = '/'
+    if flask.request.method == 'GET':
+        query = flask.request.query_string.decode('utf-8', 'replace')
+        target = '/?' + urllib.parse.urlencode(
+            {'next': urllib.parse.quote(flask.request.path) + ('?' + query if query else '')})
+    return clear_session_cookies(flask.redirect(target, code=302))
+
+
+def safe_next(value):
+    """Return value if it is a path on this site to go to after login.
+
+    Anything else is None, so that ?next= cannot be an open redirect: a
+    full URL, a scheme-relative //host, and the /\\host and tab or
+    newline forms which browsers turn into //host, are all refused.
+    """
+    if not value or not value.startswith('/') or value.startswith('//'):
+        return None
+    if '\\' in value or any(ord(c) < 0x21 or ord(c) == 0x7f for c in value):
+        return None
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme or parsed.netloc:
+        return None
+    return value
 
 
 OPENSTACK_CLIENT = None
@@ -337,6 +362,25 @@ def verify_token(func):
 
         # Keep the verified claims for session_is_admin() and
         # session_username()
+        flask.g.jwt_claims = jwt_data
+        return func(*args, **kwargs)
+    return wrapper
+
+
+def verify_bearer_token(func):
+    """Like verify_token, but accepting only an Authorization header.
+
+    For a GET which changes state: a browser attaches the session cookie
+    to a cross-site top-level navigation, which SameSite=Lax allows, and
+    CSRF protection only covers the methods which are not GET. A header
+    is something no other site can make a browser send. A refusal is
+    re-raised rather than sent to the login page, because that would
+    clear the cookie it ignored, and so log an operator out from another
+    site.
+    """
+    def wrapper(*args, **kwargs):
+        _, jwt_data = verify_jwt_in_request(
+            False, False, False, ['headers'], True)
         flask.g.jwt_claims = jwt_data
         return func(*args, **kwargs)
     return wrapper
@@ -421,6 +465,7 @@ class Root(sf_api.Resource):
 
         # Otherwise, we're either a login attempt, or should be redirected to
         # the web app.
+        next_url = safe_next(flask.request.args.get('next')) or '/source'
         resp = None
         try:
             _, jwt_data = verify_jwt_in_request(
@@ -436,7 +481,7 @@ class Root(sf_api.Resource):
             resp = flask.Response(
                 flask.render_template(
                     'login.html',
-                    navitems=[],
+                    navitems=[], next_url=next_url,
                     refresh=False, when=datetime.datetime.now()),
                 mimetype='text/html')
             resp.status_code = 200
@@ -447,22 +492,86 @@ class Root(sf_api.Resource):
             clear_session_cookies(resp)
 
         if not resp:
-            return flask.redirect('/source', code=302)
+            return flask.redirect(next_url, code=302)
 
         return resp
+
+
+def session_response(username, is_admin, as_cookie):
+    """Mint a session JWT for an authenticated user, and answer the login.
+
+    Every login path ends here, so there is one place where the claim
+    shape is decided.
+    """
+    # The user's Keystone token is deliberately not carried in the
+    # JWT: nothing reads it, and a session cookie should not also be
+    # a Keystone credential.
+    access_token = create_access_token(
+        identity=username,
+        additional_claims={
+            'iss': config.PUBLIC_FQDN,
+            'kerbside_admin': is_admin
+        },
+        expires_delta=datetime.timedelta(minutes=config.API_TOKEN_DURATION))
+
+    result = {
+        'expires_in': config.API_TOKEN_DURATION * 60
+    }
+    if as_cookie:
+        if session_cookie_will_be_discarded():
+            LOG.with_fields({
+                'request-id': flask.request.environ.get(
+                    'FLASK_REQUEST_ID', 'none'),
+                }).warning(
+                'Issuing a Secure session cookie to a login which '
+                'arrived over plain HTTP; the browser will discard it '
+                'and the operator will be returned to the login page. '
+                'Set api_cookie_secure = false if this deployment '
+                'really is served over HTTP, or terminate TLS in front '
+                'of kerbside and pass X-Forwarded-Proto.')
+
+        resp = flask.Response(
+            json.dumps(result, indent=4, sort_keys=True),
+            mimetype='application/json')
+        set_access_cookies(resp, access_token)
+    else:
+        result.update({
+            'access_token': access_token,
+            'token_type': 'Bearer'
+        })
+        resp = flask.Response(
+            json.dumps(result, indent=4, sort_keys=True),
+            mimetype='application/json')
+
+    resp.status_code = 200
+    return resp
 
 
 class Auth(sf_api.Resource):
     def post(self, username=None, password=None, as_cookie=False):
         # Validate arguments
-        if not username or not password:
+        if (not isinstance(username, str) or not isinstance(password, str)
+                or not username or not password):
             return sf_api.error(400, 'bad request')
 
-        # TODO(mikal): Handle non-keystone auth as well
+        if config.LOCAL_ADMIN_USERNAME:
+            # The hash is checked whatever the username, so that the time a
+            # refusal takes does not say whether the local account exists.
+            password_ok = localauth.verify_password(
+                password, config.LOCAL_ADMIN_PASSWORD_HASH)
+            if hmac.compare_digest(username.encode('utf-8'),
+                                   config.LOCAL_ADMIN_USERNAME.encode('utf-8')):
+                log = LOG.with_fields({
+                    'user': username,
+                    'remote': flask.request.remote_addr})
+                if not password_ok:
+                    log.warning('Local administrator login refused')
+                    return sf_api.error(401, 'unauthorized')
+                log.info('Local administrator logged in')
+                return session_response(username, True, as_cookie)
 
-        # We need to talk to Keystone as our service account. This is written
-        # like this because I want to make the presence of OpenStack optional
-        # in the future, but its not a priority right now.
+        if is_unconfigured(config.KEYSTONE_AUTH_URL):
+            return sf_api.error(401, 'unauthorized')
 
         global KEYSTONE_V3
         global KEYSTONE_CLIENT
@@ -497,15 +606,15 @@ class Auth(sf_api.Resource):
             verify=config.KEYSTONE_AUTH_VERIFY)
         service_keystone = KEYSTONE_CLIENT.Client(session=service_session)
 
-        # Authenticate the user
+        # Authenticate the user. Unscoped: the authorisation decision is
+        # the group membership checked below, so asking for a project
+        # would only refuse users with no role on it (issue #612).
         try:
             user_auth = KEYSTONE_V3.Password(
                 auth_url=config.KEYSTONE_AUTH_URL,
                 username=username,
                 password=password,
-                project_name='admin',
-                user_domain_id='default',
-                project_domain_id='default')
+                user_domain_id=config.KEYSTONE_USER_DOMAIN_ID)
             user_session = KEYSTONE_SESSION.Session(
                 auth=user_auth,
                 verify=config.KEYSTONE_AUTH_VERIFY)
@@ -573,48 +682,7 @@ class Auth(sf_api.Resource):
                         f'verify={config.KEYSTONE_AUTH_VERIFY}: {e}')
                     return sf_api.error(500, 'Keystone SSL error')
 
-        # Create a JWT containing the user's keystone token
-        token = user_session.get_token()
-        access_token = create_access_token(
-            identity=username,
-            additional_claims={
-                'iss': config.PUBLIC_FQDN,
-                'openstack_token': token,
-                'kerbside_admin': user_is_admin
-            },
-            expires_delta=datetime.timedelta(minutes=config.API_TOKEN_DURATION))
-
-        result = {
-            'expires_in': config.API_TOKEN_DURATION * 60
-        }
-        if as_cookie:
-            if session_cookie_will_be_discarded():
-                LOG.with_fields({
-                    'request-id': flask.request.environ.get(
-                        'FLASK_REQUEST_ID', 'none'),
-                    }).warning(
-                    'Issuing a Secure session cookie to a login which '
-                    'arrived over plain HTTP; the browser will discard it '
-                    'and the operator will be returned to the login page. '
-                    'Set api_cookie_secure = false if this deployment '
-                    'really is served over HTTP, or terminate TLS in front '
-                    'of kerbside and pass X-Forwarded-Proto.')
-
-            resp = flask.Response(
-                json.dumps(result, indent=4, sort_keys=True),
-                mimetype='application/json')
-            set_access_cookies(resp, access_token)
-        else:
-            result.update({
-                'access_token': access_token,
-                'token_type': 'Bearer'
-            })
-            resp = flask.Response(
-                json.dumps(result, indent=4, sort_keys=True),
-                mimetype='application/json')
-
-        resp.status_code = 200
-        return resp
+        return session_response(username, user_is_admin, as_cookie)
 
     def delete(self):
         resp = flask.Response(
@@ -999,8 +1067,18 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
 
 
 class ConsolesProxyVirtViewer(sf_api.Resource):
-    @verify_token
+    # Minting a console token changes state, so a GET answers only a
+    # Bearer token, and the web UI posts with its cookie and the CSRF
+    # header instead (issue #319).
+    @verify_bearer_token
     def get(self, source=None, uuid=None):
+        return self._mint(source, uuid)
+
+    @verify_token
+    def post(self, source=None, uuid=None):
+        return self._mint(source, uuid)
+
+    def _mint(self, source, uuid):
         s = db.get_source(source)
         if not s:
             return sf_api.error(404, 'source not found')

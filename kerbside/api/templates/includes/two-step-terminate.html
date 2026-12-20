@@ -1,3 +1,4 @@
+{# Needs includes/csrf-token.html included before it. #}
 <script nonce="{{ csp_nonce }}">
     // The two-step terminate confirmation. One delegated listener
     // rather than a listener per button: the poll morphs the rows
@@ -7,25 +8,6 @@
     // is the click path -- Enter arms, Enter again fires, with no
     // keydown handler reimplementing what a button already does.
     var armedTerminate = null;
-
-    // The terminate routes are POST, so flask-jwt-extended demands the
-    // double submit CSRF token. set_access_cookies writes it as the
-    // csrf_access_token cookie, deliberately not HttpOnly and with Path=/
-    // so that this is readable here; echoing it in X-CSRF-TOKEN is the
-    // intended mechanism. If it is missing we still send the request and
-    // let the server answer 401, because a silent no-op would look
-    // identical to a click that did not register.
-    function terminateCsrfToken() {
-        var cookies = document.cookie.split(';');
-        for (var i = 0; i < cookies.length; i++) {
-            var cookie = cookies[i].trim();
-            if (cookie.indexOf('csrf_access_token=') === 0) {
-                return decodeURIComponent(
-                    cookie.substring('csrf_access_token='.length));
-            }
-        }
-        return '';
-    }
 
     function disarmTerminate() {
         if (armedTerminate) {
@@ -50,7 +32,7 @@
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': terminateCsrfToken()
+                    'X-CSRF-TOKEN': kbCsrfToken()
                 }
             }).then(function (response) {
                 if (!response.ok) {

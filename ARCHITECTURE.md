@@ -192,18 +192,20 @@ future work.
 
 ### 4. API Layer (`api.py`)
 
-Flask-based REST API with JWT authentication (Keystone integration for
-OpenStack environments).
+Flask-based REST API with JWT authentication: a Keystone login, or a
+single local administrator account for deployments without Keystone
+(see [Logging in](docs/configuration.md#logging-in)).
 
 **Key Endpoints:**
 
 | Endpoint | Purpose |
 |----------|---------|
-| `POST /auth` | Authentication (Keystone) |
+| `POST /auth` | Authentication (the local administrator, or Keystone) |
 | `GET /source` | List configured sources |
 | `GET /console` | List all discovered consoles |
-| `GET /console/direct/<source>/<uuid>/console.vv` | Generate a direct-connection virt-viewer config, bypassing the proxy; administrators only (`KEYSTONE_ADMIN_GROUP`) |
-| `GET /console/proxy/<source>/<uuid>/console.vv` | Generate a proxied virt-viewer config, minting a console token |
+| `GET /console/direct/<source>/<uuid>/console.vv` | Generate a direct-connection virt-viewer config, bypassing the proxy; administrators only (`KEYSTONE_ADMIN_GROUP`, or the local administrator) |
+| `GET /console/proxy/<source>/<uuid>/console.vv` | Generate a proxied virt-viewer config, minting a console token; Bearer token only |
+| `POST /console/proxy/<source>/<uuid>/console.vv` | The same, for the web UI's cookie session with its CSRF header |
 | `POST /console/<source>/<uuid>/terminate` | Terminate every session for a console |
 | `GET /nova-console.vv` | Exchange a Nova spice-direct console token (validated against Nova) for a console token and virt-viewer config |
 | `GET /sf-console.vv?token=<jwt>` | Exchange a Shaken Fist Ed25519 JWT (verified offline) for a console token and virt-viewer config |
@@ -317,7 +319,8 @@ worked example in `etc/kerbside.conf.example`.
 
 ## Security Model
 
-1. **Client Authentication**: JWT tokens issued after Keystone validation
+1. **Client Authentication**: JWT tokens issued after Keystone or
+   local administrator validation
 2. **Console Access**: Time-limited tokens (configurable expiry)
 3. **Transport security**: the client-to-proxy leg is always TLS; the
    plaintext port only redirects. The proxy-to-hypervisor leg is TLS only

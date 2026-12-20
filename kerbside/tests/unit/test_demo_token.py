@@ -31,9 +31,8 @@ class DemoTokenTestCase(testtools.TestCase):
 
     The minting itself is a single flask-jwt-extended call, so the value
     of this command -- and of these tests -- is entirely in the refusals.
-    The command exists because kerbside has no non-Keystone login (issue
-    #300), and it must not become a way to hand out credentials for a
-    deployment that fronts a real cloud.
+    The command mints without a password, and it must not become a way
+    to hand out credentials for a deployment that fronts a real cloud.
 
     Every guard is fail-closed: an unreadable or empty source list is
     "unknown", not "no non-static sources".

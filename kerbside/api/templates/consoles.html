@@ -135,18 +135,22 @@
                     </details>
                 </td>
 
-                {# Real anchors: both are GET downloads of a .vv
-                   file, so middle click, "copy link address" and a
-                   page with no JavaScript all keep working. Direct
-                   bypasses the proxy and is refused to anyone but an
-                   administrator, so only they are offered it. A
-                   source whose consoles are reachable only through
-                   the proxy refuses it too, so its consoles are not
-                   offered it either. #}
+                {# Proxy is a button, not a link: fetching it mints a
+                   console token, so a cookie session must POST it
+                   with the CSRF header (issue #319), which
+                   includes/proxy-vv-download.html does. Direct is
+                   deliberately left a GET: for a source that mints
+                   tickets it does replace the console's SPICE
+                   password, so a cross-site navigation can still
+                   rotate it (issue #865). Direct bypasses the proxy
+                   and is refused to anyone but an administrator, so
+                   only they are offered it. A source whose consoles
+                   are reachable only through the proxy refuses it
+                   too, so its consoles are not offered it either. #}
                 <td>
                     <div class="sf-btn-group">
-                        <a class="sf-btn sf-btn--sm"
-                           href="/console/proxy/{{ console.source }}/{{ console.uuid }}/console.vv">Proxy</a>
+                        <button type="button" class="sf-btn sf-btn--sm"
+                                data-kb-proxy-vv-url="/console/proxy/{{ console.source }}/{{ console.uuid }}/console.vv">Proxy</button>
                         {% if is_admin and console.source not in proxied_only_sources %}
                         <a class="sf-btn sf-btn--sm"
                            href="/console/direct/{{ console.source }}/{{ console.uuid }}/console.vv">Direct</a>
@@ -223,5 +227,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% include 'includes/csrf-token.html' %}
 {% include 'includes/two-step-terminate.html' %}
+{% include 'includes/proxy-vv-download.html' %}
 {% endblock %}

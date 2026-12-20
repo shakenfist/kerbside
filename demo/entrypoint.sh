@@ -16,6 +16,8 @@ set -euo pipefail
 STATE_DIR="${KERBSIDE_DEMO_STATE_DIR:-/var/lib/kerbside-demo}"
 TLS_DIR="${STATE_DIR}/tls"
 SEED_FILE="${STATE_DIR}/auth-seed.txt"
+ADMIN_PASSWORD_FILE="${STATE_DIR}/admin-password.txt"
+ADMIN_HASH_FILE="${STATE_DIR}/admin-password.hash"
 
 # The API port is a gunicorn argument, not a kerbside setting: there is
 # no KERBSIDE_API_PORT and grepping config.py for one finds nothing.
@@ -65,6 +67,29 @@ if [ ! -f "${SEED_FILE}" ]; then
     echo "[demo] Generating a new JWT signing seed"
     openssl rand -hex 32 > "${SEED_FILE}"
     chmod 600 "${SEED_FILE}"
+fi
+
+# ── Local administrator ──────────────────────────────────────────────
+#
+# A generated password for the web UI's local administrator, kept in
+# the state volume like the seed. The default build installs the
+# released kerbside, and a release older than local login has no
+# hash-password command: that build simply gets no local account.
+# -s, as demo-env.sh tests: an empty hash file counts as no hash. The hash
+# is moved into place only once computed, so no half-written hash is ever
+# read; a run that fails part way leaves a password file, which the next
+# start overwrites.
+if [ ! -s "${ADMIN_HASH_FILE}" ] \
+        && kerbside auth hash-password --help > /dev/null 2>&1; then
+    echo "[demo] Generating the local administrator's password"
+    (
+        umask 077
+        openssl rand -hex 12 > "${ADMIN_PASSWORD_FILE}"
+        # The last line: kerbside can print startup diagnostics first.
+        kerbside auth hash-password --stdin < "${ADMIN_PASSWORD_FILE}" \
+            | tail -n 1 > "${ADMIN_HASH_FILE}.tmp"
+        mv "${ADMIN_HASH_FILE}.tmp" "${ADMIN_HASH_FILE}"
+    )
 fi
 
 # The certificate paths and the seed are exported by the shared module,

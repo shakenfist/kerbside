@@ -35,7 +35,7 @@
 {% block content %}
 <div class="kb-login">
     <div class="sf-card">
-        <form id="login-form">
+        <form id="login-form" data-next="{{ next_url }}">
             <h2>Kerbside Login</h2>
 
             <div class="sf-field">
@@ -88,7 +88,8 @@
         }).then(
             function (response) {
                 if (response.ok) {
-                    window.location.href = '/source';
+                    // Checked by safe_next() before it was rendered.
+                    window.location.href = loginForm.dataset.next;
                 } else if (response.status == 400) {
                     loginError.textContent = 'Bad request.';
                 } else if (response.status == 401) {
