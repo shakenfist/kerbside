@@ -187,8 +187,9 @@ next deploy — which ends every live SPICE session on that host.
 A Keystone login is any `keystone_*` setting, and the role installs
 `keystoneauth1` and `python-keystoneclient` when it sees one
 ([Client libraries for console sources](../installation.md#client-libraries-for-console-sources)).
-Interactive login is Keystone-only
-([#300](https://github.com/shakenfist/kerbside/issues/300)).
+Without Keystone, set `local_admin_username` and
+`local_admin_password_hash` in `kerbside_extra_settings` to log in as
+the local administrator ([Logging in](../configuration.md#logging-in)).
 
 An environment variable still beats the file: Kerbside copies each INI
 key into `KERBSIDE_<KEY>` only when that variable is not already set.
@@ -228,4 +229,4 @@ Fist node, and checks that a second deploy restarts nothing.
 | One Kerbside host | No lane runs two Kerbside hosts sharing a database. Shaken Fist's [Load balancing](https://shakenfist.com/operator_guide/kerbside/#load-balancing) describes the shape, and says it is untested. |
 | The API is plain HTTP | The role binds gunicorn to every address with no TLS, and no lane puts a reverse proxy in front of it. Until something binds it to loopback or firewalls it, port 13002 serves tokens and credentials in the clear. |
 | A redeploy ends live sessions | A redeploy that changes Kerbside restarts it on every host in the same task, dropping every session at once, unless the play runs with `serial`. |
-| Nobody can log in without Keystone | Interactive login is Keystone-only ([#300](https://github.com/shakenfist/kerbside/issues/300)), and the role configures no Keystone. Without one, people cannot log into the web UI, and something else has to hold credentials and call the API. |
+| One login without Keystone | The role configures no Keystone. Without one, the only way into the web UI is the single local administrator account, which the role has no variables of its own for: set it through `kerbside_extra_settings`. |

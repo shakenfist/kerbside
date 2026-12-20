@@ -47,14 +47,23 @@ docker compose down -v    # removes the containers, the database, the
 | `kerbside` | The REST API under gunicorn, and the SPICE proxy daemon. |
 
 `docker compose logs -f kerbside` shows both kerbside processes.
-The web UI is on <http://127.0.0.1:13002>, though you cannot log into
-it — see "About that token" below.
+The web UI is on <http://127.0.0.1:13002>. Log in as `admin`, with the
+password the stack generated on first start:
+
+```bash
+docker compose exec kerbside cat /var/lib/kerbside-demo/admin-password.txt
+```
+
+That needs a kerbside with local login, which the released package has
+from 0.10.0 onwards and a `KERBSIDE_SOURCE=/src` build always has. An
+older release gets no local account and no password file, and its web
+UI cannot be logged into.
 
 ## Things worth knowing
 
 **The ports are bound to loopback on purpose.** `127.0.0.1:13002`,
 `127.0.0.1:5900` and `127.0.0.1:5901` are published, and nothing is
-reachable from your network. This demo has no real authentication, so
+reachable from your network. This demo's authentication is thin, so
 binding it more widely would put an unauthenticated console proxy in
 front of a VM. If you change it, that is what you are accepting.
 
@@ -96,9 +105,12 @@ problem described in issue #131.
 
 `get-console.sh` mints a bearer token by running `kerbside demo token`
 inside the container. That is a demonstration affordance standing in
-for authentication, not the intended user journey: interactive login is
-Keystone-only today (issue #300), and the session JWT scheme has no
-revocation or issuance audit (issue #301).
+for authentication, not the intended user journey: it mints without a
+password, and the session JWT scheme has no revocation or issuance
+audit (issue #301). The intended journey is a login through `/auth`,
+as the local administrator above does. `get-console.sh` keeps the
+command because it has to work against the released kerbside the
+default build installs, which may predate local login.
 
 The command defends itself, and the refusals are worth trusting rather
 than working around. It will not mint if any configured source is not

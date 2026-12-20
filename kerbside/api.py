@@ -15,6 +15,7 @@ from flask_jwt_extended.exceptions import (
 from flask_request_id import RequestID
 import jwt as pyjwt
 import flask_restful
+import hmac
 import importlib
 import json
 import os
@@ -30,6 +31,7 @@ from .config import config
 from .config import is_unconfigured
 from . import consoletoken
 from . import db
+from . import localauth
 from . import sf_token
 from .sources import driver_class
 from .sources import minting
@@ -452,17 +454,80 @@ class Root(sf_api.Resource):
         return resp
 
 
+def session_response(username, is_admin, as_cookie):
+    """Mint a session JWT for an authenticated user, and answer the login.
+
+    Every login path ends here, so there is one place where the claim
+    shape is decided.
+    """
+    # The user's Keystone token is deliberately not carried in the
+    # JWT: nothing reads it, and a session cookie should not also be
+    # a Keystone credential.
+    access_token = create_access_token(
+        identity=username,
+        additional_claims={
+            'iss': config.PUBLIC_FQDN,
+            'kerbside_admin': is_admin
+        },
+        expires_delta=datetime.timedelta(minutes=config.API_TOKEN_DURATION))
+
+    result = {
+        'expires_in': config.API_TOKEN_DURATION * 60
+    }
+    if as_cookie:
+        if session_cookie_will_be_discarded():
+            LOG.with_fields({
+                'request-id': flask.request.environ.get(
+                    'FLASK_REQUEST_ID', 'none'),
+                }).warning(
+                'Issuing a Secure session cookie to a login which '
+                'arrived over plain HTTP; the browser will discard it '
+                'and the operator will be returned to the login page. '
+                'Set api_cookie_secure = false if this deployment '
+                'really is served over HTTP, or terminate TLS in front '
+                'of kerbside and pass X-Forwarded-Proto.')
+
+        resp = flask.Response(
+            json.dumps(result, indent=4, sort_keys=True),
+            mimetype='application/json')
+        set_access_cookies(resp, access_token)
+    else:
+        result.update({
+            'access_token': access_token,
+            'token_type': 'Bearer'
+        })
+        resp = flask.Response(
+            json.dumps(result, indent=4, sort_keys=True),
+            mimetype='application/json')
+
+    resp.status_code = 200
+    return resp
+
+
 class Auth(sf_api.Resource):
     def post(self, username=None, password=None, as_cookie=False):
         # Validate arguments
         if not username or not password:
             return sf_api.error(400, 'bad request')
 
-        # TODO(mikal): Handle non-keystone auth as well
+        if config.LOCAL_ADMIN_USERNAME:
+            # The hash is checked whatever the username, so that the time a
+            # refusal takes does not say whether the local account exists.
+            password_ok = localauth.verify_password(
+                password, config.LOCAL_ADMIN_PASSWORD_HASH)
+            if hmac.compare_digest(username.encode('utf-8'),
+                                   config.LOCAL_ADMIN_USERNAME.encode('utf-8')):
+                log = LOG.with_fields({
+                    'user': username,
+                    'remote': flask.request.remote_addr})
+                if not password_ok:
+                    log.warning('Local administrator login refused')
+                    return sf_api.error(401, 'unauthorized')
+                log.info('Local administrator logged in')
+                return session_response(username, True, as_cookie)
 
-        # We need to talk to Keystone as our service account. This is written
-        # like this because I want to make the presence of OpenStack optional
-        # in the future, but its not a priority right now.
+        if is_unconfigured(config.KEYSTONE_AUTH_URL):
+            return sf_api.error(401, 'unauthorized')
 
         global KEYSTONE_V3
         global KEYSTONE_CLIENT
@@ -573,48 +638,7 @@ class Auth(sf_api.Resource):
                         f'verify={config.KEYSTONE_AUTH_VERIFY}: {e}')
                     return sf_api.error(500, 'Keystone SSL error')
 
-        # The user's Keystone token is deliberately not carried in the
-        # JWT: nothing reads it, and a session cookie should not also be
-        # a Keystone credential.
-        access_token = create_access_token(
-            identity=username,
-            additional_claims={
-                'iss': config.PUBLIC_FQDN,
-                'kerbside_admin': user_is_admin
-            },
-            expires_delta=datetime.timedelta(minutes=config.API_TOKEN_DURATION))
-
-        result = {
-            'expires_in': config.API_TOKEN_DURATION * 60
-        }
-        if as_cookie:
-            if session_cookie_will_be_discarded():
-                LOG.with_fields({
-                    'request-id': flask.request.environ.get(
-                        'FLASK_REQUEST_ID', 'none'),
-                    }).warning(
-                    'Issuing a Secure session cookie to a login which '
-                    'arrived over plain HTTP; the browser will discard it '
-                    'and the operator will be returned to the login page. '
-                    'Set api_cookie_secure = false if this deployment '
-                    'really is served over HTTP, or terminate TLS in front '
-                    'of kerbside and pass X-Forwarded-Proto.')
-
-            resp = flask.Response(
-                json.dumps(result, indent=4, sort_keys=True),
-                mimetype='application/json')
-            set_access_cookies(resp, access_token)
-        else:
-            result.update({
-                'access_token': access_token,
-                'token_type': 'Bearer'
-            })
-            resp = flask.Response(
-                json.dumps(result, indent=4, sort_keys=True),
-                mimetype='application/json')
-
-        resp.status_code = 200
-        return resp
+        return session_response(username, user_is_admin, as_cookie)
 
     def delete(self):
         resp = flask.Response(

@@ -118,12 +118,12 @@ services:
     ports:
       # Loopback only, deliberately.
       #
-      # This demo has no real authentication: `kerbside demo token`
-      # mints a bearer token for anyone who can run it, because
-      # interactive login is Keystone-only today (issues #300 and
-      # #301). Binding these to 0.0.0.0 would put an unauthenticated
-      # console proxy on the network. If you change it, that is what
-      # you are accepting.
+      # This demo's authentication is thin: `kerbside demo token`
+      # mints a bearer token for anyone who can run it, and the
+      # session JWT scheme has no revocation (issue #301). Binding
+      # these to 0.0.0.0 would put a console proxy anyone with a
+      # shell in the container can open on the network. If you change
+      # it, that is what you are accepting.
       - '127.0.0.1:13002:13002'   # REST API and web UI
       - '127.0.0.1:5900:5900'     # SPICE, TLS
       - '127.0.0.1:5901:5901'     # SPICE, redirects to the TLS port

@@ -39,3 +39,12 @@ fi
 
 KERBSIDE_AUTH_SECRET_SEED="$(cat "${SEED_FILE}")"
 export KERBSIDE_AUTH_SECRET_SEED
+
+# Absent where the installed kerbside predates local login; see
+# entrypoint.sh.
+ADMIN_HASH_FILE="${STATE_DIR}/admin-password.hash"
+if [ -s "${ADMIN_HASH_FILE}" ]; then
+    export KERBSIDE_LOCAL_ADMIN_USERNAME=admin
+    KERBSIDE_LOCAL_ADMIN_PASSWORD_HASH="$(cat "${ADMIN_HASH_FILE}")"
+    export KERBSIDE_LOCAL_ADMIN_PASSWORD_HASH
+fi

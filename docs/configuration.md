@@ -50,6 +50,40 @@ discrepancies, the source code in `config.py` is authoritative.
 | PROXY_HOST_CERT_PATH | String (default /etc/pki/CA/certs/proxy.pem) | The path to the TLS certificate for the proxy. |
 | PROXY_HOST_CERT_KEY_PATH | String (default /etc/pki/CA/certs/proxy-key.pem) | The path to the file containing the key for the proxy TLS certificate. |
 
+## Logging in
+
+A person logs in to the web UI, or a client obtains a session token,
+by posting a username and password to `/auth`. Kerbside checks them
+in one of two places:
+
+- **The local administrator**, if `LOCAL_ADMIN_USERNAME` is set and
+  the username matches it. This is one account, configured here
+  rather than in any directory, for deployments with no Keystone and
+  as a way in when Keystone is down. It is always a Kerbside
+  administrator. A wrong password for it is refused outright, never
+  passed on to Keystone.
+- **Keystone**, for every other username, when `KEYSTONE_AUTH_URL` is
+  set. Without it, any other username is refused.
+
+Create the password hash with `kerbside auth hash-password`, which
+prompts for the password twice and prints the hash. With `--stdin` it
+reads the password from the first line of standard input instead, for
+a script. Neither puts the password on a command line.
+
+```bash
+kerbside auth hash-password
+```
+
+| Configuration Option | Type | Description |
+|---------------------|------|-------------|
+| LOCAL_ADMIN_USERNAME | String (default empty) | The local administrator's username. Empty means there is no local account. |
+| LOCAL_ADMIN_PASSWORD_HASH | String (default empty) | The local administrator's password hash, as printed by `kerbside auth hash-password`. Set it together with `LOCAL_ADMIN_USERNAME`: Kerbside refuses to start with only one of them, or with a value which is not such a hash, such as the password itself. |
+
+There is no lockout or rate limit on local administrator login
+attempts, so keep `/auth` behind the TLS-terminating proxy the
+[installation guide](installation.md) recommends, and rate-limit it
+there if it is reachable from an untrusted network.
+
 ## Keystone Settings
 
 These settings configure Keystone integration for OpenStack deployments.
@@ -65,7 +99,7 @@ These settings configure Keystone integration for OpenStack deployments.
 | KEYSTONE_SERVICE_AUTH_PROJECT_DOMAIN_ID | String (default "default") | The project domain the service account resides in. |
 | KEYSTONE_USER_DOMAIN_ID | String (default "default") | The Keystone domain the users who log in reside in. A user's login is not scoped to any project: membership of `KEYSTONE_ACCESS_GROUP` is what admits them. |
 | KEYSTONE_ACCESS_GROUP | String (default "kerbside") | The Keystone group that users wishing to access the VDI proxy administrative interface or REST API must be a member of. |
-| KEYSTONE_ADMIN_GROUP | String (default empty) | The Keystone group whose members are Kerbside administrators. Only administrators may fetch a direct console file from `/console/direct/<source>/<uuid>/console.vv`, which points the client at the hypervisor with the hypervisor's own SPICE ticket and so bypasses the proxy's firewall, session tracking and termination; everyone else receives a 403, and is not shown the Direct button. A Proxmox VE console has no direct file, and even an administrator's request for one receives a 409. Empty means nobody is an administrator. Before this setting existed every logged in user could fetch a direct file, so a deployment that relies on direct access must set it when upgrading. Membership is checked at login and carried in the session, so removing a user from the group takes effect only when their current session expires (`API_TOKEN_DURATION`) and they log in again; until then they can still fetch direct files. Issued and refused direct requests are recorded in the console's audit events. A configured group that does not exist in Keystone is logged as an error and makes nobody an administrator. |
+| KEYSTONE_ADMIN_GROUP | String (default empty) | The Keystone group whose members are Kerbside administrators. Only administrators may fetch a direct console file from `/console/direct/<source>/<uuid>/console.vv`, which points the client at the hypervisor with the hypervisor's own SPICE ticket and so bypasses the proxy's firewall, session tracking and termination; everyone else receives a 403, and is not shown the Direct button. A Proxmox VE console has no direct file, and even an administrator's request for one receives a 409. Empty means no Keystone user is an administrator; the local administrator, if configured, always is. Before this setting existed every logged in user could fetch a direct file, so a deployment that relies on direct access must set it when upgrading. Membership is checked at login and carried in the session, so removing a user from the group takes effect only when their current session expires (`API_TOKEN_DURATION`) and they log in again; until then they can still fetch direct files. Issued and refused direct requests are recorded in the console's audit events. A configured group that does not exist in Keystone is logged as an error and makes nobody an administrator. |
 
 ## Network Settings
 

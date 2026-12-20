@@ -1,19 +1,19 @@
 #!/bin/bash
 # Assert the compose demo actually works, for the CI lane.
 #
-# Runs after tools/demo/lane-up.sh. Four groups of assertions:
+# Runs after tools/demo/lane-up.sh. Five groups of assertions:
 #
 #   1. get-console.sh produces a .vv, and it carries the three fields a
 #      client needs to reach the proxy over TLS.
 #   2. ryll opens a real SPICE session over the TLS port.
 #   3. The backend disappearing produces a bounded failure, not a hang.
 #   4. `kerbside demo token` refuses a non-static source list.
+#   5. The local administrator logs in, and a wrong password does not.
 #
-# 3 and 4 are what make this more than a smoke test. A proxy that hangs
-# when its backend vanishes is a real defect, and this is the cheapest
-# lane positioned to catch it; the mint guard is unit-tested against
-# fixtures, but here it runs against a real deployment, which is where it
-# has to hold.
+# 3 to 5 make this more than a smoke test. A proxy that hangs when its
+# backend vanishes is a real defect, and this is the cheapest lane to
+# catch it; the mint guard and local login are unit tested, but here
+# they run against a real deployment, which is where they have to hold.
 #
 # Note what this does NOT reimplement: demo/get-console.sh already
 # proves the TLS leg, by connecting to the port the .vv advertises and
@@ -428,6 +428,36 @@ else
     else
         bad 'kerbside demo token refused but did not name the offending source'
         cat "${MINT_OUT}" >&2
+    fi
+fi
+
+# ── 5. The local administrator logs in ───────────────────────────────
+
+echo "[lane-assert] Logging in as the local administrator"
+# The lane builds this checkout, which has local login, so a missing
+# password file means the entrypoint skipped it: that is a failure here,
+# not the released-build case the entrypoint tolerates.
+ADMIN_PASSWORD="$(docker compose exec -T kerbside \
+    cat /var/lib/kerbside-demo/admin-password.txt 2> /dev/null || true)"
+if [ -z "${ADMIN_PASSWORD}" ]; then
+    bad 'the demo generated no local administrator password'
+else
+    # The password is hex from openssl rand, so it needs no JSON escaping.
+    login_status() {
+        curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header 'Content-Type: application/json' \
+            --data "{\"username\": \"admin\", \"password\": \"$1\"}" \
+            http://127.0.0.1:13002/auth
+    }
+    if [ "$(login_status "${ADMIN_PASSWORD}")" = '200' ]; then
+        ok 'the local administrator logged in'
+    else
+        bad 'the local administrator could not log in'
+    fi
+    if [ "$(login_status "${ADMIN_PASSWORD}x")" = '401' ]; then
+        ok 'a wrong local administrator password was refused'
+    else
+        bad 'a wrong local administrator password was not refused with a 401'
     fi
 fi
 

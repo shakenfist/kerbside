@@ -4,7 +4,10 @@ import sys
 
 from pydantic import Field
 from pydantic import field_validator
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
+
+from kerbside import localauth
 
 
 ENV_PREFIX = 'KERBSIDE_'
@@ -86,6 +89,22 @@ class Config(BaseSettings):
             'session cookie to itself and nobody can log in.'
         ))
 
+    # A single local administrator, for deployments with no Keystone to log
+    # in against. Both or neither: _local_admin_is_complete refuses one alone.
+    LOCAL_ADMIN_USERNAME: str = Field(
+        '',
+        description=(
+            'The username of the local administrator account, which logs in '
+            'without Keystone and is a Kerbside administrator. Empty means '
+            'there is no local account.'
+        ))
+    LOCAL_ADMIN_PASSWORD_HASH: str = Field(
+        '',
+        description=(
+            'The local administrator\'s password hash, as printed by '
+            '"kerbside auth hash-password". Never the password itself.'
+        ))
+
     # OpenStack authentication details, used for validating API and web interface
     # clients, but separate from the auth details used for the target OpenStack
     # deployments. That is, your auth keystone can be different from the ones
@@ -140,8 +159,8 @@ class Config(BaseSettings):
         description=(
             'The keystone group whose members are Kerbside administrators. '
             'Administrators may fetch direct console files, which point at '
-            'the hypervisor and bypass the proxy. Empty means there are no '
-            'administrators, and direct console access is refused.'
+            'the hypervisor and bypass the proxy. Empty means no keystone '
+            'user is an administrator; the local administrator always is.'
         )
     )
 
@@ -342,6 +361,22 @@ class Config(BaseSettings):
                 'must be true, false, or a path to a CA bundle; an empty '
                 'value would silently disable TLS verification')
         return stripped
+
+    @field_validator('LOCAL_ADMIN_PASSWORD_HASH')
+    @classmethod
+    def _parse_local_admin_hash(cls, value):
+        if value.strip():
+            localauth.parse(value)
+        return value.strip()
+
+    @model_validator(mode='after')
+    def _local_admin_is_complete(self):
+        if bool(self.LOCAL_ADMIN_USERNAME.strip()) != bool(self.LOCAL_ADMIN_PASSWORD_HASH):
+            raise ValueError(
+                'LOCAL_ADMIN_USERNAME and LOCAL_ADMIN_PASSWORD_HASH must be '
+                'set together: one without the other is a local account '
+                'nobody can log in to')
+        return self
 
     class Config:
         env_prefix = ENV_PREFIX

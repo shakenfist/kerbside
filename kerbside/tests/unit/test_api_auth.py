@@ -3,6 +3,8 @@ from unittest import mock
 import testtools
 
 from kerbside import api
+from kerbside import localauth
+from kerbside.config import UNCONFIGURED
 
 
 class KeystoneLoginFixture(testtools.TestCase):
@@ -48,7 +50,11 @@ class KeystoneLoginFixture(testtools.TestCase):
             self._patch(api, name, value)
         self._patch(api.config, 'KEYSTONE_ACCESS_GROUP', 'kerbside')
 
-        self.create_token = mock.MagicMock(return_value='a-jwt')
+        self._patch(api.config, 'KEYSTONE_AUTH_URL', 'https://keystone.example.com:5000')
+
+        # Wrapped rather than replaced, so a login still sets real cookies
+        # and the claims can be read back from the call.
+        self.create_token = mock.MagicMock(wraps=api.create_access_token)
         self._patch(api, 'create_access_token', self.create_token)
 
     def _patch(self, target, name, value):
@@ -112,3 +118,313 @@ class KeystoneLoginScopeTestCase(KeystoneLoginFixture):
         claims = self.create_token.call_args.kwargs['additional_claims']
         self.assertNotIn('openstack_token', claims)
         self.assertNotIn('os-token', claims.values())
+
+
+class AuthAdminClaimTestCase(KeystoneLoginFixture):
+    """Login stamps kerbside_admin into the session JWT from membership of
+    KEYSTONE_ADMIN_GROUP, which gates /console/direct (issue #134).
+
+    Keystone is mocked at the lazily imported module globals, and the JWT
+    minting is captured rather than performed, so the claims can be read
+    directly.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.not_found = self.keystone_exceptions.http.NotFound
+
+        self.logged = []
+        recorder = self
+
+        class RecordingLog:
+            def with_fields(self, fields):
+                recorder.logged.append(fields)
+                return self
+
+            def info(self, *args, **kwargs):
+                ...
+
+            def error(self, *args, **kwargs):
+                ...
+
+        self._patch(api, 'LOG', RecordingLog())
+
+    def _groups(self, *names):
+        groups = []
+        for name in names:
+            group = mock.MagicMock()
+            group.name = name
+            group.id = '%s-id' % name
+            groups.append(group)
+        self.keystone.groups.list.return_value = groups
+
+    def _admin_group(self, name):
+        self._patch(api.config, 'KEYSTONE_ADMIN_GROUP', name)
+
+    def _claims(self):
+        self.assertEqual(200, self._login().status_code)
+        return self.create_token.call_args.kwargs['additional_claims']
+
+    def test_member_of_admin_group_is_admin(self):
+        self._admin_group('kerbside-admins')
+        self._groups('kerbside', 'kerbside-admins')
+
+        self.assertIs(True, self._claims()['kerbside_admin'])
+        self.keystone.users.check_in_group.assert_any_call(
+            'user-id', 'kerbside-admins-id')
+
+    def test_non_member_is_not_admin(self):
+        self._admin_group('kerbside-admins')
+        self._groups('kerbside', 'kerbside-admins')
+
+        def check_in_group(user_id, group_id):
+            if group_id == 'kerbside-admins-id':
+                raise self.not_found()
+
+        self.keystone.users.check_in_group.side_effect = check_in_group
+        self.assertIs(False, self._claims()['kerbside_admin'])
+
+    def test_unset_admin_group_makes_nobody_admin(self):
+        self._admin_group('')
+        self._groups('kerbside', 'kerbside-admins')
+
+        self.assertIs(False, self._claims()['kerbside_admin'])
+        # Only the access group membership was checked.
+        self.keystone.users.check_in_group.assert_called_once_with(
+            'user-id', 'kerbside-id')
+
+    def test_missing_admin_group_withholds_admin_and_logs(self):
+        self._admin_group('kerbside-admins')
+        self._groups('kerbside')
+
+        self.assertIs(False, self._claims()['kerbside_admin'])
+        self.assertIn({'group': 'kerbside-admins'}, self.logged)
+
+    def test_ssl_error_checking_admin_group_fails_login(self):
+        self._admin_group('kerbside-admins')
+        self._groups('kerbside', 'kerbside-admins')
+
+        def check_in_group(user_id, group_id):
+            if group_id == 'kerbside-admins-id':
+                raise self.keystone_exceptions.connection.SSLError()
+
+        self.keystone.users.check_in_group.side_effect = check_in_group
+        self.assertEqual(500, self._login().status_code)
+        self.create_token.assert_not_called()
+
+
+class SessionCookieTestCase(KeystoneLoginFixture):
+    """The session cookies login sets carry Secure unless told otherwise.
+
+    The web interface authenticates with a cookie, so without the Secure
+    attribute a browser will send the session JWT over plain HTTP if
+    anything ever points it at an http:// URL for the same host (issue
+    #759). API_COOKIE_SECURE defaults on and configure_session_cookies()
+    is what carries it to the cookie.
+
+    """
+
+    def _cookie_login(self):
+        resp = self.client.post(
+            '/auth',
+            json={'username': 'alice', 'password': 'pw', 'as_cookie': True})
+        self.assertEqual(200, resp.status_code)
+        cookies = resp.headers.getlist('Set-Cookie')
+        # Both the session JWT and its CSRF double-submit value are set.
+        self.assertEqual(2, len(cookies), cookies)
+        return cookies
+
+    def _set_setting(self, value):
+        # The Flask configuration is built from the setting at import, so
+        # a test of the other value has to rebuild it, and put back what
+        # the rest of the suite expects afterwards. Cleanups run last in
+        # first out, so the rebuild is registered first: it has to happen
+        # after the setting is restored, not before, or the Flask
+        # configuration is left holding this test's value.
+        self.addCleanup(api.configure_session_cookies, api.app)
+        self._patch(api.config, 'API_COOKIE_SECURE', value)
+        api.configure_session_cookies(api.app)
+
+    def test_cookies_are_secure_by_default(self):
+        # Deliberately configures nothing: this is the setting's default
+        # reaching the cookie, so flipping that default fails here rather
+        # than only in the example configuration's coverage test.
+        self.assertTrue(api.config.API_COOKIE_SECURE)
+
+        for cookie in self._cookie_login():
+            self.assertIn('Secure', cookie)
+
+    def test_cookies_are_not_secure_when_the_setting_is_off(self):
+        # A deployment served over plain HTTP: a browser would not return
+        # a Secure cookie to an http:// origin, so insisting on it there
+        # means nobody can log in at all.
+        self._set_setting(False)
+
+        for cookie in self._cookie_login():
+            self.assertNotIn('Secure', cookie)
+
+    def test_the_warning_is_silent_when_the_setting_is_off(self):
+        # Nothing to warn about: the cookie is not Secure, so a browser
+        # on an http:// origin returns it.
+        self._set_setting(False)
+
+        with mock.patch.object(api, 'LOG') as mock_log:
+            self._cookie_login()
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_a_plain_http_cookie_login_says_so(self):
+        # The failure this setting causes is invisible from the browser:
+        # the login succeeds, the cookie is discarded, the next request
+        # arrives unauthenticated and the login page comes back. One
+        # journal line turns that into a self service fix.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            self._cookie_login()
+
+        warnings = ' '.join(
+            str(call) for call
+            in mock_log.with_fields.return_value.warning.call_args_list)
+        self.assertIn('api_cookie_secure', warnings)
+        self.assertIn('plain HTTP', warnings)
+
+    def test_an_https_cookie_login_is_silent(self):
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth',
+                json={'username': 'alice', 'password': 'pw',
+                      'as_cookie': True},
+                base_url='https://kerbside.example.com')
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_the_reverse_proxy_case_is_silent(self):
+        # The normal deployment: the browser spoke HTTPS to the proxy
+        # and kerbside was handed plain HTTP, so the cookie is returned
+        # and there is nothing to warn about. The header is read here
+        # and deliberately not by configure_session_cookies, which
+        # must not let a client header decide whether the cookie is
+        # protected at all.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth',
+                json={'username': 'alice', 'password': 'pw',
+                      'as_cookie': True},
+                headers={'X-Forwarded-Proto': 'https'})
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+    def test_a_token_login_is_silent(self):
+        # No cookie is set, so there is no cookie to be discarded.
+        with mock.patch.object(api, 'LOG') as mock_log:
+            resp = self.client.post(
+                '/auth', json={'username': 'alice', 'password': 'pw'})
+        self.assertEqual(200, resp.status_code)
+
+        self.assertEqual(
+            [], mock_log.with_fields.return_value.warning.call_args_list)
+
+
+class KeystoneAuthVerifyTestCase(KeystoneLoginFixture):
+    """Both Keystone sessions made during login honour KEYSTONE_AUTH_VERIFY.
+
+    The service session used for the group check used to take the
+    keystoneauth default, so a private CA made login half-work (#456).
+    """
+
+    def setUp(self):
+        super().setUp()
+        self._patch(api.config, 'KEYSTONE_AUTH_VERIFY', '/etc/kerbside/ca.pem')
+
+    def test_both_sessions_use_the_configured_verify(self):
+        self._login()
+        calls = self.keystone_session.Session.call_args_list
+        self.assertEqual(2, len(calls))
+        for call in calls:
+            self.assertEqual('/etc/kerbside/ca.pem', call.kwargs['verify'])
+
+    def test_ssl_error_listing_groups_is_reported(self):
+        self.keystone.groups.list.side_effect = \
+            self.keystone_exceptions.connection.SSLError('bad cert')
+        resp = self._login()
+        self.assertEqual(500, resp.status_code)
+        self.assertIn('Keystone SSL error', resp.get_data(as_text=True))
+
+
+class LocalAdminLoginTestCase(KeystoneLoginFixture):
+    """The local administrator logs in without Keystone (issue #300)."""
+
+    def setUp(self):
+        super().setUp()
+        self._patch(api.config, 'LOCAL_ADMIN_USERNAME', 'operator')
+        self._patch(api.config, 'LOCAL_ADMIN_PASSWORD_HASH',
+                    localauth.hash_password('correct horse'))
+
+    def _no_keystone(self):
+        self._patch(api.config, 'KEYSTONE_AUTH_URL', UNCONFIGURED)
+
+    def test_logs_in_without_keystone(self):
+        self._no_keystone()
+        resp = self._login('operator', 'correct horse')
+
+        self.assertEqual(200, resp.status_code)
+        self.assertIn('access_token', resp.get_json())
+        self.keystone_v3.Password.assert_not_called()
+
+    def test_is_an_administrator(self):
+        self._login('operator', 'correct horse')
+        claims = self.create_token.call_args.kwargs['additional_claims']
+        self.assertIs(True, claims['kerbside_admin'])
+        self.assertEqual('operator', self.create_token.call_args.kwargs['identity'])
+
+    def test_a_wrong_password_is_refused_without_asking_keystone(self):
+        # A Keystone user of the same name must not be a second way in to
+        # the local account's name.
+        resp = self._login('operator', 'correct horsf')
+
+        self.assertEqual(401, resp.status_code)
+        self.create_token.assert_not_called()
+        self.keystone_v3.Password.assert_not_called()
+
+    def test_another_user_still_logs_in_through_keystone(self):
+        resp = self._login('alice', 'pw')
+
+        self.assertEqual(200, resp.status_code)
+        self.assertEqual('default', self._user_auth_kwargs()['user_domain_id'])
+        claims = self.create_token.call_args.kwargs['additional_claims']
+        self.assertIs(False, claims['kerbside_admin'])
+
+    def test_another_user_is_refused_where_there_is_no_keystone(self):
+        self._no_keystone()
+        resp = self._login('alice', 'pw')
+
+        self.assertEqual(401, resp.status_code)
+        self.keystone_v3.Password.assert_not_called()
+
+    def test_the_hash_is_checked_for_every_username(self):
+        # Otherwise a refusal for the local account's name takes an scrypt
+        # longer than one for any other, which says the account exists.
+        with mock.patch.object(api.localauth, 'verify_password',
+                               wraps=localauth.verify_password) as verify:
+            self._login('alice', 'pw')
+        verify.assert_called_once()
+
+    def test_a_cookie_login_works(self):
+        self._no_keystone()
+        resp = self.client.post(
+            '/auth', json={'username': 'operator', 'password': 'correct horse',
+                           'as_cookie': True})
+        self.assertEqual(200, resp.status_code)
+        self.assertEqual(2, len(resp.headers.getlist('Set-Cookie')))
+
+
+class NoLocalAdminTestCase(KeystoneLoginFixture):
+    def test_nothing_is_verified_without_a_local_account(self):
+        self.assertEqual('', api.config.LOCAL_ADMIN_USERNAME)
+        with mock.patch.object(api.localauth, 'verify_password') as verify:
+            self.assertEqual(200, self._login().status_code)
+        verify.assert_not_called()

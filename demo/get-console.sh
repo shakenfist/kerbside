@@ -70,9 +70,9 @@ done
 # stdout, so stdout is not a clean channel for a secret.
 #
 # This is a demonstration affordance standing in for authentication,
-# not the intended user journey. Interactive login is Keystone-only
-# today (issue #300) and the session JWT scheme has no revocation or
-# issuance audit (issue #301).
+# not the intended user journey, which is a login through /auth. It is
+# kept because the default build installs the released kerbside, which
+# may predate local login; see README.md.
 echo '[demo] Minting a bearer token...'
 docker compose exec -T kerbside kerbside-demo-env \
     kerbside demo token --subject demo-admin --output "${TOKEN_FILE}" \

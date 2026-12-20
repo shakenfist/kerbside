@@ -590,6 +590,35 @@ def db_downgrade(ctx, revision):
 db.add_command(db_downgrade)
 
 
+@click.group(help='Authentication commands')
+def auth():
+    pass
+
+
+cli.add_command(auth)
+
+
+@auth.command(
+    name='hash-password',
+    help='Print the hash of a password, for local_admin_password_hash. '
+         'Prompts for the password twice, or with --stdin reads it from the '
+         'first line of standard input, so it never appears on a command '
+         'line.')
+@click.option('--stdin', 'from_stdin', is_flag=True, default=False,
+              help='Read the password from standard input.')
+def auth_hash_password(from_stdin):
+    from . import localauth
+
+    if from_stdin:
+        password = sys.stdin.readline().rstrip('\r\n')
+    else:
+        password = click.prompt(
+            'Password', hide_input=True, confirmation_prompt=True)
+    if not password:
+        _fail('Refusing to hash an empty password.')
+    click.echo(localauth.hash_password(password))
+
+
 @click.group(help='DEMONSTRATION USE ONLY. Helpers for running the '
                   'standalone kerbside demo; not supported in production.')
 def demo():
@@ -649,7 +678,8 @@ def _demo_sources_or_fail():
                 'Refusing to mint: source "%s" is of type "%s", not '
                 '"static". This command is a demonstration affordance and '
                 'will not issue credentials for a deployment that fronts a '
-                'real cloud. See issue #300 for the underlying gap.'
+                'real cloud. Log in through /auth instead, as a Keystone '
+                'user or the local administrator.'
                 % (source.get('source', '<unnamed>'), source_type))
 
     return sources
@@ -709,8 +739,8 @@ def demo_token(ctx, subject, duration, output):
         'Minted a demonstration API token')
     click.echo(
         'WARNING: this is a demonstration token, minted directly from '
-        'AUTH_SECRET_SEED because kerbside has no non-Keystone login '
-        '(issue #300). Do not use this pattern in production.', err=True)
+        'AUTH_SECRET_SEED. Do not use this pattern in production; log in '
+        'through /auth instead.', err=True)
 
     if output:
         # This is a bearer credential written to a predictable path (the
