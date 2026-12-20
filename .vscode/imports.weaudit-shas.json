@@ -1,17 +1,6 @@
 {
   "version": 1,
   "files": {
-    ".github/workflows/mermaid-lint.yml": {
-      "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
-      "date": "2026-12-02",
-      "imported": {
-        "repo": "shakenfist/development",
-        "reviewer": "mikal",
-        "path": ".github/workflows/mermaid-lint.yml",
-        "commit": "7857c18ca5b7fe8fb3037bce1ee7379b22b4c652",
-        "verified": true
-      }
-    },
     "tools/ci-prune-reviews.sh": {
       "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
       "date": "2026-11-01",

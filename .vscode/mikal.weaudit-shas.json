@@ -69,10 +69,6 @@
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
     },
-    ".github/workflows/rust.yml": {
-      "sha": "e164a4e172bbca4827594e353379f54eade131f9",
-      "date": "2026-12-20"
-    },
     ".github/workflows/sf-e2e-functional.yml": {
       "sha": "81b99c7f7e79a18586ac51fd5d7f5b2baf51714d",
       "date": "2026-12-11"
