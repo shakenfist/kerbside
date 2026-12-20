@@ -42,15 +42,9 @@ title = "Kerbside"
 
 [extend]
 # The upstream rules for third party credential shapes -- cloud keys,
-# API tokens, private keys, JWTs -- are the whole rule set, because
-# every credential Kerbside handles is one it was given rather than one
-# it invented. The exception is the SPICE console token minted by
-# kerbside/consoletoken.py, which is 48 characters of unadorned base62
-# and so cannot be told apart from any other identifier of that length
-# by a regex. Giving it an identifying prefix, the way GitHub uses
-# "ghp_" and Shaken Fist uses "sfk_", would make it scannable; that is
-# a wire-format change to a value SPICE carries as a password, so it is
-# tracked separately as issue #357 rather than done here.
+# API tokens, private keys, JWTs -- cover every credential Kerbside is
+# given. The one it invents, the SPICE console token, has its own rule
+# at the end of this file.
 useDefault = true
 
 # Accepted findings, keyed on their text. Each regex is unanchored,
@@ -94,3 +88,20 @@ regexes = [
   # genuine key pasted into the same file is still reported.
   '''BEGIN PRIVATE KEY-----\\nAQID\\n-----END PRIVATE KEY''',
 ]
+
+# The SPICE console token kerbside/consoletoken.py mints: kbt_, 32 random
+# base62 characters and a 6-character base62 CRC32. The rule matches the
+# shape only, so it fires on examples too; the checksum-aware check is
+# kerbside/tests/unit/test_consoletoken.py, which also holds this rule
+# and the generator to each other. Not a bare "kbt_": documentation
+# names the prefix, and a rule which fires on its own docs gets disabled.
+[[rules]]
+id = "kerbside-console-token"
+description = "Kerbside SPICE console token"
+regex = '''kbt_[A-Za-z0-9]{38}'''
+keywords = ["kbt_"]
+
+# Examples of the shape with the checksum set to zzzzzz, which as base62
+# is 62**6 - 1 and exceeds every CRC32, so none can be a token.
+[rules.allowlist]
+regexes = ['''kbt_[A-Za-z0-9]{32}zzzzzz''']
