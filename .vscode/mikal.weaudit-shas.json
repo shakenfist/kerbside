@@ -61,6 +61,10 @@
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
     },
+    ".github/workflows/rust.yml": {
+      "sha": "e164a4e172bbca4827594e353379f54eade131f9",
+      "date": "2026-12-20"
+    },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
@@ -157,8 +161,16 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
+    "docs/deployment/ansible.md": {
+      "sha": "4c51f996239d71c1e7cd4008336ba30da43609a9",
+      "date": "2026-12-20"
+    },
     "docs/deployment/kolla-ansible.md": {
       "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
+      "date": "2026-12-20"
+    },
+    "docs/deployment/manual.md": {
+      "sha": "c01af564ace6804c775cfaeed22f9531a19164b1",
       "date": "2026-12-20"
     },
     "docs/deployment/order.yml": {
