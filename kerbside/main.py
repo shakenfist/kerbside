@@ -689,11 +689,6 @@ def demo_token(ctx, subject, duration, output):
     # configured signing key. Deliberately NOT a hand-rolled PyJWT
     # payload: one place decides the claim shape, which is the whole
     # reason this is a command rather than a snippet in a shell script.
-    #
-    # The openstack_token claim that the Keystone path adds is omitted.
-    # Nothing in kerbside ever reads it -- verified by grep -- so a token
-    # without it is functionally identical. Do not "fix" this by adding
-    # an empty one.
     from . import api as kerbside_api
 
     with kerbside_api.app.app_context():

@@ -123,6 +123,14 @@ class Config(BaseSettings):
         'default',
         description='The keystone project domain if the service auth user resides in'
     )
+    KEYSTONE_USER_DOMAIN_ID: str = Field(
+        'default',
+        description=(
+            'The keystone domain the users who log in to Kerbside reside in. '
+            'Login is not scoped to a project: membership of '
+            'KEYSTONE_ACCESS_GROUP is what admits a user.'
+        )
+    )
     KEYSTONE_ACCESS_GROUP: str = Field(
         'kerbside',
         description='The keystone group users must exist in to access the proxy'

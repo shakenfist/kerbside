@@ -497,15 +497,15 @@ class Auth(sf_api.Resource):
             verify=config.KEYSTONE_AUTH_VERIFY)
         service_keystone = KEYSTONE_CLIENT.Client(session=service_session)
 
-        # Authenticate the user
+        # Authenticate the user. Unscoped: the authorisation decision is
+        # the group membership checked below, so asking for a project
+        # would only refuse users with no role on it (issue #612).
         try:
             user_auth = KEYSTONE_V3.Password(
                 auth_url=config.KEYSTONE_AUTH_URL,
                 username=username,
                 password=password,
-                project_name='admin',
-                user_domain_id='default',
-                project_domain_id='default')
+                user_domain_id=config.KEYSTONE_USER_DOMAIN_ID)
             user_session = KEYSTONE_SESSION.Session(
                 auth=user_auth,
                 verify=config.KEYSTONE_AUTH_VERIFY)
@@ -573,13 +573,13 @@ class Auth(sf_api.Resource):
                         f'verify={config.KEYSTONE_AUTH_VERIFY}: {e}')
                     return sf_api.error(500, 'Keystone SSL error')
 
-        # Create a JWT containing the user's keystone token
-        token = user_session.get_token()
+        # The user's Keystone token is deliberately not carried in the
+        # JWT: nothing reads it, and a session cookie should not also be
+        # a Keystone credential.
         access_token = create_access_token(
             identity=username,
             additional_claims={
                 'iss': config.PUBLIC_FQDN,
-                'openstack_token': token,
                 'kerbside_admin': user_is_admin
             },
             expires_delta=datetime.timedelta(minutes=config.API_TOKEN_DURATION))

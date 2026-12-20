@@ -95,7 +95,7 @@ auth_secret_seed = ~~unconfigured~~
 
 # How long in minutes an API JWT stays valid after being issued.
 # Keystone credentials are only checked when the JWT is created, so a
-# JWT can outlive the Keystone token it was minted from.
+# user disabled in Keystone keeps their session until it expires.
 # api_token_duration = 60
 
 # Whether the web interface's session cookies carry the Secure
@@ -162,6 +162,10 @@ proxy_host_cert_key_path = /etc/pki/CA/certs/proxy-key.pem
 # keystone_service_auth_user_domain_id = default
 # keystone_service_auth_project = admin
 # keystone_service_auth_project_domain_id = default
+
+# The Keystone domain the users who log in reside in. Login is not
+# scoped to a project, so the group below is all a user needs.
+# keystone_user_domain_id = default
 
 # The Keystone group a user must belong to in order to reach the
 # administrative interface or the REST API.
