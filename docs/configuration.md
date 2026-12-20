@@ -61,7 +61,9 @@ in one of two places:
   rather than in any directory, for deployments with no Keystone and
   as a way in when Keystone is down. It is always a Kerbside
   administrator. A wrong password for it is refused outright, never
-  passed on to Keystone.
+  passed on to Keystone, so the name shadows any Keystone user of the
+  same name, who can then no longer log in at all. Pick a name no
+  directory uses.
 - **Keystone**, for every other username, when `KEYSTONE_AUTH_URL` is
   set. Without it, any other username is refused.
 

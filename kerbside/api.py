@@ -309,7 +309,7 @@ def login_redirect():
     if flask.request.method == 'GET':
         query = flask.request.query_string.decode('utf-8', 'replace')
         target = '/?' + urllib.parse.urlencode(
-            {'next': flask.request.path + ('?' + query if query else '')})
+            {'next': urllib.parse.quote(flask.request.path) + ('?' + query if query else '')})
     return clear_session_cookies(flask.redirect(target, code=302))
 
 

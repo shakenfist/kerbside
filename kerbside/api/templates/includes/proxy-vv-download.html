@@ -11,6 +11,13 @@
             return;
         }
 
+        // Each POST mints a console token, so ignore clicks until the
+        // last one settles. The flag lives on the button the poll repaints.
+        if (button.dataset.kbBusy) {
+            return;
+        }
+        button.dataset.kbBusy = '1';
+
         fetch(button.dataset.kbProxyVvUrl, {
             method: 'POST',
             headers: {
@@ -18,6 +25,12 @@
                 'X-CSRF-TOKEN': kbCsrfToken()
             }
         }).then(function (response) {
+            if (response.status === 401) {
+                // The session has expired: log in again and come back.
+                window.location.href = '/?next=' + encodeURIComponent(
+                    window.location.pathname + window.location.search);
+                return;
+            }
             if (!response.ok) {
                 // The next poll tick repaints the server's label.
                 button.textContent = 'Failed';
@@ -39,6 +52,8 @@
             });
         }).catch(function () {
             button.textContent = 'Failed';
+        }).finally(function () {
+            delete button.dataset.kbBusy;
         });
     });
 </script>

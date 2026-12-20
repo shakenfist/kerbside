@@ -76,8 +76,9 @@ fi
 # released kerbside, and a release older than local login has no
 # hash-password command: that build simply gets no local account.
 # -s, as demo-env.sh tests: an empty hash file counts as no hash. The hash
-# is moved into place only once it has been computed, so a failed run
-# leaves nothing behind.
+# is moved into place only once computed, so no half-written hash is ever
+# read; a run that fails part way leaves a password file, which the next
+# start overwrites.
 if [ ! -s "${ADMIN_HASH_FILE}" ] \
         && kerbside auth hash-password --help > /dev/null 2>&1; then
     echo "[demo] Generating the local administrator's password"
