@@ -362,6 +362,11 @@ class Config(BaseSettings):
                 'value would silently disable TLS verification')
         return stripped
 
+    @field_validator('LOCAL_ADMIN_USERNAME')
+    @classmethod
+    def _strip_local_admin_username(cls, value):
+        return value.strip()
+
     @field_validator('LOCAL_ADMIN_PASSWORD_HASH')
     @classmethod
     def _parse_local_admin_hash(cls, value):
@@ -371,7 +376,7 @@ class Config(BaseSettings):
 
     @model_validator(mode='after')
     def _local_admin_is_complete(self):
-        if bool(self.LOCAL_ADMIN_USERNAME.strip()) != bool(self.LOCAL_ADMIN_PASSWORD_HASH):
+        if bool(self.LOCAL_ADMIN_USERNAME) != bool(self.LOCAL_ADMIN_PASSWORD_HASH):
             raise ValueError(
                 'LOCAL_ADMIN_USERNAME and LOCAL_ADMIN_PASSWORD_HASH must be '
                 'set together: one without the other is a local account '

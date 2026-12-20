@@ -40,6 +40,9 @@ fi
 KERBSIDE_AUTH_SECRET_SEED="$(cat "${SEED_FILE}")"
 export KERBSIDE_AUTH_SECRET_SEED
 
+# The demo is loopback-only plain HTTP, where Secure cookies are discarded.
+export KERBSIDE_API_COOKIE_SECURE=false
+
 # Absent where the installed kerbside predates local login; see
 # entrypoint.sh.
 ADMIN_HASH_FILE="${STATE_DIR}/admin-password.hash"

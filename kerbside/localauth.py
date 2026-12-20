@@ -65,7 +65,7 @@ def parse(encoded):
         digest = _b64decode(parts[5])
     except ValueError:
         raise ValueError('has a cost parameter, salt or hash which does not parse') from None
-    if not (1 <= log2_n <= 30 and r >= 1 and p >= 1):
+    if not (1 <= log2_n <= 30 and 1 <= r <= 64 and 1 <= p <= 16):
         raise ValueError('has an out of range scrypt cost parameter')
     if 128 * (2 ** log2_n) * r > MAX_MEMORY:
         raise ValueError(

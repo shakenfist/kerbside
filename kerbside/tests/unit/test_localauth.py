@@ -75,6 +75,19 @@ class LocalAdminConfigTestCase(testtools.TestCase):
                            LOCAL_ADMIN_PASSWORD_HASH=encoded)
         self.assertEqual('admin', cfg.LOCAL_ADMIN_USERNAME)
 
+    def test_a_whitespace_only_username_is_no_account(self):
+        cfg = self._config(LOCAL_ADMIN_USERNAME='   ')
+        self.assertEqual('', cfg.LOCAL_ADMIN_USERNAME)
+
+    def test_a_username_is_stripped(self):
+        encoded = localauth.hash_password('pw')
+        cfg = self._config(LOCAL_ADMIN_USERNAME=' admin ',
+                           LOCAL_ADMIN_PASSWORD_HASH=encoded)
+        self.assertEqual('admin', cfg.LOCAL_ADMIN_USERNAME)
+
+    def test_an_extreme_parallelism_is_refused_at_startup(self):
+        self.assertRaises(ValueError, localauth.parse, 'scrypt:15:8:1000000:AAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAAA')
+
     def test_a_username_without_a_hash_is_refused(self):
         self.assertRaises(pydantic.ValidationError, self._config,
                           LOCAL_ADMIN_USERNAME='admin')

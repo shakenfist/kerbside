@@ -38,7 +38,7 @@ discrepancies, the source code in `config.py` is authoritative.
 | SQL_URL | String | The SQLAlchemy SQL connection URL for the VDI proxy database. |
 | CONSOLE_TOKEN_DURATION | Integer (default 1) | The number of minutes a console access token should be valid for. It also bounds the lifetime of the hypervisor tickets Kerbside mints for oVirt (a Proxmox VE ticket always lasts 30 seconds): a proxied session's ticket is asked to live for the token's remaining life plus 30 seconds, and a direct console's for this many minutes. |
 | AUTH_SECRET_SEED | String (must be set) | A random string used as the signing key for JWT authentication tokens; anyone who knows it can forge a token for any user. Generate one with `openssl rand -hex 32`. The built-in default is the sentinel `~~unconfigured~~`, and the API refuses to start while the value is that sentinel or blank. |
-| API_TOKEN_DURATION | Integer (default 60) | The number of minutes that a JWT is valid for after being issued. Importantly, Keystone credentials and group membership are only checked on JWT creation, so a user disabled in Keystone keeps their session until it expires. |
+| API_TOKEN_DURATION | Integer (default 60) | The number of minutes that a JWT is valid for after being issued. Importantly, Keystone credentials and group membership are only checked on JWT creation, so a user disabled in Keystone keeps their session until it expires. The session token no longer carries an `openstack_token` claim: a session cookie should not also be a Keystone credential, so a client that decoded it for one must obtain its own. |
 | API_COOKIE_SECURE | Boolean (default true) | Whether the session cookies the web interface sets (`access_token_cookie` and `csrf_access_token`) carry the `Secure` attribute, which stops a browser sending them over plain HTTP. Leave it on for any deployment served over HTTPS. A deployment which serves the web interface over plain HTTP must turn it off, because a browser will not return a `Secure` cookie to an `http://` origin, so the login appears to succeed and the next request arrives unauthenticated; a cookie login which arrives over plain HTTP logs a warning naming this setting, since the browser shows nothing. It does not affect API clients, which send the JWT in an `Authorization` header rather than a cookie. |
 
 ## TLS Settings
@@ -82,7 +82,9 @@ kerbside auth hash-password
 There is no lockout or rate limit on local administrator login
 attempts, so keep `/auth` behind the TLS-terminating proxy the
 [installation guide](installation.md) recommends, and rate-limit it
-there if it is reachable from an untrusted network.
+there if it is reachable from an untrusted network. Each attempt costs
+one scrypt, about 32 MiB and tens of milliseconds, whatever username is
+given, which is what sizes that limit.
 
 ## Keystone Settings
 

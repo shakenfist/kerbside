@@ -311,7 +311,10 @@ on it:
   the `kerbside` group is all a user needs, but it looks the user
   up in a single Keystone domain: `KEYSTONE_USER_DOMAIN_ID`,
   `default` unless you set it. A user in another domain is
-  refused with a 401.
+  refused with a 401. Before the token was unscoped, a role on the
+  admin project acted as a second gate, so on upgrade review
+  `KEYSTONE_ACCESS_GROUP` membership: members who could not log in
+  before now can.
 
 ### Network
 
