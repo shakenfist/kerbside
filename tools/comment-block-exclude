@@ -1,0 +1,30 @@
+# Trees the comment-block pass does not measure, because nobody
+# reviews their comments here. One fnmatch glob per line, anchored at
+# the repository root, in the format of tools/source-size-exclude;
+# this file applies to the comment pass alone. Keep it to generated
+# and vendored code.
+
+# A verbatim vendored copy of the shakenfist/sfui design system,
+# refreshed wholesale by that repository's tools/vendor.sh. Its
+# comments, such as the header block in morphdom-umd.js, are upstream's
+# and are not ours to shorten. The same tree is excluded from the
+# length ratchet and from review scope, for the same reason.
+kerbside/api/static/sfui/
+
+# Byte-identical copies of shakenfist/development templates. Their
+# comments are measured by development's own ratchet and can only be
+# changed there and re-synced, so an entry here would fail every
+# re-sync that lengthens one. A copy edited away from its template
+# is this repository's own again and belongs in the baseline.
+.github/workflows/export-repo-config.yml
+.github/workflows/mermaid-lint.yml
+.github/workflows/pin-indirect-dependencies.yml
+.github/workflows/pr-re-review.yml
+.github/workflows/pr-retest.yml
+.github/workflows/prune-reviews.yml
+tools/ci-prune-reviews.sh
+tools/mermaid-lint.sh
+tools/pin-indirect-dependencies-apt.sh
+tools/pin-indirect-dependencies.sh
+tools/review-tracking.sh
+tools/source-size-ratchet.py

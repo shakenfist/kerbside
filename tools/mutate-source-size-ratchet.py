@@ -3,11 +3,13 @@
 """Prove the source size ratchet's wiring test by breaking it on purpose.
 
 A suite that passes tells you the tests pass, not that they would have
-failed. `kerbside/tests/unit/test_source_size_ratchet.py` claims two
+failed. `kerbside/tests/unit/test_source_size_ratchet.py` claims four
 properties: that every file spelling the 1,500-line threshold in prose
-agrees with `THRESHOLD` in `tools/source-size-ratchet.py`, and that no
-pattern in `tools/source-size-exclude` has gone stale. Each mutation
-below breaks one of them, and the run asserts the suite notices.
+agrees with `THRESHOLD` in `tools/source-size-ratchet.py`, that the
+files spelling the comment-block length agree with `BLOCK_THRESHOLD`,
+and that no pattern in `tools/source-size-exclude` or
+`tools/comment-block-exclude` has gone stale. Each mutation below
+breaks one of them, and the run asserts the suite notices.
 
 The threshold mutations matter because the authority is a constant in a
 file that is re-synced from shakenfist/development and must never be
@@ -19,7 +21,8 @@ template bump they stop matching and the run exits saying which
 mutation no longer applies, rather than reporting it as caught.
 
 Add a mutation whenever you add a file to the test's
-`_SPELLS_THE_THRESHOLD`. Run it with:
+`_SPELLS_THE_THRESHOLD` or to its `BLOCK_THRESHOLD` tuple, or a pattern
+to either exclude file. Run it with:
 
     tools/mutate-source-size-ratchet.py
 """
@@ -49,6 +52,7 @@ TOUCHED = (
     'docs/development.md',
     '.pre-commit-config.yaml',
     '.vscode/review-scope.toml',
+    'tools/comment-block-exclude',
     'tools/source-size-exclude',
     'tools/source-size-ratchet.py',
 )
@@ -68,8 +72,8 @@ MUTATIONS = [
      '.pre-commit-config.yaml', 'Every source file over 1,500 lines is',
      'Every source file over 1,200 lines is'),
     ('.vscode/review-scope.toml left on a stale threshold',
-     '.vscode/review-scope.toml', 'a file that has just crossed 1,500 lines',
-     'a file that has just crossed 1,200 lines'),
+     '.vscode/review-scope.toml', '1,500 lines, or one that has acquired',
+     '1,200 lines, or one that has acquired'),
 
     # The upstream bump itself, which is the case the test exists for:
     # the script changes and every document is left behind.
@@ -85,6 +89,11 @@ MUTATIONS = [
      'AGENTS.md', 'A source file over 1,500 lines is listed in',
      'A long source file is listed in'),
 
+    # The comment-block threshold is a second constant in the same
+    # template copy, spelled in two documents.
+    ('BLOCK_THRESHOLD bumped upstream with no documentation change',
+     'tools/source-size-ratchet.py', 'BLOCK_THRESHOLD = 15', 'BLOCK_THRESHOLD = 20'),
+
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it
     # look like it still checks something.
@@ -97,6 +106,11 @@ MUTATIONS = [
      'tools/source-size-exclude', 'kerbside/api/static/sfui/', 'kerbside/api/statics/sfui/'),
     ('an exclusion left behind for a tree that no longer exists',
      'tools/source-size-exclude', 'kerbside/api/static/sfui/',
+     'kerbside/api/static/sfui/\nkerbside/api/static/oldui/'),
+    ('a comment-pass exclusion left behind for a file that no longer exists',
+     'tools/comment-block-exclude', 'tools/mermaid-lint.sh', 'tools/mermaid-lint-gone.sh'),
+    ('a bogus glob added to the comment-pass exclude file',
+     'tools/comment-block-exclude', 'kerbside/api/static/sfui/',
      'kerbside/api/static/sfui/\nkerbside/api/static/oldui/'),
 ]
 

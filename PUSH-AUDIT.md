@@ -367,7 +367,9 @@ copy lives in shakenfist/development at
     added entry *is* the stated reason, and it is reviewed as the
     decision it is, with the reason in the pull request description.
     An entry the branch did not need is as much a finding as a
-    missing one.
+    missing one. Comment blocks over fifteen lines are ratcheted the
+    same way against `tools/comment-block-baseline`, so a raised or
+    added entry there wants its reason in the description too.
 
     Two things the ratchet does not do for you. It does not enforce
     the 800-line threshold at all, so a touched file growing past
