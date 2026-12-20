@@ -102,7 +102,7 @@ class ColumnWidthTestCase(unittest.TestCase):
         db.add_source('widthtest-long-username', 'proxmox', URL, username,
                       'not-a-secret')
 
-        source = db.get_source('widthtest-long-username')
+        source = db.get_source('widthtest-long-username', include_secrets=True)
         self.assertEqual(username, source['username'])
 
 
