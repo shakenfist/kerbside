@@ -213,7 +213,7 @@ OpenStack environments).
 ### 5. SPICE Protocol Handling
 
 SPICE wire-format parsing lives in the Rust proxy, which reuses the ryll
-`shakenfist-spice-protocol` crate (a rev-pinned git dependency in
+`shakenfist-spice-protocol` crate (an exact crates.io pin in
 `rust/kerbside-proxy/Cargo.toml`) for the link handshake, ticket
 decryption, mini-header framing, and per-channel message types. The
 firewall's L1 message-type grammar is derived from that crate in

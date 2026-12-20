@@ -93,6 +93,18 @@
       ]
     },
     {
+      "description": "Move the three ryll crates together, one pull request per ryll release. rust/kerbside-proxy/Cargo.toml pins them exactly (=) to one crates.io release: the renderer and compression crates are built against the protocol crate of the same release, and dev-proxy-wheel.yml publishes a dev wheel only when Cargo.toml changes, so a ryll update must never be lockfile-only. They were once git rev pins, which Renovate tracked as digests of ryll's develop branch; those carry no release timestamp, so the fleet's minimumReleaseAge held every one pending and the pin sat unmoved for two months (#815).",
+      "groupName": "ryll",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchPackageNames": [
+        "shakenfist-spice-protocol",
+        "shakenfist-spice-renderer",
+        "shakenfist-spice-compression"
+      ]
+    },
+    {
       "description": "Group the Rust tonic / prost ecosystem together. The generated gRPC stubs in rust/kerbside-proxy/ are produced at build time by tonic-prost-build and consumed by tonic + tonic-prost, so a runtime crate that moves without its code generator produces stubs that will not compile (see the tonic 0.14 breakage: tonic and prost went to 0.14 while tonic-build stayed on 0.12, and the emitted code still named the removed tonic::codec::ProstCodec). These must bump as a coordinated set.",
       "groupName": "tonic-prost-rust",
       "matchManagers": [

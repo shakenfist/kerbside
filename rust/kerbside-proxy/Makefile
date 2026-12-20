@@ -2,15 +2,15 @@
 #
 # Rust builds are wrapped in Docker (matching the operator's preference and
 # the ryll cargo-cache mount pattern). The crate lives at rust/kerbside-proxy/
-# but build.rs and the shakenfist-spice-protocol git dependency both reference
-# ../../kerbside/rpc/kerbside.proto, so the container MUST see the whole repo.
+# but build.rs references ../../kerbside/rpc/kerbside.proto, so the container
+# MUST see the whole repo.
 # We therefore mount the REPO ROOT at /repo and set the workdir to the crate
 # inside it (/repo/rust/kerbside-proxy) -- mounting only the crate dir would
 # leave ../../kerbside/rpc unresolved and the build would fail.
 #
 # The cargo registry + git caches are mounted from .cargo-cache/ so repeated
 # builds do not re-download crates. NOTE: `make build` needs network access on
-# the first run to fetch crates.io and the ryll git dependency.
+# the first run to fetch crates from crates.io.
 
 IMAGE := kerbside-proxy-dev
 REPO_ROOT := $(abspath $(CURDIR)/../..)
@@ -36,7 +36,7 @@ DOCKER_RUN = docker run --rm \
 	-e HOME=/tmp \
 	$(IMAGE)
 
-.PHONY: all image cache build release test lint clean help
+.PHONY: all image cache build release test fmt fmt-check lint clean help
 
 all: build
 
@@ -46,6 +46,8 @@ help:
 	@echo "  make build  - Build the crate (debug) in the container"
 	@echo "  make release - Build the crate (release) in the container"
 	@echo "  make test   - Run the test suite in the container"
+	@echo "  make fmt    - Reformat the crate with rustfmt"
+	@echo "  make fmt-check - Run rustfmt --check only (the pre-commit hook)"
 	@echo "  make lint   - Run rustfmt --check and clippy -D warnings"
 	@echo "  make clean  - Remove target/ and the cargo cache"
 	@echo "Add FEATURES=transcode to build, test or lint the transcoding display channel."
@@ -66,6 +68,12 @@ release: image cache
 
 test: image cache
 	$(DOCKER_RUN) cargo test $(CARGO_FEATURES)
+
+fmt: image cache
+	$(DOCKER_RUN) cargo fmt --all
+
+fmt-check: image cache
+	$(DOCKER_RUN) cargo fmt --all --check
 
 lint: image cache
 	$(DOCKER_RUN) sh -c "cargo fmt --all --check && cargo clippy --all-targets $(CARGO_FEATURES) -- -D warnings"

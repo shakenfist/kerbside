@@ -10,33 +10,36 @@ path = "src/main.rs"
 
 [dependencies]
 # The ryll SPICE protocol crate provides the server-role handshake drivers, the
-# SpiceClient connector, SpiceStream, constants, and the mini-header framing
-# this proxy reuses. Pinned to ryll develop (contains the server primitives,
-# the main/display/port message-type tables the L1 allowlist derives from, and
-# the host-subject verifier that enforces ConnectionConfig.host_subject during
-# the TLS handshake). Cargo resolves the workspace member by package name and
-# builds only it plus its dependency subtree, not the ryll GUI binary.
+# SpiceClient connector, SpiceStream, constants, the mini-header framing this
+# proxy reuses, the message-type tables the L1 allowlist derives from, and the
+# host-subject verifier that enforces ConnectionConfig.host_subject during the
+# TLS handshake.
 #
-# Keep the exact `rev` pin. dev-proxy-wheel.yml excludes Cargo.lock from its
-# publish trigger on the grounds that a lockfile-only change cannot alter the
-# binary's interface; that holds only while every git dependency is pinned by
-# rev here. Switching this to a branch or tag would move the resolved commit
-# into Cargo.lock, so a ryll update would stop publishing a dev wheel.
-shakenfist-spice-protocol = { git = "https://github.com/shakenfist/ryll", rev = "b33dea44be11c55166fa04aee8c83fd98592e20e" }
+# The ryll crates are pinned exactly (`=`), all three to the same release, for
+# two reasons. dev-proxy-wheel.yml excludes Cargo.lock from its publish trigger
+# on the grounds that a lockfile-only change cannot alter the binary's
+# interface, which holds only while every ryll update edits this file. And
+# Renovate proposes the three as one pull request (the "ryll" group in
+# renovate.json), which a caret range would let drift apart through lockfile
+# maintenance. Taking unreleased ryll work means cutting a ryll release, or a
+# temporary git `rev` pin of all three crates (a partial pin resolves two
+# copies of the protocol crate) that Renovate cannot bring forward again. Drift
+# between the three shows up only in the `transcode` CI steps, as a type
+# mismatch at the `DisplayChannel::new` boundary, not in the default build.
+shakenfist-spice-protocol = "=0.4.0"
 
 # The transcoding display channel (src/transcode/, behind the `transcode`
 # feature below) decodes the backend's display channel with ryll's renderer
 # and re-encodes it with the compression crate's LZ4 and JPEG encoders. Both
-# are pinned to the same rev as the protocol crate, for the same reason, and
-# both are optional so a default build (and so the release wheel) carries
-# neither. The renderer needs none of its default features (audio, usbredir,
-# webdav, the H.264 encoder and decoder, mozjpeg). The compression crate's
-# `encode` feature brings the image encoders, but also builds openh264 from
-# vendored source, which is why `transcode` must stay out of release builds;
-# `lz4` and `jpeg` are its decoders, which the renderer enables anyway and the
+# are optional so a default build (and so the release wheel) carries neither.
+# The renderer needs none of its default features (audio, usbredir, webdav,
+# the H.264 encoder and decoder, mozjpeg). The compression crate's `encode`
+# feature brings the image encoders, but also builds openh264 from vendored
+# source, which is why `transcode` must stay out of release builds; `lz4` and
+# `jpeg` are its decoders, which the renderer enables anyway and the
 # transcoder's tests use to check what it sends.
-shakenfist-spice-renderer = { git = "https://github.com/shakenfist/ryll", rev = "b33dea44be11c55166fa04aee8c83fd98592e20e", default-features = false, optional = true }
-shakenfist-spice-compression = { git = "https://github.com/shakenfist/ryll", rev = "b33dea44be11c55166fa04aee8c83fd98592e20e", default-features = false, features = ["encode", "lz4", "jpeg"], optional = true }
+shakenfist-spice-renderer = { version = "=0.4.0", default-features = false, optional = true }
+shakenfist-spice-compression = { version = "=0.4.0", default-features = false, features = ["encode", "lz4", "jpeg"], optional = true }
 
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "macros", "signal", "sync"] }
 tokio-rustls = "0.26"

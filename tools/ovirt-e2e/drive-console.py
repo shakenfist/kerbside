@@ -88,7 +88,7 @@ NO_SPICE_VM_NAME = 'no-spice-test'
 # message text at the CI-ORACLE-marked info! sites in
 # rust/kerbside-proxy/src/backend.rs and relay.rs. The rejection needle
 # is different: that message is produced by the ryll
-# shakenfist-spice-protocol crate's verifier (rev-pinned via
+# shakenfist-spice-protocol crate's verifier (pinned in
 # rust/kerbside-proxy/Cargo.toml), not by this repo, so nothing here
 # flags a reword and a stale needle fails in the unsafe direction
 # (silently passing). Match on the same short, stable fragment

@@ -36,8 +36,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{anyhow, Error, Result};
-use shakenfist_spice_protocol::link::{SpiceLinkReply, SpiceStream};
+use shakenfist_spice_protocol::link::{LinkRefusal, SpiceLinkReply, SpiceStream};
 use shakenfist_spice_protocol::proxy::parse_proxy_uri;
+use shakenfist_spice_protocol::SpiceError;
 use shakenfist_spice_protocol::{ChannelType, ConnectionConfig, SpiceClient};
 use socket2::SockRef;
 use tokio::net::TcpStream;
@@ -56,7 +57,7 @@ use crate::session::SharedState;
 /// covers only the client leg.
 ///
 /// The crate does bound its own stages, but not the attempt as a whole: at the
-/// pinned rev `connect_channel` applies `DIAL_TIMEOUT` to the dial and
+/// pinned release `connect_channel` applies `DIAL_TIMEOUT` to the dial and
 /// `HANDSHAKE_TIMEOUT` separately to each of the TLS handshake, the link
 /// exchange and ticket authentication, 15 s apiece. A backend that stalls each
 /// stage just short of its limit can therefore take about a minute. This is
@@ -64,22 +65,17 @@ use crate::session::SharedState;
 /// attempt, so the insecure-then-secure retry gets a fresh budget each time.
 const BACKEND_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Detect the crate's "server requires TLS" (`NeedSecured`) error.
-///
-/// FRAGILE: this is a string match over the error chain, forced by the ryll
-/// crate not exposing a typed `NeedSecured` error --
-/// `SpiceClient::connect_channel_with_caps` maps `SpiceError::NeedSecured` to
-/// `anyhow!("Server requires TLS connection. Use tls-port in config.")`, so we
-/// have nothing to match on but the message.
-/// Any other connect failure (refused, TLS handshake, bad ticket, ...) must NOT
-/// match here, so we deliberately look only for the distinctive substrings.
-///
-/// Future work: add a typed `NeedSecured` error (or a dedicated error kind) to
-/// the ryll `shakenfist-spice-protocol` crate and match on that instead.
+/// Whether the backend refused the link with `NeedSecured`: "this port is
+/// plaintext, come back over TLS". Only that refusal earns the secure retry;
+/// any other failure (refused, TLS handshake, bad ticket, timeout, any other
+/// refusal) must not. Match the crate's typed `LinkRefusal`, never the
+/// message: "secured" is also a substring of "NeedUnsecured".
 fn is_need_secured(err: &Error) -> bool {
     err.chain().any(|cause| {
-        let msg = cause.to_string().to_lowercase();
-        msg.contains("requires tls") || msg.contains("secured")
+        matches!(
+            cause.downcast_ref::<LinkRefusal>(),
+            Some(LinkRefusal::NeedSecured | LinkRefusal::Other(SpiceError::NeedSecured))
+        )
     })
 }
 
@@ -528,9 +524,8 @@ fn log_backend_caps(
 ///
 /// Bounded by `BACKEND_CONNECT_TIMEOUT` so a hypervisor that accepts TCP but
 /// stalls the handshake cannot pin the connection's permit forever. A timeout
-/// is a hard failure -- its message deliberately does not match
-/// `is_need_secured`, so a stalled insecure attempt is not mistaken for a
-/// "requires TLS" signal and does not trigger the secure retry.
+/// is a hard failure: it carries no `LinkRefusal`, so it cannot trigger the
+/// secure retry.
 async fn connect_once(
     config: &ConnectionConfig,
     link: &BackendLink,
@@ -605,8 +600,9 @@ fn set_backend_rcvbuf(stream: &SpiceStream, bytes: u32, connection_ref: &str) {
 /// The audit message for a failed hypervisor connect. Rendered with `{:#}`
 /// so the whole error chain survives: ryll wraps each connect stage in
 /// context ("TLS handshake with <addr>"), and plain Display prints only that
-/// outermost context, dropping the cause an operator needs (rustls's
-/// `NotValidForName` for a host_subject mismatch, an unknown CA, and so on).
+/// outermost context, dropping the cause an operator needs (ryll's
+/// `pinned host_subject: certificate subject does not match ...` for a
+/// subject mismatch, rustls's `UnknownIssuer` for an unknown CA, and so on).
 fn connect_failure_message(err: &Error) -> String {
     format!("Hypervisor connection failed: {err:#}")
 }
@@ -700,30 +696,67 @@ mod tests {
         // ryll wraps the rustls error in the stage's context; the audit
         // message must still name the cause, or a host_subject refusal
         // reads the same as any other failed handshake.
-        let err = anyhow!("invalid peer certificate: NotValidForName")
-            .context("TLS handshake with 127.0.0.1:5911");
+        let err =
+            anyhow!("invalid peer certificate: Other(OtherError(pinned host_subject: mismatch))")
+                .context("TLS handshake with 127.0.0.1:5911");
         assert_eq!(
             connect_failure_message(&err),
             "Hypervisor connection failed: TLS handshake with 127.0.0.1:5911: \
-             invalid peer certificate: NotValidForName"
+             invalid peer certificate: Other(OtherError(pinned host_subject: mismatch))"
         );
     }
 
     #[test]
-    fn is_need_secured_matches_crate_message() {
-        // The exact message SpiceClient::connect_channel_with_caps returns
-        // for SpiceError::NeedSecured.
-        let err = anyhow!("Server requires TLS connection. Use tls-port in config.");
+    fn is_need_secured_matches_the_typed_refusal() {
+        // What SpiceClient::connect_channel_with_caps returns for a reply
+        // carrying SpiceError::NeedSecured.
+        let err = Error::from(LinkRefusal::NeedSecured);
+        assert!(is_need_secured(&err));
+    }
+
+    #[test]
+    fn is_need_secured_matches_the_other_spelling() {
+        let err = Error::from(LinkRefusal::Other(SpiceError::NeedSecured));
         assert!(is_need_secured(&err));
     }
 
     #[test]
     fn is_need_secured_matches_down_the_chain() {
-        let inner = anyhow!("Server requires TLS connection. Use tls-port in config.");
-        let wrapped = inner.context("connecting backend channel");
+        let wrapped = Error::from(LinkRefusal::NeedSecured).context("connecting backend channel");
         assert!(is_need_secured(&wrapped));
     }
 
+    #[test]
+    fn is_need_secured_rejects_other_refusals() {
+        // NeedUnsecured lowercases to "needunsecured", which the old text
+        // match on "secured" took for a TLS redirect.
+        for code in [
+            SpiceError::NeedUnsecured,
+            SpiceError::PermissionDenied,
+            SpiceError::Error,
+        ] {
+            let err = Error::from(LinkRefusal::Other(code));
+            assert!(
+                !is_need_secured(&err),
+                "{code:?} must not trigger the TLS retry"
+            );
+        }
+    }
+
+    #[test]
+    fn is_need_secured_ignores_the_message_text() {
+        // Only the type counts: a message that reads exactly like the
+        // refusal, from a tunnel proxy say, is not one.
+        let text = LinkRefusal::NeedSecured.to_string();
+        assert!(!is_need_secured(&anyhow!("{text}")));
+        assert!(!is_need_secured(&anyhow!(
+            "Server requires TLS connection. Use tls-port in config."
+        )));
+    }
+
+    // The next three pass bare strings, which can never downcast to a
+    // `LinkRefusal`: they guard against regressing to text matching, and
+    // the typed cases above are what prove the matcher.
     #[test]
     fn is_need_secured_rejects_unrelated_errors() {
         assert!(!is_need_secured(&anyhow!("connection refused")));
@@ -739,8 +772,8 @@ mod tests {
         // is a hard TLS failure, not a "requires TLS" signal -- it must NOT
         // trigger the insecure-then-secure retry.
         assert!(!is_need_secured(&anyhow!(
-            "TLS: rejecting certificate: pinned host_subject C=US,CN=hv: \
-             certificate subject does not match"
+            "invalid peer certificate: Other(OtherError(pinned host_subject: \
+             certificate subject does not match expected \"CN=hv1\"))"
         )));
     }
 

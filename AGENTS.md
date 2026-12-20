@@ -108,7 +108,7 @@ so regeneration is deterministic.
 ### Modifying SPICE protocol handling
 
 SPICE wire-format parsing lives in the Rust proxy, which reuses the ryll
-`shakenfist-spice-protocol` crate (pinned by git rev in `Cargo.toml`);
+`shakenfist-spice-protocol` crate (an exact crates.io pin in `Cargo.toml`);
 the L1 firewall grammar is in `rust/kerbside-proxy/src/allowlist.rs`.
 The protocol reference is under [`docs/spice/`](docs/spice/), and the
 external source of truth is

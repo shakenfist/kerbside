@@ -116,6 +116,20 @@ repos:
         # pattern that is not narrower than what the check reads.
         always_run: true
 
+  # rustfmt over the proxy crate, the same `cargo fmt --all --check`
+  # that opens the Rust proxy CI job -- which fails there before clippy
+  # or a test has run. It runs in the kerbside-proxy-dev Docker image
+  # rather than a host toolchain, so it needs Docker but no Rust
+  # install; `make -C rust/kerbside-proxy fmt` applies the fix.
+  - repo: local
+    hooks:
+      - id: rustfmt
+        name: rustfmt the Rust proxy
+        entry: make -C rust/kerbside-proxy fmt-check
+        language: system
+        files: ^rust/kerbside-proxy/.*\.rs$
+        pass_filenames: false
+
   # Trailing whitespace, end-of-file, basic hygiene.
   # The vendored sfui copy under kerbside/api/static/sfui/ is
   # excluded so we do not gratuitously modify upstream files.
