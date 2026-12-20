@@ -22,6 +22,7 @@ import os
 import requests
 import secrets
 import unicodedata
+import urllib.parse
 from webargs import fields
 from webargs.flaskparser import use_kwargs
 
@@ -303,8 +304,32 @@ def login_redirect():
     an operator reaches by navigating to a page after their cookie was
     cleared or their session expired on another tab, and nothing in
     kerbside made the choice for itself.
+
+    A GET carries the page it asked for as ?next=, so that logging in
+    returns the operator there rather than to the source list.
     """
-    return clear_session_cookies(flask.redirect('/', code=302))
+    target = '/'
+    if flask.request.method == 'GET':
+        target = '/?' + urllib.parse.urlencode(
+            {'next': flask.request.full_path.rstrip('?')})
+    return clear_session_cookies(flask.redirect(target, code=302))
+
+
+def safe_next(value):
+    """Return value if it is a path on this site to go to after login.
+
+    Anything else is None, so that ?next= cannot be an open redirect: a
+    full URL, a scheme-relative //host, and the /\\host and tab or
+    newline forms which browsers turn into //host, are all refused.
+    """
+    if not value or not value.startswith('/') or value.startswith('//'):
+        return None
+    if '\\' in value or any(ord(c) < 0x21 or ord(c) == 0x7f for c in value):
+        return None
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme or parsed.netloc:
+        return None
+    return value
 
 
 OPENSTACK_CLIENT = None
@@ -423,6 +448,7 @@ class Root(sf_api.Resource):
 
         # Otherwise, we're either a login attempt, or should be redirected to
         # the web app.
+        next_url = safe_next(flask.request.args.get('next')) or '/source'
         resp = None
         try:
             _, jwt_data = verify_jwt_in_request(
@@ -438,7 +464,7 @@ class Root(sf_api.Resource):
             resp = flask.Response(
                 flask.render_template(
                     'login.html',
-                    navitems=[],
+                    navitems=[], next_url=next_url,
                     refresh=False, when=datetime.datetime.now()),
                 mimetype='text/html')
             resp.status_code = 200
@@ -449,7 +475,7 @@ class Root(sf_api.Resource):
             clear_session_cookies(resp)
 
         if not resp:
-            return flask.redirect('/source', code=302)
+            return flask.redirect(next_url, code=302)
 
         return resp
 

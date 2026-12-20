@@ -593,6 +593,18 @@ that answered a browser with JSON until
 for everything else, which leaves the JSON refusals exactly where they
 were.
 
+The redirect for a GET carries the page that was asked for as
+`/?next=<path>`, and a successful login goes there rather than to
+`/source` ([#786](https://github.com/shakenfist/kerbside/issues/786));
+a POST carries nothing, since returning to it would repeat nothing
+useful. `safe_next` in `kerbside/api.py` admits only a path on this
+site, so `?next=` cannot be an open redirect: a full URL, `//host`,
+`///host`, `/\host` and a path holding a tab, newline or space are all
+refused, because a browser turns each of the last four into a
+scheme-relative URL. A refused value falls back to `/source`.
+`NextAfterLoginTestCase` in `kerbside/tests/unit/test_api_auth.py`
+holds the list; add to it rather than loosening the check.
+
 "Everything else" is the load-bearing half, and `api.NO_SESSION` is
 an allowlist for that reason rather than flask-jwt-extended's
 exception base class: a refusal which is not about the session must

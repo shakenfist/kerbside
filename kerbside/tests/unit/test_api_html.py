@@ -3,6 +3,7 @@ import datetime
 import flask
 import os
 import re
+import urllib.parse
 from unittest import mock
 import testtools
 
@@ -79,8 +80,8 @@ class LoginPageTestCase(testtools.TestCase):
         # navigation was offered to an unauthenticated user.
         #
         # '/source' is deliberately NOT asserted here: it is legitimately
-        # present regardless, because login.html's own script redirects
-        # there on a successful sign-in.
+        # present regardless, as where a sign-in goes when no ?next= says
+        # otherwise.
         resp = self.client.get('/', headers={'Accept': 'text/html'})
 
         self.assertEqual(200, resp.status_code)
@@ -145,7 +146,10 @@ class ExpiredSessionTestCase(testtools.TestCase):
 
     def _assert_sent_to_login(self, resp, page, cleared=True):
         self.assertEqual(302, resp.status_code, page)
-        self.assertTrue(resp.headers['Location'].endswith('/'), resp.headers)
+        # The login page is told where the operator was going (#786).
+        location = urllib.parse.urlsplit(resp.headers['Location'])
+        self.assertEqual('/', location.path, resp.headers)
+        self.assertEqual({'next': [page]}, urllib.parse.parse_qs(location.query))
         cookies = ';'.join(
             resp.headers.getlist('Set-Cookie')).replace('"', '')
         if cleared:

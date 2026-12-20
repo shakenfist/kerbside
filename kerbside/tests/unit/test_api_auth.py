@@ -1,4 +1,5 @@
 from unittest import mock
+import urllib.parse
 
 import testtools
 
@@ -428,3 +429,77 @@ class NoLocalAdminTestCase(KeystoneLoginFixture):
         with mock.patch.object(api.localauth, 'verify_password') as verify:
             self.assertEqual(200, self._login().status_code)
         verify.assert_not_called()
+
+
+class NextAfterLoginTestCase(testtools.TestCase):
+    """Logging in returns the operator to the page they asked for (#786).
+
+    ?next= must never be an open redirect, so most of this is the shapes
+    it refuses.
+    """
+
+    HOSTILE = [
+        # urlsplit() finds no host in ///evil.example, but a browser does.
+        'https://evil.example/', 'http:/evil.example', '//evil.example', '///evil.example',
+        '/\\evil.example', '\\\\evil.example', '/\t/evil.example',
+        '/\n/evil.example', '/ /evil.example', 'javascript:alert(1)',
+        'evil.example', '', None]
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+        self.client = api.app.test_client()
+
+    def test_paths_on_this_site_are_kept(self):
+        for value in ['/console', '/console/sf1/u-1234/audit',
+                      '/session?x=1&y=2', '/source#top']:
+            self.assertEqual(value, api.safe_next(value))
+
+    def test_anything_else_is_refused(self):
+        for value in self.HOSTILE:
+            self.assertIsNone(api.safe_next(value), repr(value))
+
+    def test_a_page_redirect_keeps_its_query_string(self):
+        resp = self.client.get('/console?filter=abc&x=1',
+                               headers={'Accept': 'text/html'})
+        self.assertEqual(302, resp.status_code)
+        location = urllib.parse.urlsplit(resp.headers['Location'])
+        self.assertEqual({'next': ['/console?filter=abc&x=1']},
+                         urllib.parse.parse_qs(location.query))
+
+    def test_a_post_is_not_returned_to(self):
+        resp = self.client.post('/console/sf1/u-1234/terminate',
+                                headers={'Accept': 'text/html'})
+        self.assertEqual(302, resp.status_code)
+        self.assertNotIn('next=', resp.headers['Location'])
+
+    def test_the_login_page_carries_next(self):
+        resp = self.client.get('/?next=/console/sf1/u-1234/audit',
+                               headers={'Accept': 'text/html'})
+        self.assertIn('/console/sf1/u-1234/audit', resp.get_data(as_text=True))
+
+    def test_the_login_page_drops_a_hostile_next(self):
+        for value in self.HOSTILE[:-1]:
+            resp = self.client.get('/', query_string={'next': value},
+                                   headers={'Accept': 'text/html'})
+            body = resp.get_data(as_text=True)
+            self.assertNotIn('evil.example', body, repr(value))
+            self.assertNotIn('javascript:', body, repr(value))
+
+    def _logged_in(self):
+        with api.app.app_context():
+            token = api.create_access_token(identity='alice')
+        self.client.set_cookie('access_token_cookie', token)
+
+    def test_a_logged_in_visit_goes_to_next(self):
+        self._logged_in()
+        resp = self.client.get('/?next=/session', headers={'Accept': 'text/html'})
+        self.assertEqual(302, resp.status_code)
+        self.assertTrue(resp.headers['Location'].endswith('/session'))
+
+    def test_a_logged_in_visit_ignores_a_hostile_next(self):
+        self._logged_in()
+        resp = self.client.get('/', query_string={'next': '//evil.example'},
+                               headers={'Accept': 'text/html'})
+        self.assertEqual(302, resp.status_code)
+        self.assertTrue(resp.headers['Location'].endswith('/source'))
