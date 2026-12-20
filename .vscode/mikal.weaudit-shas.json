@@ -85,10 +85,6 @@
       "sha": "16e9aad88b9806e9f15350549196dad0b28d8ec9",
       "date": "2026-11-24"
     },
-    "ansible/README.md": {
-      "sha": "8ec0dc0e6e589ae9ff1f4ae6649cb829e32bd0b3",
-      "date": "2026-11-24"
-    },
     "ansible/galaxy.yml": {
       "sha": "b4fdb7316db9c0a6045e6f652adcdf30cbf6bbb8",
       "date": "2026-11-24"
@@ -99,10 +95,6 @@
     },
     "ansible/roles/kerbside/README.md": {
       "sha": "8f5a4e122fb7db92426e4dc86aa8dc78a9fed981",
-      "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/defaults/main.yml": {
-      "sha": "e3b16fcc7589def72d7cc72a38846582043f57a6",
       "date": "2026-11-24"
     },
     "ansible/roles/kerbside/files/kerbside-check-ini.py": {
@@ -125,16 +117,8 @@
       "sha": "8580b6ff7422b42141f9ad0357ffc8b8b434b04b",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/meta/argument_specs.yml": {
-      "sha": "158d2b57ecc22f28adb655d1f31d9542b8d5c514",
-      "date": "2026-11-27"
-    },
     "ansible/roles/kerbside/meta/main.yml": {
       "sha": "f7411e72d46330e00fc8896b60e6ee8813c9900a",
-      "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/tasks/bootstrap.yml": {
-      "sha": "8213b76d1b0ee60d5ec69e2ee943898d5644e7e8",
       "date": "2026-11-24"
     },
     "ansible/roles/kerbside/tasks/config.yml": {
@@ -153,10 +137,6 @@
       "sha": "27c8a352ef4a109cc605f42aa84f90976f51fec5",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/tasks/validate.yml": {
-      "sha": "a3b9ffbd79f4b115808848237100d3aca86d3e82",
-      "date": "2026-11-24"
-    },
     "ansible/roles/kerbside/templates/kerbside-api.service": {
       "sha": "1c512c5c0a2eb5acd87908b794322d851e59fd70",
       "date": "2026-11-27"
@@ -171,10 +151,6 @@
     },
     "ansible/roles/kerbside/templates/sources.yaml": {
       "sha": "70804f47e82c5cd2b903192a6602ca40cc1b0e2b",
-      "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/vars/main.yml": {
-      "sha": "b0e2b1677f19081e81b292be7010be3a121312e5",
       "date": "2026-11-24"
     },
     "bindep.txt": {
@@ -292,14 +268,6 @@
     "kerbside/api/templates/sessions.html": {
       "sha": "7f637e688d5db5b540873b704b1bb11271533705",
       "date": "2026-11-28"
-    },
-    "kerbside/api/templates/sources.html": {
-      "sha": "79478e980a6105b9e5b8691c970b1561512bd92e",
-      "date": "2026-11-28"
-    },
-    "kerbside/consoletoken.py": {
-      "sha": "6811fdf54cb562806ab427ff9eaf826e96bedc1d",
-      "date": "2026-08-06"
     },
     "kerbside/migrations/env.py": {
       "sha": "be576fb0b1e8709138b6d01074f657fc36edb76b",
@@ -492,10 +460,6 @@
     "tools/gen-protos.sh": {
       "sha": "e56d238dbdaa31490f83a34766e73e2361b0c5df",
       "date": "2026-08-18"
-    },
-    "tools/gitleaks-scan.sh": {
-      "sha": "8b2625dca2a9c5f0c171086e87e154bff91a9afd",
-      "date": "2026-09-18"
     },
     "tools/ovirt-e2e/gen-sources.py": {
       "sha": "c26f5d39cf2511577c68452925973be54f23a174",
