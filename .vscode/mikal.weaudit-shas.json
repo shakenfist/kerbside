@@ -5,6 +5,10 @@
       "sha": "16f2c1db4f57ad49772cfb806e19df2708f3176c",
       "date": "2026-09-18"
     },
+    ".claude/skills/add-source-type/SKILL.md": {
+      "sha": "dee1e0528efe4daf57d7e91d6c9bf585fc60d253",
+      "date": "2026-12-20"
+    },
     ".github/actionlint.yaml": {
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
@@ -29,6 +33,10 @@
       "sha": "6d5d49789416925524c51affbb2a156ebb98b327",
       "date": "2026-12-11"
     },
+    ".github/workflows/mermaid-lint.yml": {
+      "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
+      "date": "2026-12-20"
+    },
     ".github/workflows/nightly-watchdog.yml": {
       "sha": "bfffdc3e6418760be9b6d93e05daafb3669d5a4a",
       "date": "2026-12-11"
@@ -45,6 +53,10 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
+    ".github/workflows/proxmox-functional.yml": {
+      "sha": "ce752c4381326ba5c3658b1ba23db333d760e72c",
+      "date": "2026-12-20"
+    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
@@ -56,6 +68,10 @@
     ".github/workflows/release.yml": {
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
+    },
+    ".github/workflows/rust.yml": {
+      "sha": "e164a4e172bbca4827594e353379f54eade131f9",
+      "date": "2026-12-20"
     },
     ".github/workflows/sf-e2e-functional.yml": {
       "sha": "81b99c7f7e79a18586ac51fd5d7f5b2baf51714d",
@@ -208,6 +224,18 @@
     "demo/spice-target/Dockerfile": {
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
+    },
+    "docs/deployment/ansible.md": {
+      "sha": "4c51f996239d71c1e7cd4008336ba30da43609a9",
+      "date": "2026-12-20"
+    },
+    "docs/deployment/kolla-ansible.md": {
+      "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
+      "date": "2026-12-20"
+    },
+    "docs/deployment/manual.md": {
+      "sha": "c01af564ace6804c775cfaeed22f9531a19164b1",
+      "date": "2026-12-20"
     },
     "docs/deployment/order.yml": {
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
