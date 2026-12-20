@@ -87,7 +87,7 @@
 80 60 tools/quic-bench/run-bench.sh
 26 26 tools/run-nightly-staleness-check.sh
 23 23 tools/sf-e2e/build-wheels.sh
-28 28 tools/sf-e2e/gather-artifacts.sh
+45 28 tools/sf-e2e/gather-artifacts.sh
 19 19 tools/sf-e2e/import-instance.sh
 31 31 tools/sf-e2e/prepare-drivers.sh
 28 28 tools/shaped-link/build-andris.sh
