@@ -630,6 +630,18 @@
     {
       "path": ".github/workflows",
       "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/manual.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/ansible.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/kolla-ansible.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
