@@ -181,10 +181,6 @@
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
       "date": "2026-09-26"
     },
-    "demo/Dockerfile": {
-      "sha": "a7e8106e666807fc3867b59bfe26d1ca9014ff76",
-      "date": "2026-11-24"
-    },
     "demo/README.md": {
       "sha": "58521ae6a3d738f913b89f12c6df54e7965fcc29",
       "date": "2026-11-26"
@@ -356,10 +352,6 @@
     "kerbside/tests/unit/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
-    },
-    "loadtests/latency/Dockerfile": {
-      "sha": "680f741905fdbbbf1eef29d183362fe5082febc4",
-      "date": "2026-11-24"
     },
     "loadtests/latency/cleanupconsoles.sh": {
       "sha": "181480700807e60a8b1ae31bbee4c175794375c6",

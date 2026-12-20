@@ -440,10 +440,6 @@
       "author": "mikal"
     },
     {
-      "path": "demo/Dockerfile",
-      "author": "mikal"
-    },
-    {
       "path": "demo/entrypoint.sh",
       "author": "mikal"
     },
@@ -457,10 +453,6 @@
     },
     {
       "path": "loadtests/latency/orchestrator.py",
-      "author": "mikal"
-    },
-    {
-      "path": "loadtests/latency/Dockerfile",
       "author": "mikal"
     },
     {
@@ -493,10 +485,6 @@
     },
     {
       "path": "demo/docker-compose.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "demo",
       "author": "mikal"
     },
     {
