@@ -17,10 +17,6 @@
       "sha": "5def8f8fcbbd4f6672ef29cc49c973dee3a04def",
       "date": "2026-12-11"
     },
-    ".github/workflows/dev-proxy-wheel.yml": {
-      "sha": "7c90c1b1d8e12d7f638fe9183bf726a7e310b466",
-      "date": "2026-12-11"
-    },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "01fd24dfe056ca917dde4ab12e33a7bcc1a5cac8",
       "date": "2026-12-11"
@@ -64,10 +60,6 @@
     ".github/workflows/sf-e2e-functional.yml": {
       "sha": "81b99c7f7e79a18586ac51fd5d7f5b2baf51714d",
       "date": "2026-12-11"
-    },
-    ".skillsaw.yaml": {
-      "sha": "7f2245e1fb8311d66a1aac849346283ee7441425",
-      "date": "2026-09-26"
     },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",

@@ -296,10 +296,6 @@
       "author": "mikal"
     },
     {
-      "path": ".skillsaw.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "demo/spice-target/Dockerfile",
       "author": "mikal"
     },
@@ -557,10 +553,6 @@
     },
     {
       "path": ".github/workflows/demo-compose.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/dev-proxy-wheel.yml",
       "author": "mikal"
     },
     {
