@@ -48,7 +48,8 @@ CONTRACT_HASH_PROBE_TIMEOUT = 10
 # password, and the proxy needs none of them: its configuration arrives on
 # argv and over gRPC. RUST_LOG is load-bearing -- the proxmox-e2e lane sets it
 # to raise one module's log level, and drive-console.py's oracle reads the
-# result.
+# result. A build that finds its shared libraries through LD_LIBRARY_PATH
+# must be wrapped: the loader reads the environment too, and this drops it.
 PROXY_ENV_ALLOWLIST = (
     'PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ',
     'RUST_LOG', 'RUST_BACKTRACE', 'RUST_LIB_BACKTRACE',

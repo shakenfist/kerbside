@@ -317,6 +317,22 @@
           line. Put an index URL in kerbside_index_url instead.
         quiet: true
 
+    - name: Refuse a malformed kerbside_index_url
+      ansible.builtin.assert:
+        that: kerbside_index_url == '' or kerbside_index_url is match('^https?://[^\\s]+$')
+        fail_msg: >-
+          kerbside_index_url on {{ inventory_hostname }} is not a single http(s) URL.
+        quiet: true
+
+    - name: Refuse an index in kerbside_pip_extra beside kerbside_index_url
+      ansible.builtin.assert:
+        that: kerbside_index_url == '' or kerbside_pip_extra is not search('--(extra-)?index-url')
+        fail_msg: >-
+          kerbside_pip_extra on {{ inventory_hostname }} names an index while
+          kerbside_index_url is set, and the command line would win. Put the index
+          in kerbside_index_url.
+        quiet: true
+
     - name: Refuse a short Kerbside auth secret seed
       ansible.builtin.assert:
         that: kerbside_auth_secret_seed | length >= 32

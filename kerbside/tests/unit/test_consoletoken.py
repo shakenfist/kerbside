@@ -101,7 +101,12 @@ class GitleaksRuleTestCase(testtools.TestCase):
             if not relpath or not os.path.isfile(path):
                 continue
             with open(path, 'rb') as f:
-                data = f.read()
+                # The tree commits disk images; a NUL in the first block
+                # is git's own test for binary, as in test_gitleaks_config.
+                head = f.read(8192)
+                if b'\0' in head:
+                    continue
+                data = head + f.read()
             for match in shape.finditer(data):
                 if consoletoken.looks_valid(match.group(0).decode()):
                     found.append(relpath)

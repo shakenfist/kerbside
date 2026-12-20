@@ -92,7 +92,7 @@
 # vars/main.yml). Neither a command line nor a task's environment will do:
 # ansible puts the environment on the remote command line, where the process
 # table shows it for the whole install and -vvv prints it. always removes the
-# files however the installs end.
+# files when the installs finish or fail, but not if the play is killed.
 - name: Install Kerbside's packages
   block:
     - name: Create a directory for the package index configuration

@@ -368,7 +368,7 @@ argument_specs:
             Empty uses PyPI. May carry a credential: bootstrap writes it into
             a pip.conf and a uv.toml only the deploying user can read, points
             pip and uv at them with PIP_CONFIG_FILE and UV_CONFIG_FILE, and
-            removes them when the installs end, so it is never on a command
+            removes them when the installs finish or fail, so it is never on a command
             line or in a task's environment.
       kerbside_api_address:
         type: str

@@ -211,7 +211,7 @@ Time-limited access tokens for console connections.
 
 | Column | Type | Description |
 |--------|------|-------------|
-| token | string | Primary key, 42-character `kbt_` access token (48 characters of base62 before v0.10.0) |
+| token | string | Primary key, 42-character `kbt_` access token (48 characters of unprefixed base62 in earlier releases) |
 | session_id | string | 12-character session identifier |
 | uuid | string | With source, foreign key to consoles (source, uuid) |
 | source | string | Foreign key to sources.name |

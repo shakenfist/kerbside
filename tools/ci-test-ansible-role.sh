@@ -1246,9 +1246,9 @@ PYEOF
 
 # bootstrap's virtualenv, a stub: its Python only answers bootstrap's
 # site-packages question, its pip records the configuration file it was
-# given, and its uv records that and what it was asked to install, unpacks any wheel among it, and freezes
-# ${WORK}/freeze.txt, with any wheel it installed as a file URL in place of
-# that package's line, or fails to when ${WORK}/uv-freeze-fails exists. uv
+# given. Its uv records that file and what it was asked to install, unpacks any
+# wheel among it, and freezes ${WORK}/freeze.txt, with any wheel it installed as
+# a file URL in place of that package's line, or fails to when ${WORK}/uv-freeze-fails exists. uv
 # refuses to run without VIRTUAL_ENV set to the virtualenv, as the real one
 # would then look elsewhere. bin/activate exists, so bootstrap does not create
 # the virtualenv.
