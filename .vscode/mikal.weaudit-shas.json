@@ -29,10 +29,6 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
-    ".github/workflows/functional-tests.yml": {
-      "sha": "6d5d49789416925524c51affbb2a156ebb98b327",
-      "date": "2026-12-11"
-    },
     ".github/workflows/mermaid-lint.yml": {
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
