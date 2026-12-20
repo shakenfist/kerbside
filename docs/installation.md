@@ -476,6 +476,15 @@ a user gains or loses direct access when their current session expires
 (`API_TOKEN_DURATION`) and they log in again. See
 [the configuration reference](configuration.md#keystone-settings).
 
+### Upgrading past the source username withdrawal
+
+`GET /source` and `GET /source/<name>` no longer return a source's
+`username`. It is half of the service account's credential pair, and
+any holder of an API token could read it for every configured source.
+Nothing in Kerbside's own web UI read it; a REST client of your own
+that did needs the value from `sources.yaml` instead. `url` is still
+returned.
+
 ### Upgrading past connect-time oVirt tickets
 
 Earlier releases minted an oVirt graphics-console ticket when a `.vv`

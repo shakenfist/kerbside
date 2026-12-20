@@ -78,9 +78,14 @@ class UnknownSession(Exception):
 # Issue #132 was a forgotten step in the other direction.
 SOURCE_PUBLIC_FIELDS = [
     'name', 'type', 'last_seen', 'seen_by', 'errored', 'url', 'ca_cert',
-    'username', 'project_name', 'user_domain_id', 'project_domain_id',
-    'deleted'
+    'project_name', 'user_domain_id', 'project_domain_id', 'deleted'
 ]
+
+# The source fields which are neither returned to API clients nor
+# credentials. username is half of the service account's credential
+# pair: it tells an attacker which account to aim at and tells a
+# console client nothing (#449). It may appear in a log line.
+SOURCE_PRIVATE_FIELDS = ['username']
 
 # The source fields which are credentials. They are stored so that the
 # daemon can authenticate to the backend cloud. This list does not
@@ -156,9 +161,9 @@ class Source(Base):
         ca_cert is deliberately public. It is the public half of the
         backend's TLS identity rather than a credential, the sources
         page renders it, and a client needs it to validate the
-        connection it is being pointed at. url and username are public
-        because the list endpoint has always returned them; narrowing
-        that is an API change rather than part of closing #132.
+        connection it is being pointed at. url is public because a
+        console client needs to know which cloud a source refers to;
+        username is not (see SOURCE_PRIVATE_FIELDS).
         """
         source = self.export()
         return {field: source[field] for field in SOURCE_PUBLIC_FIELDS}
