@@ -18,8 +18,7 @@
 #
 # The planted shapes are the ones this project actually handles: an
 # SSH private key, which the CI lanes and the deployment tooling move
-# around, a JWT, which is how the API authenticates a caller, and a
-# console token, which Kerbside mints itself.
+# around, a JWT, which the API authenticates callers with, and a console token.
 #
 # Reachability from HEAD, rather than gitleaks' default of every ref,
 # is deliberate. The default scans refs nobody meant to include -- on a

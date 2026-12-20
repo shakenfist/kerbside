@@ -32,11 +32,8 @@
 # records it only once the readiness wait has passed (#625); that the
 # multi-source fixture below carries a source of every type the role's
 # checker accepts, so a new type cannot ship without coverage here (#643);
-# that bootstrap hands kerbside_index_url to pip and uv in configuration
-# files it then removes, and validate refuses a password in
-# kerbside_pip_extra (#624);
-# and that no source's password, no console ticket, nor any other
-# secret reaches the ansible output.
+# that kerbside_index_url reaches pip and uv in files bootstrap removes (#624);
+# and that no password, ticket or other secret reaches the ansible output.
 #
 # register runs without its migration and its units, which need MariaDB and
 # systemd, and with a stub runuser which records how the readiness check
