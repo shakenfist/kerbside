@@ -32,6 +32,9 @@
 # records it only once the readiness wait has passed (#625); that the
 # multi-source fixture below carries a source of every type the role's
 # checker accepts, so a new type cannot ship without coverage here (#643);
+# that bootstrap hands kerbside_index_url to pip and uv in configuration
+# files it then removes, and validate refuses a password in
+# kerbside_pip_extra (#624);
 # and that no source's password, no console ticket, nor any other
 # secret reaches the ansible output.
 #
@@ -197,10 +200,11 @@ KEYSTONE_PASSWORD='keystone-pw-Tn4bX7sQ2vHe'
 SEED='seed-Jk4pW8zN2bQ6vT1yH5cR9mD3fL7'
 SQL_SECRET='sql-pw-Xq8Tz3LmPw'
 SQL_URL="mysql+pymysql://kerbside:pw%25${SQL_SECRET}@db.example.com/kerbside"
+INDEX_SECRET='index-pw-Wm6rK3tZ8cYb'
 [ "${#SEED}" -eq 32 ] || fail "the test seed is ${#SEED} characters, not 32"
 SECRETS=("${SYSTEM_KEY}" "${SF2_KEY}" "${OVIRT_PASSWORD}" "${OPENSTACK_PASSWORD}"
     "${PROXMOX_TOKEN_SECRET}" "${STATIC_TICKET}" "${KEYSTONE_PASSWORD}" "${SEED}" "${SEED:0:31}"
-    "${SQL_SECRET}")
+    "${SQL_SECRET}" "${INDEX_SECRET}")
 
 SF_CA_FILE="${WORK}/certs/sf-ca-cert.pem"
 
@@ -1244,8 +1248,8 @@ PYEOF
 }
 
 # bootstrap's virtualenv, a stub: its Python only answers bootstrap's
-# site-packages question, its pip does nothing, and its uv records what it
-# was asked to install, unpacks any wheel among it, and freezes
+# site-packages question, its pip records the configuration file it was
+# given, and its uv records that and what it was asked to install, unpacks any wheel among it, and freezes
 # ${WORK}/freeze.txt, with any wheel it installed as a file URL in place of
 # that package's line, or fails to when ${WORK}/uv-freeze-fails exists. uv
 # refuses to run without VIRTUAL_ENV set to the virtualenv, as the real one
@@ -1256,7 +1260,11 @@ BSITE="${BVENV}/lib/site-packages"
 mkdir -p "${BVENV}/bin" "${BSITE}/kerbside/__pycache__" "${BSITE}/shakenfist_client"
 : > "${BVENV}/bin/activate"
 printf '#!/bin/sh\necho %s\n' "'${BSITE}'" > "${BVENV}/bin/python"
-printf '#!/bin/sh\nexit 0\n' > "${BVENV}/bin/pip"
+cat > "${BVENV}/bin/pip" << EOF
+#!/bin/sh
+echo "\${PIP_CONFIG_FILE:-}" > '${WORK}/pip-config'
+if [ -n "\${PIP_CONFIG_FILE:-}" ]; then cat "\${PIP_CONFIG_FILE}"; fi > '${WORK}/pip-index'
+EOF
 cat > "${BVENV}/bin/uv" << EOF
 #!/bin/sh
 if [ "\${VIRTUAL_ENV:-}" != '${BVENV}' ]; then
@@ -1267,6 +1275,7 @@ case "\$1 \$2" in
     'pip install')
         shift 2
         printf '%s\n' "\$@" > '${WORK}/uv-install-args'
+        if [ -n "\${UV_CONFIG_FILE:-}" ]; then cat "\${UV_CONFIG_FILE}"; fi > '${WORK}/uv-index'
         for arg in "\$@"; do
             case "\${arg##*/}" in
                 kerbside_proxy-*.whl) '${PY}' -m zipfile -e "\${arg}" '${BVENV}/bin' ;;
@@ -1845,6 +1854,26 @@ INNER_EOF
     installed_lacks python-keystoneclient
 }
 
+case_20_index_url() {
+    CURRENT_CASE='case 20: bootstrap gives pip and uv kerbside_index_url in configuration files'
+    local url="https://kerbside:${INDEX_SECRET}@pypi.example.com/simple"
+    install_stub_code
+    VERBOSITY=-vvv run_bootstrap "$(write_vars index-url "{\"kerbside_index_url\": \"${url}\"}")" \
+        || fail 'bootstrap failed'
+    [ "$(cat "${WORK}/pip-index")" = "$(printf '[global]\nindex-url = %s' "${url}")" ] \
+        || fail "pip's configuration does not name kerbside_index_url"
+    [ "$(cat "${WORK}/uv-index")" = "$(printf '[[index]]\nurl = "%s"\ndefault = true' "${url}")" ] \
+        || fail "uv's configuration does not name kerbside_index_url"
+    [ ! -e "$(cat "${WORK}/pip-config")" ] || fail 'the package index configuration was left behind'
+    run_bootstrap || fail 'bootstrap failed'
+    [ -z "$(cat "${WORK}/pip-config" "${WORK}/uv-index")" ] || fail 'an index was set without kerbside_index_url'
+
+    CURRENT_CASE='case 20: validate refuses a password in kerbside_pip_extra'
+    validate_fails 'kerbside_pip_extra on localhost holds a URL with a password in it' \
+        "$(write_vars pip-extra-password '{"kerbside_pip_extra": "--index-url https://u:p@index.example.com/simple"}')"
+    validate_passes "$(write_vars pip-extra-plain '{"kerbside_pip_extra": "--index-url https://index.example.com/simple"}')"
+}
+
 case_19_secrets() {
     CURRENT_CASE='case 19: no secret reaches the ansible output'
     LAST_LOG=''
@@ -1882,6 +1911,7 @@ case_15_bootstrap_code_hash
 case_16_local_wheels
 case_17_readiness
 case_18_extra_settings
+case_20_index_url
 case_19_secrets
 
-echo "kerbside role: all nineteen cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"
+echo "kerbside role: all twenty cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"

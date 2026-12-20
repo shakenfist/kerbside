@@ -695,7 +695,7 @@ because no credential has ever had to be accepted, and the
 none of them. Those are listed in full rather than one at a time,
 because which of them `generic-api-key` reports turns on its entropy
 threshold and gitleaks' stopword list rather than on anything visible
-in the value — it catches two of the nine, and not the two with the
+in the value — it caught two of the first nine, and not the two with the
 highest entropy. `kerbside/tests/unit/test_gitleaks_config.py` holds
 the allowlist equal to the script's fixtures and fails on an entry
 that no longer occurs anywhere in the tree, so adding a fixture is

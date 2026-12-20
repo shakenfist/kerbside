@@ -54,6 +54,7 @@ kerbside_package: "kerbside>=0.7.0"
 kerbside_proxy_package: ""
 kerbside_local_wheels: []
 kerbside_pip_extra: ""
+kerbside_index_url: ""
 
 # The client libraries each source type's driver imports, keyed by type.
 # Kerbside imports every cloud client lazily and depends on none of them

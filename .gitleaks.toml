@@ -60,14 +60,14 @@ description = "Test fixtures, not credentials"
 regexes = [
   # tools/ci-test-ansible-role.sh's throwaway credentials. The role test
   # plants one invented secret per source type, plus a system key, a
-  # second cluster's key, a static console's ticket, a seed and the SQL
-  # URL's password, and searches the role's output for each to prove
-  # none of them leaks.
+  # second cluster's key, a static console's ticket, a seed, the SQL
+  # URL's password and a package index's password, and searches the
+  # role's output for each to prove none of them leaks.
   #
   # Every planted value is listed, not only the ones gitleaks reports
   # today. Which of them generic-api-key catches turns on its entropy
   # threshold and on gitleaks' stopword list rather than on anything
-  # visible in the value -- of the nine below it reports exactly two,
+  # visible in the value -- of the first nine below it reports exactly two,
   # and not the two with the highest entropy -- so a new fixture is
   # otherwise a coin toss resolved in CI. Listing all of them also
   # means a gitleaks upgrade that moves the threshold cannot newly fail
@@ -84,6 +84,7 @@ regexes = [
   '''keystone-pw-Tn4bX7sQ2vHe''',
   '''seed-Jk4pW8zN2bQ6vT1yH5cR9mD3fL7''',
   '''sql-pw-Xq8Tz3LmPw''',
+  '''index-pw-Wm6rK3tZ8cYb''',
   # tools/quic-bench/src/main.rs's PEM fixture for the certificate and
   # key readers' tests. rustls_pemfile parses the base64 body without
   # inspecting the DER inside it, so the fixture's body is the three

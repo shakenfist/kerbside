@@ -350,9 +350,26 @@ argument_specs:
         description:
           - >-
             Extra arguments passed to pip when it installs uv, and to uv pip
-            install when it installs the packages, for example --index-url.
-            Both read them, so use only flags pip and uv both accept. May be
-            empty or expand to several arguments.
+            install when it installs the packages. Both read them, so use
+            only flags pip and uv both accept. May be empty or expand to
+            several arguments.
+          - >-
+            Never a credential: the arguments are part of the command line,
+            so they appear in a failed task's cmd, in task output at -v and
+            in the host's process table. validate refuses a URL with a
+            password in it here. Put an index URL in kerbside_index_url.
+      kerbside_index_url:
+        type: str
+        default: ""
+        no_log: true
+        description:
+          - >-
+            The package index pip and uv install from, in place of PyPI.
+            Empty uses PyPI. May carry a credential: bootstrap writes it into
+            a pip.conf and a uv.toml only the deploying user can read, points
+            pip and uv at them with PIP_CONFIG_FILE and UV_CONFIG_FILE, and
+            removes them when the installs end, so it is never on a command
+            line or in a task's environment.
       kerbside_api_address:
         type: str
         default: "0.0.0.0"
