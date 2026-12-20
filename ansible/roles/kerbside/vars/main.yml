@@ -28,6 +28,14 @@ kerbside_shakenfist_sources: >-
      | selectattr('type', 'equalto', 'shakenfist')
      | map(attribute='source') | map('string') | list }}
 
+# Where pip and uv find the configuration bootstrap writes kerbside_index_url
+# into: paths, never the URL itself. Only read once bootstrap has registered
+# kerbside_index_dir.
+kerbside_index_environment: >-
+  {{ {'PIP_CONFIG_FILE': kerbside_index_dir.path ~ '/pip.conf',
+      'UV_CONFIG_FILE': kerbside_index_dir.path ~ '/uv.toml'}
+     if kerbside_index_url | length > 0 else {} }}
+
 # The types of the configured sources, and what each type needs installed:
 # the client requirements bootstrap passes to uv, the site-packages
 # directories those clients install into (which bootstrap hashes, so a client

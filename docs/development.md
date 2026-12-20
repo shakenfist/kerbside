@@ -386,7 +386,7 @@ change that does not touch `kerbside/api.py`.
   dict.** The HTML branches and the JSON twins share one export, and
   the exports are allowlists (`CONSOLE_PUBLIC_FIELDS` and
   `SOURCE_PUBLIC_FIELDS` in `kerbside/db.py`), but a source's export
-  still carries its `url`, `username` and project fields beside what
+  still carries its `url` and project fields beside what
   the sources page shows. The HTML smoke tests in
   `kerbside/tests/unit/test_api_html.py` put sentinel secrets in their
   fixtures and assert that they never render.

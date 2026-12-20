@@ -306,6 +306,34 @@
           least 32 characters.
         quiet: true
 
+    # The arguments are on the command line, where a failed task's cmd and
+    # the host's process table show them. The message cannot quote the value.
+    - name: Refuse a credential in kerbside_pip_extra
+      ansible.builtin.assert:
+        that: kerbside_pip_extra is not search('://[^/@\\s]+@')
+        fail_msg: >-
+          kerbside_pip_extra on {{ inventory_hostname }} holds a URL with
+          credentials in it, which pip and uv would be passed on their command
+          line. Put an index URL in kerbside_index_url instead.
+        quiet: true
+
+    - name: Refuse a malformed kerbside_index_url
+      ansible.builtin.assert:
+        that: kerbside_index_url == '' or kerbside_index_url is match('^https?://[^\\s]+$')
+        fail_msg: >-
+          kerbside_index_url on {{ inventory_hostname }} is not a single http(s) URL.
+        quiet: true
+
+    - name: Refuse an index in kerbside_pip_extra beside kerbside_index_url
+      ansible.builtin.assert:
+        that: kerbside_index_url == '' or kerbside_pip_extra is not search('--(extra-)?index-url')
+        fail_msg: >-
+          kerbside_pip_extra on {{ inventory_hostname }} names an index on
+          the command line while kerbside_index_url is set, so the two would
+          disagree about where packages come from. Put the index in
+          kerbside_index_url.
+        quiet: true
+
     - name: Refuse a short Kerbside auth secret seed
       ansible.builtin.assert:
         that: kerbside_auth_secret_seed | length >= 32

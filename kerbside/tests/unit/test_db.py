@@ -237,14 +237,20 @@ class SourceSecretsDbTestCase(testtools.TestCase):
 
     def test_public_export_keeps_the_non_secret_fields(self):
         # ca_cert is the public half of the backend's TLS identity, not
-        # a credential, and the sources page renders it. url and
-        # username are retained because the list endpoint has always
-        # returned them and removing them is a separate decision.
+        # a credential, and the sources page renders it. url says which
+        # cloud the source is.
         source = db.get_source('sf1')
 
         self.assertEqual('CA-CERT-MARKER', source['ca_cert'])
         self.assertEqual('https://sf.example.com/api', source['url'])
-        self.assertEqual('sfvdi', source['username'])
+
+    def test_public_export_omits_the_username(self):
+        self.assertNotIn('username', db.get_source('sf1'))
+        self.assertNotIn('username', db.get_sources()[0])
+
+    def test_username_is_available_with_secrets(self):
+        self.assertEqual(
+            'sfvdi', db.get_source('sf1', include_secrets=True)['username'])
 
     def test_public_export_is_exactly_this_field_set(self):
         # Pinned rather than derived from SOURCE_PUBLIC_FIELDS on
@@ -258,7 +264,7 @@ class SourceSecretsDbTestCase(testtools.TestCase):
         self.assertEqual(
             ['ca_cert', 'deleted', 'errored', 'last_seen', 'name',
              'project_domain_id', 'project_name', 'seen_by', 'type', 'url',
-             'user_domain_id', 'username'],
+             'user_domain_id'],
             sorted(source.keys()))
 
     def test_every_exported_field_is_classified(self):
@@ -268,11 +274,12 @@ class SourceSecretsDbTestCase(testtools.TestCase):
         # here, which is the failure mode of issue #132.
         exported = set(db.get_source('sf1', include_secrets=True).keys())
         classified = (set(db.SOURCE_PUBLIC_FIELDS) |
+                      set(db.SOURCE_PRIVATE_FIELDS) |
                       set(db.SOURCE_SECRET_FIELDS))
 
         self.assertEqual(set(), exported - classified,
-                         'exported source fields are neither public nor '
-                         'secret')
+                         'exported source fields are neither public, '
+                         'private nor secret')
         self.assertEqual(set(), classified - exported,
                          'classified source fields are not exported at all')
 
@@ -280,6 +287,11 @@ class SourceSecretsDbTestCase(testtools.TestCase):
         self.assertEqual(
             set(),
             set(db.SOURCE_PUBLIC_FIELDS) & set(db.SOURCE_SECRET_FIELDS))
+
+    def test_private_fields_are_neither_public_nor_secret(self):
+        private = set(db.SOURCE_PRIVATE_FIELDS)
+        self.assertEqual(set(), private & set(db.SOURCE_PUBLIC_FIELDS))
+        self.assertEqual(set(), private & set(db.SOURCE_SECRET_FIELDS))
 
     def test_get_source_returns_none_when_absent(self):
         self.assertIsNone(db.get_source('nosuch'))

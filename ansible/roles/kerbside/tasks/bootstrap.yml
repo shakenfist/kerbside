@@ -64,16 +64,6 @@
   args:
     creates: "{{ kerbside_venv }}/bin/activate"
 
-# kerbside_pip_extra applies here too: on a host which can reach only a
-# private index, installing uv is the first thing which needs it.
-- name: Upgrade pip and install uv in the Kerbside virtualenv
-  # noqa: command-instead-of-shell -- shell word-splitting is required because
-  # kerbside_pip_extra may be empty or expand to several arguments.
-  ansible.builtin.shell: >-
-    {{ (kerbside_venv ~ '/bin/pip') | quote }} install -U
-    {{ kerbside_pip_extra }} pip uv
-  changed_when: true
-
 # kerbside_local_wheels, from the control node, each to a path named by its
 # file name alone (kerbside_wheel_dir, vars/main.yml). Unchanged bytes are not
 # copied again, and are installed from the same path, so they freeze the same
@@ -96,32 +86,81 @@
     mode: "0644"
   loop: "{{ kerbside_local_wheels }}"
 
-# Each package may be a requirement or a local wheel path, and a wheel in
-# kerbside_local_wheels replaces the package it is named for
-# (kerbside_install_package and kerbside_install_proxy_package, vars/main.yml).
-# --reinstall makes a redeploy pick up a rebuilt wheel with an unchanged
-# version string. An empty proxy package is left out, so the kerbside-proxy
-# which the kerbside package requires is installed. gunicorn serves Kerbside's
-# API. The client libraries the configured source types' drivers import
-# (kerbside_client_requirements, vars/main.yml) are dependencies of no
-# package, so each is installed here, and a type whose driver needs none
-# adds nothing.
-- name: Install Kerbside, its proxy, gunicorn and any client its sources need
-  # noqa: command-instead-of-shell -- shell word-splitting is required because
-  # kerbside_pip_extra may be empty or expand to several arguments. Everything
-  # else is quoted, so that a requirement such as kerbside>=0.7.0 is not read
-  # as a redirection.
-  ansible.builtin.shell: >-
-    {{ (kerbside_venv ~ '/bin/uv') | quote }} pip install --reinstall
-    {{ kerbside_pip_extra }}
-    {{ kerbside_install_package | quote }}
-    {{ kerbside_install_proxy_package | quote
-    if kerbside_install_proxy_package | length > 0 else '' }}
-    gunicorn
-    {{ kerbside_client_requirements | map('quote') | join(' ') }}
-  environment:
-    VIRTUAL_ENV: "{{ kerbside_venv }}"
-  changed_when: true
+# kerbside_index_url may carry a credential, so pip and uv read it from
+# configuration files only the deploying user can read, named by
+# PIP_CONFIG_FILE and UV_CONFIG_FILE (kerbside_index_environment,
+# vars/main.yml). Neither a command line nor a task's environment will do:
+# ansible puts the environment on the remote command line, where the process
+# table shows it for the whole install and -vvv prints it. always removes the
+# files when the installs finish or fail, but not if the play is killed.
+- name: Install Kerbside's packages
+  block:
+    - name: Create a directory for the package index configuration
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: .kerbside-index
+      check_mode: false
+      register: kerbside_index_dir
+      when: kerbside_index_url | length > 0
+
+    - name: Write the package index configuration for pip and uv
+      ansible.builtin.copy:
+        dest: "{{ kerbside_index_dir.path }}/{{ item.name }}"
+        content: "{{ item.content }}"
+        mode: "0600"
+      loop:
+        - name: pip.conf
+          content: "[global]\nindex-url = {{ kerbside_index_url }}\n"
+        - name: uv.toml
+          content: "[[index]]\nurl = {{ kerbside_index_url | to_json }}\ndefault = true\n"
+      no_log: true
+      when: kerbside_index_url | length > 0
+
+    # kerbside_pip_extra and kerbside_index_url apply here too: on a host which
+    # can reach only a private index, installing uv is the first thing which
+    # needs it.
+    - name: Upgrade pip and install uv in the Kerbside virtualenv
+      # noqa: command-instead-of-shell -- shell word-splitting is required because
+      # kerbside_pip_extra may be empty or expand to several arguments.
+      ansible.builtin.shell: >-
+        {{ (kerbside_venv ~ '/bin/pip') | quote }} install -U
+        {{ kerbside_pip_extra }} pip uv
+      environment: "{{ kerbside_index_environment }}"
+      changed_when: true
+
+    # Each package may be a requirement or a local wheel path, and a wheel in
+    # kerbside_local_wheels replaces the package it is named for
+    # (kerbside_install_package and kerbside_install_proxy_package, vars/main.yml).
+    # --reinstall makes a redeploy pick up a rebuilt wheel with an unchanged
+    # version string. An empty proxy package is left out, so the kerbside-proxy
+    # which the kerbside package requires is installed. gunicorn serves Kerbside's
+    # API. The client libraries the configured source types' drivers import
+    # (kerbside_client_requirements, vars/main.yml) are dependencies of no
+    # package, so each is installed here, and a type whose driver needs none
+    # adds nothing.
+    - name: Install Kerbside, its proxy, gunicorn and any client its sources need
+      # noqa: command-instead-of-shell -- shell word-splitting is required because
+      # kerbside_pip_extra may be empty or expand to several arguments. Everything
+      # else is quoted, so that a requirement such as kerbside>=0.7.0 is not read
+      # as a redirection.
+      ansible.builtin.shell: >-
+        {{ (kerbside_venv ~ '/bin/uv') | quote }} pip install --reinstall
+        {{ kerbside_pip_extra }}
+        {{ kerbside_install_package | quote }}
+        {{ kerbside_install_proxy_package | quote
+        if kerbside_install_proxy_package | length > 0 else '' }}
+        gunicorn
+        {{ kerbside_client_requirements | map('quote') | join(' ') }}
+      environment: >-
+        {{ {'VIRTUAL_ENV': kerbside_venv} | combine(kerbside_index_environment) }}
+      changed_when: true
+
+  always:
+    - name: Remove the package index configuration
+      ansible.builtin.file:
+        path: "{{ kerbside_index_dir.path }}"
+        state: absent
+      when: kerbside_index_dir.path is defined
 
 # The code half of the desired state which decides whether Kerbside restarts
 # (the config entry point adds the configuration half, and register compares

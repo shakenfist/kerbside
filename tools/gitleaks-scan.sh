@@ -11,14 +11,14 @@
 # 2. A positive control proves the scanner can still fire. A detector
 #    which reports nothing is indistinguishable from a detector which
 #    is broken, and .gitleaks.toml can in principle grow allowlists
-#    until they forgive everything. So we plant two credentials in a
-#    scratch directory and fail if gitleaks does not report both of
+#    until they forgive everything. So we plant three credentials in a
+#    scratch directory and fail if gitleaks does not report all of
 #    them. Green here means "scanned and found nothing", not "did
 #    nothing".
 #
-# The two planted shapes are the ones this project actually handles: an
+# The planted shapes are the ones this project actually handles: an
 # SSH private key, which the CI lanes and the deployment tooling move
-# around, and a JWT, which is how the API authenticates a caller.
+# around, a JWT, which the API authenticates callers with, and a console token.
 #
 # Reachability from HEAD, rather than gitleaks' default of every ref,
 # is deliberate. The default scans refs nobody meant to include -- on a
@@ -78,7 +78,7 @@ fi
 # found, and any ignore file would be missed silently.
 cd "$(git rev-parse --show-toplevel)"
 
-# The positive control. Both credentials are generated here rather than
+# The positive control. The credentials are generated here rather than
 # written into this file, because a literal one would be found by the
 # scan above -- correctly, since a credential in a committed file is
 # exactly what we are looking for.
@@ -101,8 +101,14 @@ printf 'KERBSIDE_TOKEN = "%s.%s.%s"\n' \
 ssh-keygen -q -t rsa -b 2048 -N '' -C control@example.com \
     -f "$CONTROL/id_rsa"
 
+# The kerbside-console-token rule matches the shape, not the checksum, so
+# a random tail is enough. It must not end in zzzzzz, which the rule's
+# allowlist forgives; 38 random characters do not in practice.
+console_token="kbt_$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 38)"
+printf 'password=%s\n' "$console_token" > "$CONTROL/console.vv"
+
 echo
-echo "Positive control: two credentials planted in a scratch directory."
+echo "Positive control: three credentials planted in a scratch directory."
 set +e
 "$GITLEAKS" detect --source "$CONTROL" --config .gitleaks.toml --no-git \
     --redact --no-banner --report-path "$CONTROL/report.json" \
@@ -117,7 +123,7 @@ with open('$CONTROL/report.json') as f:
     print(' '.join(sorted({x['RuleID'] for x in json.load(f)})), end='')
 ")
 
-for rule in jwt private-key; do
+for rule in jwt private-key kerbside-console-token; do
     case " $found " in
         *" $rule "*) ;;
         *)
@@ -140,7 +146,7 @@ if [ $control_status -eq 0 ]; then
     exit 1
 fi
 
-echo "Positive control passed: both planted credentials were reported."
+echo "Positive control passed: all three planted credentials were reported."
 echo
 
 # The real scan.

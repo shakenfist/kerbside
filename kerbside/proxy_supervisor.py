@@ -42,6 +42,27 @@ CONTRACT_HASH_RE = re.compile(r'^[0-9a-f]{64}$')
 # How long to wait for `<bin_path> --contract-hash` before giving up.
 CONTRACT_HASH_PROBE_TIMEOUT = 10
 
+# The only environment variables the proxy is given. The daemon's own
+# environment holds every kerbside.ini value as KERBSIDE_* (config.py puts
+# them there), including the token signing seed and the database URL with its
+# password, and the proxy needs none of them: its configuration arrives on
+# argv and over gRPC. RUST_LOG is load-bearing -- the proxmox-e2e lane sets it
+# to raise one module's log level, and drive-console.py's oracle reads the
+# result. A build that finds its shared libraries through LD_LIBRARY_PATH
+# must be wrapped: the loader reads the environment too, and this drops it.
+PROXY_ENV_ALLOWLIST = (
+    'PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ',
+    'RUST_LOG', 'RUST_BACKTRACE', 'RUST_LIB_BACKTRACE',
+)
+
+
+def build_proxy_env(environ=None):
+    """The environment to run the proxy binary with: PROXY_ENV_ALLOWLIST's
+    names, where set, and nothing else."""
+    if environ is None:
+        environ = os.environ
+    return {k: environ[k] for k in PROXY_ENV_ALLOWLIST if k in environ}
+
 
 def find_proxy_bin():
     """Locate the kerbside-proxy binary.
@@ -109,7 +130,8 @@ def get_binary_contract_hash(bin_path):
         # mangled text then fails the digest check below on its own.
         result = subprocess.run(
             [bin_path, '--contract-hash'], capture_output=True, text=True,
-            errors='replace', timeout=CONTRACT_HASH_PROBE_TIMEOUT)
+            errors='replace', timeout=CONTRACT_HASH_PROBE_TIMEOUT,
+            env=build_proxy_env())
     except subprocess.TimeoutExpired:
         LOG.warning('%s --contract-hash timed out' % bin_path)
         return None, (
@@ -231,7 +253,7 @@ def launch_rust_proxy(cfg):
     argv = build_proxy_argv(bin_path, cfg)
     # argv carries only paths and ports, no secrets, so it is safe to log.
     LOG.info('Launching Rust proxy child: %s' % ' '.join(argv))
-    return subprocess.Popen(argv, close_fds=True)
+    return subprocess.Popen(argv, close_fds=True, env=build_proxy_env())
 
 
 def terminate_child(proc, deadline_seconds):

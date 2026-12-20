@@ -295,7 +295,7 @@ graph TD
 ```mermaid
 graph TD
     request["Client requests virt-viewer config via API"]
-    mint["consoletoken.create_token() generates 48-char token"]
+    mint["consoletoken.create_token() mints a kbt_ token (42 chars, checksummed)"]
     embed["Token embedded in virt-viewer file as password"]
     connect["Client connects to proxy with encrypted password"]
     authorize["Proxy decrypts and validates the token<br/>(AuthorizeConnection over gRPC)"]

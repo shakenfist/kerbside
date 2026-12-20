@@ -83,6 +83,28 @@ class BuildProxyArgvTestCase(testtools.TestCase):
             ['--client-notsent-lowat-bytes', '1', '--verbose'], argv[-3:])
 
 
+class BuildProxyEnvTestCase(testtools.TestCase):
+    def test_kerbside_settings_are_not_passed(self):
+        env = proxy_supervisor.build_proxy_env({
+            'KERBSIDE_AUTH_SECRET_SEED': 'seed',
+            'KERBSIDE_SQL_URL': 'mysql://kerbside:password@db/kerbside',
+            'KERBSIDE_KEYSTONE_SERVICE_AUTH_PASSWORD': 'password',
+            'PATH': '/usr/bin',
+        })
+        self.assertEqual({'PATH': '/usr/bin'}, env)
+
+    def test_rust_log_is_passed(self):
+        # The proxmox-e2e lane depends on RUST_LOG reaching the proxy.
+        env = proxy_supervisor.build_proxy_env({
+            'RUST_LOG': 'info,shakenfist_spice_protocol::client=debug',
+            'RUST_BACKTRACE': '1',
+        })
+        self.assertEqual({
+            'RUST_LOG': 'info,shakenfist_spice_protocol::client=debug',
+            'RUST_BACKTRACE': '1',
+        }, env)
+
+
 class FindProxyBinTestCase(testtools.TestCase):
     def test_env_override_is_honoured_when_executable(self):
         tmpdir = tempfile.mkdtemp()
@@ -164,6 +186,17 @@ class ContractCheckTestCase(testtools.TestCase):
         self.assertEqual(
             ['/bin/kerbside-proxy', '--contract-hash'], run.call_args[0][0])
         popen.assert_called_once()
+
+    def test_neither_probe_nor_launch_inherits_kerbside_settings(self):
+        env = _env_without_skip()
+        env['KERBSIDE_AUTH_SECRET_SEED'] = 'seed'
+        env['RUST_LOG'] = 'debug'
+        run, popen, _ = self._launch(
+            _completed(0, stdout=proxy_supervisor.CONTRACT_HASH + '\n'), env=env)
+        self.assertIsNone(self.raised)
+        for call in (run.call_args, popen.call_args):
+            self.assertNotIn('KERBSIDE_AUTH_SECRET_SEED', call.kwargs['env'])
+            self.assertEqual('debug', call.kwargs['env']['RUST_LOG'])
 
     def test_mismatched_hash_raises_naming_both_hashes(self):
         _, popen, _ = self._launch(_completed(0, stdout=OTHER_HASH + '\n'))
