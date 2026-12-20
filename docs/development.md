@@ -585,6 +585,15 @@ CI lane runs in a browser
 `ProxyVvCsrfTestCase` in `kerbside/tests/unit/test_api_auth.py` holds
 the server's half.
 
+The direct `.vv` download (`/console/direct/<source>/<uuid>/console.vv`)
+is the one state-changing GET left under a cookie session. For a source
+that mints tickets it rotates the console's SPICE password, so a page
+an administrator visits can drop live sessions on a named console by
+navigating there: a denial of service, not a disclosure, as the
+response cannot be read cross-origin. It is administrator-only and was
+left as a GET for now; closing it the way the proxy route was is
+tracked in [#865](https://github.com/shakenfist/kerbside/issues/865).
+
 ### When a session goes
 
 An operator's session can be expired, missing (the cookie cleared, or

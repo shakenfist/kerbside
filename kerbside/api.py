@@ -307,8 +307,9 @@ def login_redirect():
     """
     target = '/'
     if flask.request.method == 'GET':
+        query = flask.request.query_string.decode('utf-8', 'replace')
         target = '/?' + urllib.parse.urlencode(
-            {'next': flask.request.full_path.rstrip('?')})
+            {'next': flask.request.path + ('?' + query if query else '')})
     return clear_session_cookies(flask.redirect(target, code=302))
 
 
@@ -549,7 +550,8 @@ def session_response(username, is_admin, as_cookie):
 class Auth(sf_api.Resource):
     def post(self, username=None, password=None, as_cookie=False):
         # Validate arguments
-        if not username or not password:
+        if (not isinstance(username, str) or not isinstance(password, str)
+                or not username or not password):
             return sf_api.error(400, 'bad request')
 
         if config.LOCAL_ADMIN_USERNAME:

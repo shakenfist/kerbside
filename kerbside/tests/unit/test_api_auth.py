@@ -415,6 +415,12 @@ class LocalAdminLoginTestCase(KeystoneLoginFixture):
             self._login('alice', 'pw')
         verify.assert_called_once()
 
+    def test_a_non_string_credential_is_a_bad_request(self):
+        for body in [{'username': 1, 'password': 'x'},
+                     {'username': 'admin', 'password': ['x']}]:
+            resp = self.client.post('/auth', json=body)
+            self.assertEqual(400, resp.status_code, body)
+
     def test_a_cookie_login_works(self):
         self._no_keystone()
         resp = self.client.post(
@@ -466,6 +472,13 @@ class NextAfterLoginTestCase(testtools.TestCase):
         self.assertEqual(302, resp.status_code)
         location = urllib.parse.urlsplit(resp.headers['Location'])
         self.assertEqual({'next': ['/console?filter=abc&x=1']},
+                         urllib.parse.parse_qs(location.query))
+
+    def test_a_trailing_question_mark_in_a_query_value_is_kept(self):
+        resp = self.client.get('/console?filter=a?',
+                               headers={'Accept': 'text/html'})
+        location = urllib.parse.urlsplit(resp.headers['Location'])
+        self.assertEqual({'next': ['/console?filter=a?']},
                          urllib.parse.parse_qs(location.query))
 
     def test_a_post_is_not_returned_to(self):

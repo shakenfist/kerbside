@@ -54,8 +54,8 @@ password the stack generated on first start:
 docker compose exec kerbside cat /var/lib/kerbside-demo/admin-password.txt
 ```
 
-That needs a kerbside with local login, which the released package has
-from 0.10.0 onwards and a `KERBSIDE_SOURCE=/src` build always has. An
+That needs a kerbside with local login, which the first release after local
+login was added has, and a `KERBSIDE_SOURCE=/src` build always has. An
 older release gets no local account and no password file, and its web
 UI cannot be logged into.
 

@@ -138,15 +138,15 @@
                 {# Proxy is a button, not a link: fetching it mints a
                    console token, so a cookie session must POST it
                    with the CSRF header (issue #319), which
-                   includes/proxy-vv-download.html does. Direct is a
-                   deliberately left a GET: for a source that mints tickets it
-                   does replace the console's SPICE password, so a
-                   cross-site navigation can still rotate it. Direct bypasses
-                   the proxy and is refused to anyone but an
-                   administrator, so only they are offered it. A
-                   source whose consoles are reachable only through
-                   the proxy refuses it too, so its consoles are not
-                   offered it either. #}
+                   includes/proxy-vv-download.html does. Direct is
+                   deliberately left a GET: for a source that mints
+                   tickets it does replace the console's SPICE
+                   password, so a cross-site navigation can still
+                   rotate it (issue #865). Direct bypasses the proxy
+                   and is refused to anyone but an administrator, so
+                   only they are offered it. A source whose consoles
+                   are reachable only through the proxy refuses it
+                   too, so its consoles are not offered it either. #}
                 <td>
                     <div class="sf-btn-group">
                         <button type="button" class="sf-btn sf-btn--sm"

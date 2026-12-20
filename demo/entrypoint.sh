@@ -75,15 +75,20 @@ fi
 # the state volume like the seed. The default build installs the
 # released kerbside, and a release older than local login has no
 # hash-password command: that build simply gets no local account.
-if [ ! -f "${ADMIN_HASH_FILE}" ] \
+# -s, as demo-env.sh tests: an empty hash file counts as no hash. The hash
+# is moved into place only once it has been computed, so a failed run
+# leaves nothing behind.
+if [ ! -s "${ADMIN_HASH_FILE}" ] \
         && kerbside auth hash-password --help > /dev/null 2>&1; then
     echo "[demo] Generating the local administrator's password"
-    openssl rand -hex 12 > "${ADMIN_PASSWORD_FILE}"
-    chmod 600 "${ADMIN_PASSWORD_FILE}"
-    # The last line: kerbside can print startup diagnostics first.
-    kerbside auth hash-password --stdin < "${ADMIN_PASSWORD_FILE}" \
-        | tail -n 1 > "${ADMIN_HASH_FILE}"
-    chmod 600 "${ADMIN_HASH_FILE}"
+    (
+        umask 077
+        openssl rand -hex 12 > "${ADMIN_PASSWORD_FILE}"
+        # The last line: kerbside can print startup diagnostics first.
+        kerbside auth hash-password --stdin < "${ADMIN_PASSWORD_FILE}" \
+            | tail -n 1 > "${ADMIN_HASH_FILE}.tmp"
+        mv "${ADMIN_HASH_FILE}.tmp" "${ADMIN_HASH_FILE}"
+    )
 fi
 
 # The certificate paths and the seed are exported by the shared module,
