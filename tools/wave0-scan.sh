@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
-# wave0-scan.sh -- MERGE-TEMPLATE.md's Wave 0 scanners, run over a
-# contributor's commits as data.
-#
-# Everything this executes comes from BASE (origin/develop unless
-# WAVE0_BASE says otherwise): BASE's check-bidi.sh, the skillsaw rev in
-# BASE's .pre-commit-config.yaml, the gitleaks release and sha256 in
-# BASE's functional-tests.yml, and BASE's .gitleaks.toml. The
-# contributor's REF is only ever read, as history and as a detached
-# checkout. MERGE-TEMPLATE.md's Step 2 says why each scanner runs the
-# way it does. Run it before checking out, building or approving CI:
+# wave0-scan.sh -- MERGE-TEMPLATE.md's Wave 0 scanners, run over a contributor's
+# commits as data; MERGE-TEMPLATE.md's Step 2 says why each runs as it does.
+# Everything executed comes from BASE (origin/develop unless WAVE0_BASE says
+# otherwise): its check-bidi.sh, the skillsaw rev in its .pre-commit-config.yaml,
+# the gitleaks release and sha256 in its functional-tests.yml, and its
+# .gitleaks.toml. The contributor's REF is only read, as history and as a
+# detached checkout. Run before checking out, building or approving CI:
 #
 #   git fetch origin develop pull/<NN>/head:pr<NN>-review
 #   bash <(git show origin/develop:tools/wave0-scan.sh) pr<NN>-review
 #
-# Exit code: 0 every scanner clean, 1 any scanner found something,
-#            2 usage error or nothing to scan.
+# Exit code: 0 clean, 1 a scanner found something, 2 usage error or nothing to scan.
 
 # The scanners are functions called through check(), and that
 # indirection hides them, so their bodies read as unreachable.
