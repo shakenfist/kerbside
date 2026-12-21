@@ -29,6 +29,7 @@ traffic relay.
 | How do console sources work? | [`docs/console-sources.md`](docs/console-sources.md) |
 | How does the SPICE protocol work? | [`docs/spice/protocol-overview.md`](docs/spice/protocol-overview.md) |
 | How do I audit a change before pushing? | [`PUSH-AUDIT.md`](PUSH-AUDIT.md) |
+| How do I review and merge a pull request from a fork? | [`MERGE-TEMPLATE.md`](MERGE-TEMPLATE.md) |
 
 [`docs/index.md`](docs/index.md) is the full index.
 
