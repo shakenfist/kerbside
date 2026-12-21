@@ -63,6 +63,9 @@ git -c core.hooksPath=/dev/null worktree add --quiet --detach "$WORK/base" "$BAS
 git -c core.hooksPath=/dev/null worktree add --quiet --detach "$WORK/pr" "$HEAD_SHA" \
     || die "cannot check out ${1}"
 
+[ -f "$WORK/base/.github/fork-exposure.json" ] \
+    || die "${BASE_REF} has no .github/fork-exposure.json"
+
 echo "Scanning ${COUNT} commit(s): ${BASE_REF} (${BASE:0:12}) .. ${1} (${HEAD_SHA:0:12})"
 
 # What a fork would edit to change what tox, cargo, pre-commit or CI
@@ -105,8 +108,13 @@ check() {
     shift
     echo
     echo "== ${name} =="
-    if "$@"; then
+    local rc=0
+    "$@" || rc=$?
+    if [ "$rc" -eq 0 ]; then
         echo "-- ${name}: clean"
+    elif [ "$rc" -eq 2 ]; then
+        echo "-- ${name}: COULD NOT RUN (an error, not a finding)"
+        FAILED+=("${name} [error]")
     else
         echo "-- ${name}: FINDINGS"
         FAILED+=("$name")
@@ -142,11 +150,19 @@ bidi_files() {
 }
 
 no_match() {
-    # grep exits 1 on no match, the clean case; 2 is an error, not
-    # clean. -a prints a match even among a binary file's bytes.
+    # grep exits 0 on a match (a finding, returned as 1), 1 on none
+    # (clean) and 2 on an error, which check() reports as an error and
+    # not as a finding. -a prints a match even among a binary file's bytes.
     local rc=0
     LC_ALL=C.UTF-8 grep -anP "$1" "$WORK/history" || rc=$?
-    [ "$rc" -eq 1 ]
+    case $rc in
+        1) return 0 ;;
+        0) return 1 ;;
+        *)
+            echo "wave0-scan: could not scan the history (grep exited ${rc})"
+            return 2
+            ;;
+    esac
 }
 
 # Prompt-injection shapes are dumb but unfoolable.
@@ -222,7 +238,14 @@ gitleaks_allow_added() {
     # does not close the hole.
     local rc=0
     LC_ALL=C.UTF-8 grep -anP '^[+ ]*\+.*gitleaks:allow' "$WORK/history" || rc=$?
-    [ "$rc" -eq 1 ]
+    case $rc in
+        1) return 0 ;;
+        0) return 1 ;;
+        *)
+            echo "wave0-scan: could not scan the history (grep exited ${rc})"
+            return 2
+            ;;
+    esac
 }
 
 gitleaks_control() {
@@ -244,9 +267,10 @@ gitleaks_control() {
         || control_status=$?
     found="$(python3 -I -c "
 import json
-with open('$control/report.json') as f:
+import sys
+with open(sys.argv[1]) as f:
     print(' '.join(sorted({x['RuleID'] for x in json.load(f)})), end='')
-" 2>/dev/null)"
+" "$control/report.json" 2>/dev/null)"
     local rule
     for rule in jwt private-key; do
         case " $found " in
@@ -289,8 +313,6 @@ fork_exposure() {
     # only for BASE's workflows. Print what runs the branch's code, and
     # report a branch that edits .github/ at all, because then that
     # inventory no longer describes what approval would run.
-    [ -f "$WORK/base/.github/fork-exposure.json" ] \
-        || die "${BASE_REF} has no .github/fork-exposure.json"
     python3 -I - "$WORK/base/.github/fork-exposure.json" <<'EOF' || return 1
 import json
 import sys

@@ -227,6 +227,10 @@ matter which branch is checked out:
 bash <(git show origin/develop:tools/wave0-scan.sh) pr<NN>-review
 ```
 
+`WAVE0_BASE` overrides `origin/develop`, for a release branch. Whatever
+it names is the branch every tool and configuration is taken from, so
+it must be a ref you trust, never the contributor's.
+
 | Check | Tool | Looks for |
 |-------|------|-----------|
 | Lane changes | `CONTROL_PATHS` in `tools/wave0-scan.sh`, listed first, reviewed by eye | a fork editing the workflow, tox, stestr, test base, `conftest.py`, pre-commit, cargo, agent-context or scanner configuration that decides what runs and what passes |
@@ -282,6 +286,12 @@ prompt-injection shapes they spell out. Such a hit is
 expected: read the printed line, and escalate only if it is
 not the documentation.
 <!-- shared-block-end -->
+
+The `gitleaks:allow` check self-matches the same way: this file's
+Wave 0 table and its note on the pinned gitleaks version, and
+a comment in `tools/wave0-scan.sh`, contain the literal string.
+A hit whose printed line is that prose, with no credential
+beside it, is the documentation and not a finding.
 
 Each scanner was chosen, and is invoked, so that the
 contributor cannot pick what runs or what passes. The

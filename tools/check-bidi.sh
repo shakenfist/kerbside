@@ -28,12 +28,14 @@ set -euo pipefail
 PATTERN='[\x{202a}-\x{202e}\x{2066}-\x{2069}\x{200b}-\x{200f}\x{feff}]'
 
 if [ $# -eq 0 ]; then
-    mapfile -t FILES < <(git ls-files)
+    mapfile -d '' -t FILES < <(git ls-files -z)
 else
     FILES=("$@")
 fi
 
-# A deleted path, or a symlink from git ls-files, is not a file to scan.
+# A deleted path is not a file to scan. A symlink is dereferenced, so its
+# target's bytes are scanned and the link's own target path is not; that
+# path is covered by wave0-scan.sh's scan of the history.
 EXISTING=()
 for f in "${FILES[@]}"; do
     if [ -f "$f" ]; then
