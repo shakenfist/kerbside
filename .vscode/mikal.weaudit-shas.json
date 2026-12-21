@@ -157,26 +157,6 @@
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
       "date": "2026-09-26"
     },
-    "demo/README.md": {
-      "sha": "58521ae6a3d738f913b89f12c6df54e7965fcc29",
-      "date": "2026-11-26"
-    },
-    "demo/demo-env.sh": {
-      "sha": "a5cbc188afcbf3811142a84e55aaa423c6e0e60a",
-      "date": "2026-08-18"
-    },
-    "demo/docker-compose.yml": {
-      "sha": "aaad23dcbacdb71caff66eb1d831ad6464571910",
-      "date": "2026-11-26"
-    },
-    "demo/entrypoint.sh": {
-      "sha": "4f1b49d76cf53079c8e7eb3a350c65c14f7410d6",
-      "date": "2026-11-24"
-    },
-    "demo/get-console.sh": {
-      "sha": "a5af2d69d9dae1bec75c5179b7b695c750af2009",
-      "date": "2026-08-18"
-    },
     "demo/kerbside-demo-env": {
       "sha": "5483df34682fbc8de78eb33a845d31fe0f16a473",
       "date": "2026-08-18"
@@ -193,16 +173,8 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
-    "docs/deployment/ansible.md": {
-      "sha": "4c51f996239d71c1e7cd4008336ba30da43609a9",
-      "date": "2026-12-20"
-    },
     "docs/deployment/kolla-ansible.md": {
       "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
-      "date": "2026-12-20"
-    },
-    "docs/deployment/manual.md": {
-      "sha": "c01af564ace6804c775cfaeed22f9531a19164b1",
       "date": "2026-12-20"
     },
     "docs/deployment/order.yml": {
@@ -237,10 +209,6 @@
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
       "date": "2026-08-18"
     },
-    "etc/kerbside.conf.example": {
-      "sha": "5faf4ef31edfa6668e6827d9eeffa60d687595a4",
-      "date": "2026-12-11"
-    },
     "etc/kolla-ci-globals-overlay.yml": {
       "sha": "5767de6b3958a1b4dea221cc8a2efcf8465c7129",
       "date": "2026-11-24"
@@ -263,10 +231,6 @@
     },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
-      "date": "2026-11-28"
-    },
-    "kerbside/api/templates/sessions.html": {
-      "sha": "7f637e688d5db5b540873b704b1bb11271533705",
       "date": "2026-11-28"
     },
     "kerbside/migrations/env.py": {
