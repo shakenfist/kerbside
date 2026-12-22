@@ -1,96 +1,75 @@
-# ── Stage 1: Build ryll from upstream main ───────────────────────────────────
-# No rust-toolchain.toml in the ryll repo, so the rust image tag is what
-# pins the toolchain.  It tracks trixie like the stage 2 runtime below.
-# Clone from main HEAD — no pinned ref, by design: ryll cuts no release
-# tags to pin to, and pinning a commit is worth its upkeep only once an
-# unpinned build has failed to reproduce.
-FROM rust:1.99-trixie AS builder
-
-# System build dependencies required by the ryll workspace:
-#   pkg-config    — locates system libs for build scripts
-#   cmake         — needed by reqwest → aws-lc-sys (TLS)
-#   libasound2-dev — ALSA headers for cpal (audio)
-#   libxcb-*-dev, libx11-dev, libxkbcommon-dev — X11/XCB for eframe/egui
-#   libgl1-mesa-dev, libegl1-mesa-dev — OpenGL for eframe
-#   libwayland-dev — Wayland backend for egui-winit
-#   libssl-dev    — OpenSSL headers for tokio-rustls / reqwest
-#   git, ca-certificates — clone from GitHub
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    cmake \
-    git \
-    libasound2-dev \
-    libegl1-mesa-dev \
-    libgl1-mesa-dev \
-    libssl-dev \
-    libwayland-dev \
-    libx11-dev \
-    libxcb-render0-dev \
-    libxcb-shape0-dev \
-    libxcb-xfixes0-dev \
-    libxcb1-dev \
-    libxkbcommon-dev \
-    pkg-config \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN git clone --depth 1 https://github.com/shakenfist/ryll.git /src
-
-WORKDIR /src
-
-# Build the ryll binary (package name "ryll" in the workspace).
-# The ryll crate has no headless feature flag; it builds a single binary
-# that supports --headless, --web, and GUI modes.  Default features
-# include "capture" (pcap/mp4 recording); disable them for a lighter
-# binary since the loadtest never uses capture mode.
-RUN cargo build --release --no-default-features -p ryll
-
-# ── Stage 2: Runtime image ────────────────────────────────────────────────────
+# ── Runtime image ─────────────────────────────────────────────────────────────
 FROM debian:trixie AS runtime
 
-# Python 3 + pip, OpenStack client tools, jq/wget for the
-# makeconsole.sh provisioning logic, and the system shared
-# libraries that the ryll binary links against at runtime.
+# Python 3 and the venv module, jq/wget for the makeconsole.sh
+# provisioning logic, git because `pip install -e /srv/kerbside` derives
+# the version through setuptools_scm, which reads the .git that
+# .dockerignore deliberately keeps in the context, and the shared
+# libraries the released ryll binary links against. Everything else
+# arrives through pip, below.
 #
-# `cargo build --no-default-features -p ryll` does not link
-# eframe/egui-winit/cpal/opus-decoder: those sit behind ryll's `gui`
-# and `audio` Cargo features (both default-on; both opted out by the
-# stage-1 build above).  So the runtime image needs none of the
-# GUI/audio shared libraries -- libasound2, libgl1, libx11-6, libxcb1,
-# libxkbcommon0, libwayland-client0.  libssl3 stays (still needed by
-# tokio-rustls / reqwest).
+# libasound2t64 is not optional and is not about audio: the published
+# binary is built with ryll's default features, so libasound.so.2 is a
+# load-time NEEDED entry and ryll will not start without it, in
+# headless mode or any other. The GUI libraries are a different case
+# -- eframe and winit dlopen theirs, so a headless run needs none of
+# libgl1, libx11-6, libxcb1, libxkbcommon0 or libwayland-client0.
 RUN apt-get update && \
     apt-get dist-upgrade -y && \
     apt-get install -y --no-install-recommends \
     git \
     jq \
+    libasound2t64 \
     libssl3 \
     python3 \
-    python3-pip \
-    python3-setuptools \
-    python3-wheel \
+    python3-venv \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /srv
+# Everything python goes in a virtualenv, and the virtualenv goes first
+# on PATH. The alternative, pip --break-system-packages into Debian's
+# dist-packages, had stopped working: openstacksdk wants a newer
+# typing-extensions than trixie ships, pip tries to replace the Debian
+# package, which has no RECORD file, and refuses with
+# uninstall-no-record-file. PEP 668 is asking for the virtualenv, and
+# in a container there is nothing to lose by giving it one.
+RUN python3 -m venv /srv/venv
+ENV PATH="/srv/venv/bin:${PATH}"
 
-# Install OpenStack client libraries from source (same approach as
-# the original single-stage Dockerfile).
-RUN git clone https://github.com/openstack/openstacksdk /srv/openstacksdk
-RUN git clone https://github.com/openstack/python-openstackclient \
-    /srv/python-openstackclient
+# The ryll client, from the release rather than from its default
+# branch. The wheel carries the binary, so this image needs no Rust
+# toolchain and no build stage at all.
+#
+# Pinned, so a loadtest run names the client version it measured. The
+# orchestrator needs control-socket protocol 1.1 or newer for
+# surface_drawn, which every release provides; bump this pin as
+# releases land, and see docs/testing.md under "Ryll".
+RUN pip install ryll==0.4.0 && ryll --version
 
-RUN pip install --break-system-packages bindep yq
-
-RUN cd /srv/openstacksdk && pip install --break-system-packages -e .
-RUN cd /srv/python-openstackclient && pip install --break-system-packages -e .
+# The OpenStack clients, from pinned releases. `openstack console url show
+# --spice-direct`, which makeconsole.sh needs and which is the whole
+# reason this loadtest talks to nova, has been in
+# python-openstackclient since 10.7.0.
+RUN pip install \
+    bindep \
+    openstacksdk==4.27.0 \
+    python-openstackclient==10.7.0 \
+    yq
 
 # Install kerbside (the package under test / metric consumer).
+#
+# bindep.txt names what mysqlclient needs to compile, and it has to
+# compile: it ships no wheel. The apt-get update is not redundant --
+# the install above deletes the package lists -- and do not end this
+# step in `|| true`: it turns "the lists are gone, so none of these
+# build dependencies landed" into a silent pass and a failure two
+# layers later in the compile.
 ADD . /srv/kerbside
-RUN cd /srv/kerbside && apt-get install -y $(bindep --brief) || true
-RUN cd /srv/kerbside && pip install --break-system-packages -e .
-
-# Ryll binary from stage 1.
-COPY --from=builder /src/target/release/ryll /usr/local/bin/ryll
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        $(cd /srv/kerbside && bindep --brief) && \
+    rm -rf /var/lib/apt/lists/*
+RUN cd /srv/kerbside && pip install -e .
 
 # Orchestrator and shell scripts.
 COPY loadtests/latency/orchestrator.py /srv/orchestrator.py

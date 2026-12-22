@@ -64,12 +64,13 @@ docker compose version || fail "the docker compose v2 plugin is not available"
 
 echo ""
 echo "=== ports the demo publishes ==="
-# The demo publishes 13002, 5900 and 5901 on loopback. A collision here
-# fails the stack at `up` time with the daemon's own message, which says
-# only "address already in use" and never what holds it -- so name the
-# holder now while it is cheap to look. 5900 is the realistic risk: it
-# is the default VNC port and any desktop or screen-sharing service on
-# the runner will have taken it.
+# The demo publishes three ports on loopback. A collision here fails the
+# stack at `up` time with the daemon's own message, which says only
+# "address already in use" and never what holds it -- so name the holder
+# now while it is cheap to look. 5900 is the realistic risk: it is the
+# default VNC port and any desktop or screen-sharing service on the
+# runner will have taken it. The defaults match the compose publish,
+# which test_demo_stack.py holds them to.
 #
 # Privilege matters here, and getting it wrong makes the check useless:
 # `ss -tlnp` only fills in the process column for sockets owned by the
@@ -95,7 +96,9 @@ if ! LISTENERS="$(list_listeners)"; then
     echo "  could not be checked at all. This is not the same as the ports"
     echo "  being free; if the stack fails to bind, start here."
 else
-    for port in 13002 5900 5901; do
+    for port in "${KERBSIDE_DEMO_HOST_API_PORT:-13002}" \
+                "${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}" \
+                "${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5901}"; do
         HOLDER="$(echo "${LISTENERS}" \
             | awk -v p=":${port}\$" '$4 ~ p {print; exit}')"
         if [ -n "${HOLDER}" ]; then

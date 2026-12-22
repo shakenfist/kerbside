@@ -4,21 +4,23 @@
 # Usage:
 #   ./rebuild-sextant-qcow2.sh [--sextant-repo PATH] [--kerbside-root PATH]
 #
-# Defaults:
-#   --sextant-repo  /srv/kasm_profiles/mikal/vscode/src/shakenfist/uncalibrated-sextant
-#   --kerbside-root auto-detected from this script's location (two dirs up)
+# Both defaults are derived from this script's own location, so any
+# checkout can run it: --sextant-repo is the uncalibrated-sextant
+# checkout beside this one, --kerbside-root is this repository. Set
+# SEXTANT_REPO in the environment for a tree laid out some other way.
 #
-# This script is NOT called by CI. It is a developer convenience for
-# refreshing tests/fixtures/uncalibrated-sextant.qcow2 when Sextant
-# changes. After running it, review the diff and commit if the image
-# has changed.
+# NOT called by CI: a developer convenience for refreshing
+# tests/fixtures/uncalibrated-sextant.qcow2 when Sextant changes.
+# Review the diff afterwards and commit if the image has changed.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Defaults
-SEXTANT_REPO='/srv/kasm_profiles/mikal/vscode/src/shakenfist/uncalibrated-sextant'
+# Defaults. Sextant is assumed to be checked out beside kerbside, which
+# is the layout the Shaken Fist repositories are cloned in; the
+# validation below names the path it tried when it is not there.
+SEXTANT_REPO="${SEXTANT_REPO:-$(cd "${SCRIPT_DIR}/../../.." && pwd)/uncalibrated-sextant}"
 KERBSIDE_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 # Argument parsing

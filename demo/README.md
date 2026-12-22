@@ -47,8 +47,9 @@ docker compose down -v    # removes the containers, the database, the
 | `kerbside` | The REST API under gunicorn, and the SPICE proxy daemon. |
 
 `docker compose logs -f kerbside` shows both kerbside processes.
-The web UI is on <http://127.0.0.1:13002>. Log in as `admin`, with the
-password the stack generated on first start:
+The web UI is on <http://127.0.0.1:13002>, unless you moved it (see "If
+a published port is already taken"). Log in as `admin`, with the password the
+stack generated on first start:
 
 ```bash
 docker compose exec kerbside cat /var/lib/kerbside-demo/admin-password.txt
@@ -62,8 +63,9 @@ UI cannot be logged into.
 ## Things worth knowing
 
 **The ports are bound to loopback on purpose.** `127.0.0.1:13002`,
-`127.0.0.1:5900` and `127.0.0.1:5901` are published, and nothing is
-reachable from your network. This demo's authentication is thin, so
+`127.0.0.1:5900` and `127.0.0.1:5901` are published by default, and
+nothing is reachable from your network. Moving a port keeps the
+loopback bind. This demo's authentication is thin, so
 binding it more widely would put an unauthenticated console proxy in
 front of a VM. If you change it, that is what you are accepting.
 
@@ -76,20 +78,27 @@ it launches share a unix socket (`API_SOCKET_PATH`), and
 `docs/configuration.md` covers that constraint.
 
 **The TLS is genuine, and `get-console.sh` proves it rather than
-assuming it.** The proxy leg uses TLS on port 5900 with a self-signed
-CA generated into a volume at first start. You do not install that CA
+assuming it.** The proxy leg uses TLS on the published TLS port, 5900
+unless you move it, with a self-signed CA generated into a volume at
+first start. You do not install that CA
 anywhere: kerbside embeds it in the `.vv`, along with the certificate
 subject to expect, and `remote-viewer` verifies against it.
 
-Before printing the `remote-viewer` command, the script connects to
-the port the `.vv` advertises, verifies the presented certificate
-against the CA embedded in that same `.vv`, and checks the subject
-matches. That is deliberately stronger than checking the `.vv` has the
-right fields in it: kerbside writes `tls-port=` and `ca=`
-unconditionally, so their presence says nothing about whether the TLS
-listener works. A session quietly running over the plaintext port
-while the TLS leg is broken looks identical to one that works, which
-is the failure worth catching.
+Before printing the `remote-viewer` command, the script checks two
+things, over two ports that are not the same number when you have moved
+the publish. The `.vv`'s advertised `tls-port=` must equal the host
+port you published, since that is what the viewer will dial. The TLS
+handshake itself -- the certificate verified against the CA embedded in
+that same `.vv`, and the subject matched -- runs inside the container
+against the container-side port, because the only thing this needs on
+your machine is docker. So the host leg is checked by advertisement
+only; nothing here proves the host-side publish accepts TLS.
+That is deliberately stronger than checking the `.vv` has the right
+fields in it: kerbside writes `tls-port=` and `ca=` unconditionally, so
+their presence says nothing about whether the TLS listener works. A
+session quietly running over the plaintext port while the TLS leg is
+broken looks identical to one that works, which is the failure worth
+catching.
 
 **The backend leg is not TLS**, deliberately. Kerbside talks plaintext
 SPICE to the qemu container on the compose network. A second TLS leg
@@ -154,7 +163,7 @@ metadata in the build context, so it must be run from an ordinary
 clone rather than a `git worktree`. `demo/Dockerfile` explains why,
 and issue #326 tracks the underlying packaging fragility.
 
-## If port 5900 is already taken
+## If a published port is already taken
 
 The demo publishes `127.0.0.1:5900`, the conventional VNC port, so a
 desktop running a VNC server makes `docker compose up` fail with
@@ -162,13 +171,30 @@ desktop running a VNC server makes `docker compose up` fail with
 Docker does not say what holds the port; `sudo ss -tlnp 'sport = :5900'`
 does.
 
-If you remap it with a compose override file, note that compose merges
-`ports` by appending, so an override listing different ports still
-attempts the original bindings. Replacing the list needs the
-`!override` tag (Compose 2.24 or newer). The proxy also writes its
-port into the `.vv`, so a remapped host port needs
-`KERBSIDE_PUBLIC_SECURE_PORT` and `KERBSIDE_PUBLIC_INSECURE_PORT` set
-to match. Issue #750 tracks making this a single setting.
+Move it, and bring the `.vv` with it, in one setting:
+
+```
+KERBSIDE_DEMO_HOST_SPICE_TLS_PORT=15900 docker compose up -d
+```
+
+| Variable | Default | What it publishes |
+|----------|---------|-------------------|
+| `KERBSIDE_DEMO_HOST_API_PORT` | 13002 | REST API and web UI |
+| `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` | 5900 | SPICE over TLS |
+| `KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT` | 5901 | SPICE plaintext, which redirects to the TLS port |
+
+Each moves the host side of the mapping only; inside the container the
+ports are unchanged. The proxy writes its advertised port into the
+`.vv`, and that follows these, so the viewer is pointed at the port you
+actually published. The web UI's address moves with the API port;
+`get-console.sh` talks to the API from inside the container, where
+nothing moved, but it checks the `.vv` advertises the published TLS
+ports, which it reads from `docker compose port`, so it follows however
+you set them. `KERBSIDE_DEMO_API_PORT` is the container-side
+gunicorn bind, not a knob for this: leave it alone.
+
+Compose reads them at `up` time, so export them or put them in
+`demo/.env` if you would rather not repeat them.
 
 ## Why it is built this way
 

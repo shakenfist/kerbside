@@ -145,6 +145,20 @@ jobs:
     env:
       no_proxy: 127.0.0.1,localhost
 
+      # The lane publishes on moved ports, so the host-side settings are
+      # exercised rather than only asserted textually by
+      # kerbside/tests/unit/test_demo_stack.py. Every host-side consumer
+      # -- get-console.sh's advertisement check, lane-assert.sh's /auth
+      # call and its `ss` port census, probe-runner.sh's probes -- reads
+      # these, and the defaults are what a developer gets locally, so
+      # running the lane on moved ports is the configuration nothing
+      # else covers. It is also the one that catches a host port used where a
+      # container port is meant: inside the container the proxy still
+      # binds 5900/5901 and gunicorn 13002, whatever these say.
+      KERBSIDE_DEMO_HOST_API_PORT: '23002'
+      KERBSIDE_DEMO_HOST_SPICE_TLS_PORT: '15900'
+      KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT: '15901'
+
       # The one place the mode is decided, read by the pair-proxy step's
       # guard below and inherited by tools/demo/lane-up.sh.
       #
@@ -183,8 +197,8 @@ jobs:
         run: tools/demo/install-docker.sh
 
       # Answers "can this runner build containers at all" before
-      # anything slow. Also names whatever holds 5900, which the Docker
-      # daemon's own bind error never does.
+      # anything slow. Also names whatever holds the ports this lane
+      # publishes, which the Docker daemon's own bind error never does.
       - name: Probe the runner
         run: tools/demo/probe-runner.sh
 

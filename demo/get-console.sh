@@ -145,24 +145,42 @@ docker compose exec -T kerbside bash -c '
 
 # ── Prove the TLS leg actually works ─────────────────────────────────
 #
-# The quiet failure this demo most needs to avoid is a session running
-# over the plaintext port while the TLS leg is broken: the console
-# still appears, so it looks fine.
+# The quiet failure to avoid is a session on the plaintext port while
+# the TLS leg is broken: the console still appears, so it looks fine.
 #
 # Checking that the .vv merely *contains* tls-port= and ca= would not
-# catch that. kerbside emits both unconditionally (api.py:481,483), so
-# they are present whether or not the TLS listener works and whatever
-# port the client ends up using. This connects to the port the .vv
-# advertises and verifies the certificate against the CA embedded in
-# that same .vv, then checks the presented subject is the one the .vv
-# tells the client to expect -- which is what remote-viewer will do.
+# catch that: kerbside emits both unconditionally (_vv_response in api.py),
+# working listener or not.
 #
-# check_hostname is off deliberately: SPICE identifies the server by
-# host-subject rather than by SAN, which is why ryll's verifier relaxes
-# hostname checking too. CA verification stays on.
+# Hence two halves, over two ports that are not the same number. The
+# host half is the advertisement a viewer depends on; the handshake
+# runs in the container against 5900, because the publish moves only
+# the host side and the advertised port reaches nothing in there. It
+# checks the .vv's CA and expected subject, as remote-viewer does.
+# check_hostname is off because SPICE identifies a server by
+# host-subject, not by SAN -- ryll's verifier relaxes it too. CA
+# verification stays on.
 echo '[demo] Verifying the TLS leg...'
-docker compose exec -T kerbside python3 -c '
-import re, socket, ssl, sys
+# Ask docker what is published rather than reading the setting: compose
+# honours demo/.env and an override file, which this shell never sees.
+want_port="$(docker compose port kerbside 5900 | sed 's/.*://')"
+if [ -z "${want_port}" ]; then
+    echo '[demo] docker compose reports no published port for 5900.' >&2
+    exit 1
+fi
+advertised_port="$(sed -n 's/^tls-port=//p' "${OUTPUT}" | tr -d '\r')"
+want_plain="$(docker compose port kerbside 5901 | sed 's/.*://')"
+advertised_plain="$(sed -n 's/^port=//p' "${OUTPUT}" | tr -d '\r')"
+if [ "${advertised_port}" != "${want_port}" ] \
+        || [ "${advertised_plain}" != "${want_plain}" ]; then
+    echo "[demo] The .vv advertises TLS port '${advertised_port}' and" \
+         "plaintext port '${advertised_plain}', but the published" \
+         "ports are ${want_port} and ${want_plain}, so remote-viewer" \
+         "would be pointed at the wrong port on this host." >&2
+    exit 1
+fi
+docker compose exec -T -e PROBE_PORT=5900 kerbside python3 -c '
+import os, re, socket, ssl, sys
 
 vv = sys.stdin.read()
 
@@ -173,7 +191,7 @@ def field(name):
     return m.group(1)
 
 ca = field("ca").replace("\\n", "\n")
-port = int(field("tls-port"))
+port = int(os.environ["PROBE_PORT"])
 want = field("host-subject")
 
 ctx = ssl.create_default_context(cadata=ca)

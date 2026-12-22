@@ -260,6 +260,11 @@ https://www.spice-space.org/spice-protocol.html.
   `tools/source-size-ratchet.py` is a verbatim copy of
   shakenfist/development's template -- never edit it here. See "Source
   file size" in [`docs/development.md`](docs/development.md).
+- No absolute path from your own machine in a tracked file: derive it,
+  usually from the script's location. The `developer-paths` hook and
+  `kerbside/tests/unit/test_developer_paths.py` both refuse one. See
+  "Paths from one machine" in
+  [`docs/development.md`](docs/development.md).
 - Diagrams in `docs/` are mermaid fenced blocks, not ASCII art, and
   prefer a vertical flow. See "Diagrams in the documentation" in
   [`docs/development.md`](docs/development.md) for the conventions and
@@ -278,4 +283,4 @@ Claude skills for common tasks are in `.claude/skills/`:
 
 - **kerbside-patches** — upstream patches for OpenStack/Kolla integration
 - **shakenfist** — the Shaken Fist hypervisor platform
-- **shakenfist/ryll** — the Rust SPICE client (built into the loadtest image)
+- **shakenfist/ryll** — the Rust SPICE client (built from source by the functional lanes; the latency loadtest image installs a pinned release)

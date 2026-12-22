@@ -76,6 +76,22 @@ repos:
         types: [markdown]
         exclude: (^|/)plans/
 
+  # No path from one developer's workstation (issue #853): it works for
+  # its author and fails for every other checkout. The Linux roots are
+  # literal rather than a general /home/<user>/, which the CI images use
+  # for real; /Users/ can be general because no image has one.
+  # kerbside/tests/unit/test_developer_paths.py reads this pattern and
+  # is what gates the merge, since a hook is advisory. See "Paths from
+  # one machine" in docs/development.md.
+  - repo: local
+    hooks:
+      - id: developer-paths
+        name: No path from one developer's workstation
+        language: pygrep
+        entry: '/srv/kasm_profiles/|/home/mikal/|/Users/'
+        types: [text]
+        exclude: (^|/)docs/plans/|^\.pre-commit-config\.yaml$
+
   # The source size ratchet, adopted from shakenfist/development's
   # templates/source-size-ratchet/. tools/source-size-ratchet.py is a
   # byte-for-byte copy of the template's script -- change it there and
@@ -194,9 +210,11 @@ repos:
         # break. tools/ovirt-e2e/precache-image.py is here because
         # kerbside/tests/unit/test_ovirt_precache_image.py loads it by
         # path: it is not importable, so nothing else would notice an
-        # edit to it.
+        # edit to it. .pre-commit-config.yaml is here because
+        # test_developer_paths.py reads the developer-paths pattern out
+        # of it, so widening it re-runs the test that enforces it.
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|tools/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
         types_or: [python, yaml, json]
 
