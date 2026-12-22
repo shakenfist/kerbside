@@ -77,6 +77,7 @@ jobs:
       stale: ${{ steps.run_check.outputs.stale }}
       lanes: ${{ steps.run_check.outputs.lanes }}
       cron_lanes: ${{ steps.run_check.outputs.cron_lanes }}
+      recovered_lanes: ${{ steps.run_check.outputs.recovered_lanes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -131,6 +132,38 @@ jobs:
           CRON_LANES: ${{ needs.check.outputs.cron_lanes }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: tools/file-stale-nightly-issues.sh
+
+  # The closing half. Every `Nightly <lane> lane failing` issue asks its
+  # reader to close it when the lane is green again, and until this job
+  # nothing did: the OpenStack lane ran green against develop for a
+  # month while #713 stayed open saying coverage had stopped. Since
+  # docs/development.md makes an open one of those issues a release
+  # blocker, the stale claim held a tag rather than merely sitting
+  # there.
+  #
+  # Separate from stale_issue for the same reason that job is separate
+  # from check: issues: write goes to the smallest job that needs it.
+  # Both can run on one watchdog run -- one lane stale, another
+  # recovered -- which is why this is gated on its own output and not on
+  # the staleness verdict.
+  recovered_issue:
+    name: Close the recovered lanes' issues
+    needs: check
+    if: needs.check.outputs.recovered_lanes != ''
+    permissions:
+      contents: read
+      issues: write
+    runs-on: [self-hosted, static]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Close the tracking issue of every recovered lane
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RECOVERED_LANES: ${{ needs.check.outputs.recovered_lanes }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: tools/close-nightly-failure-issues.sh
 
   # A broken watchdog needs its own alarm, for the reason
   # pypi-storage-check.yml records: this workflow is designed to say

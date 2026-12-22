@@ -49,13 +49,25 @@ reached `in_progress`, or reached `completed` with a conclusion that
 means the lane's own jobs ran: see UNRUN_CONCLUSIONS, and note which
 direction it errs in.
 
-The report's last two lines are machine-readable: `STALE_LANES=` is the
-lanes to file about, and `STALE_CRON_LANES=` is the subset of those
+The report's last three lines are machine-readable: `STALE_LANES=` is
+the lanes to file about, `STALE_CRON_LANES=` is the subset of those
 whose schedule lives in this repository rather than in the conductor's
-target list. The second exists because the triage advice differs and
-sending a demo-compose triager to a target list that does not carry the
-lane is worse than saying nothing; see
+target list, and `RECOVERED_LANES=` is the lanes whose newest run both
+happened recently and succeeded. The second exists because the triage
+advice differs and sending a demo-compose triager to a target list that
+does not carry the lane is worse than saying nothing; see
 tools/file-nightly-failure-issue.sh's --dispatch.
+
+`RECOVERED_LANES=` is the closing half of the mechanism, and it was
+missing for as long as the filing half has existed. The issue bodies
+say "close this issue when the lane is green again" and nothing did:
+the OpenStack lane was green on develop for a month while its issue
+(#713) stayed open, saying that coverage of develop had stopped.
+docs/development.md's release gate greps for those titles, so a lane
+that recovered weeks ago went on blocking a tag until somebody closed
+its issue by hand. A lane is recovered only when the run is both fresh
+and a success, so a lane cannot be stale and recovered in the same
+report.
 
 Usage:
     tools/check-nightly-staleness.py [--max-age-hours N]
@@ -355,7 +367,7 @@ def newest_qualifying_run(runs, events):
 
 
 def build_report(entries, runs_by_workflow, now, max_age_hours):
-    """Return (report text, stale lane names).
+    """Return (report text, stale lane names, recovered lane names).
 
     One line per workflow, so the report says what the verdict was
     measured from rather than only what it was.
@@ -376,6 +388,7 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
              '']
     stale = []
     cron_stale = []
+    recovered = []
 
     def mark(entry):
         stale.extend(entry['lanes'])
@@ -396,6 +409,13 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
         verdict = 'STALE  ' if age > max_age_hours else 'fresh  '
         if age > max_age_hours:
             mark(entry)
+        elif run.get('conclusion') == 'success':
+            # Fresh and green: the lane is covering develop again, so
+            # whatever its tracking issue says about coverage having
+            # stopped is now out of date. Only a wholly successful run
+            # counts, which is conservative where one dispatch carries
+            # two lanes: a run red for either leaves both issues open.
+            recovered.extend(entry['lanes'])
         lines.append(
             '%-32s %s %5.1fh ago  %s (%s)'
             % (workflow, verdict, age, run.get('conclusion') or run['status'],
@@ -419,7 +439,12 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
     # disagree about whether a lane is stale.
     lines.append('STALE_LANES=%s' % ' '.join(stale))
     lines.append('STALE_CRON_LANES=%s' % ' '.join(cron_stale))
-    return '\n'.join(lines), stale
+    # Disjoint from STALE_LANES by construction, since a lane is
+    # recovered only on a run that is both fresh and a success. Keeping
+    # it a third line rather than an inverted reading of the first is
+    # what lets "nothing to close" and "nothing to file" be told apart.
+    lines.append('RECOVERED_LANES=%s' % ' '.join(recovered))
+    return '\n'.join(lines), stale, recovered
 
 
 def load_runs(args):
@@ -451,7 +476,7 @@ def main():
         now = (parse_timestamp(args.now) if args.now
                else datetime.datetime.now(datetime.timezone.utc))
         runs_by_workflow = load_runs(args)
-        report, stale = build_report(
+        report, stale, _recovered = build_report(
             LANES, runs_by_workflow, now, args.max_age_hours)
     except Exception as exc:
         fail('FAIL: unexpected error producing the report: %r' % exc)

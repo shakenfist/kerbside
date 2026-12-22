@@ -773,15 +773,37 @@ both are pinned by `kerbside/tests/unit/test_nightly_watchdog.py`:
   allowlist could invent one -- and an invented `Nightly <lane> lane
   failing` issue blocks a release.
 
+The same run closes what it can. Every one of these issues asks its
+reader to close it when the lane is green again, and for as long as
+only the filing half existed, nothing did: the OpenStack lane ran green
+against develop for a month while [#713][i713] stayed open saying that
+coverage had stopped, and since the release gate greps for the title,
+the stale claim was holding a tag. The check reports a
+`RECOVERED_LANES=` line -- a lane whose newest run of develop is both
+inside the window and a success -- and `recovered_issue` runs
+`tools/close-nightly-failure-issues.sh` over it, which closes each
+lane's open issue with a comment naming the run that closed it.
+
+Both halves of "recovered" are load-bearing. A green run from outside
+the window says the lane used to work rather than that it is covering
+develop now, so `RECOVERED_LANES=` is disjoint from `STALE_LANES=` by
+construction. Only a wholly successful run counts, which is
+conservative where one dispatch carries two lanes: a
+`functional-tests.yml` run red for either leaves both issues open.
+Nothing reopens an issue -- a lane that goes red again files a new one,
+exactly as it does after a human closes one by hand.
+
+[i713]: https://github.com/shakenfist/kerbside/issues/713
+
 The workflow itself holds almost no shell.
 `tools/run-nightly-staleness-check.sh` runs the check, maps its three
-exit codes to the step outputs the filing jobs key on, and extracts the
-two machine-readable lines; it lives in `tools/` so that the parsing
-between a verdict and the issues filed from it can be tested, which a
-`run:` block cannot be. A report that stopped carrying a
-`STALE_LANES=` line takes the broken-watchdog path rather than reading
-as "no stale lanes": for this workflow in particular, a quiet default
-is the bug.
+exit codes to the step outputs the filing and closing jobs key on, and
+extracts the three machine-readable lines; it lives in `tools/` so that
+the parsing between a verdict and the issues filed from it can be
+tested, which a `run:` block cannot be. A report that stopped carrying
+a `STALE_LANES=` or `RECOVERED_LANES=` line takes the broken-watchdog
+path rather than reading as "nothing to do": for this workflow in
+particular, a quiet default is the bug.
 
 Its lane table is held against reality rather than maintained by hand,
 in both directions: a workflow with a `nightly_failure_issue` job that
