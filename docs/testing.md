@@ -885,6 +885,18 @@ against the relay:
   time and RSS from `/proc` into `proc.txt`, every 0.5 s. `summarise.py`
   reports cores used over the key presses, mean and peak RSS, and a
   transcoded channel's pixmap cache peak from the proxy's log.
+- **Repeats that took no samples.** Each is recorded as a marker file in
+  its own directory, and `summarise.py` counts them in the Repeats
+  column as `good (died, failed, probe)`. `qemu-died` or `andris-died`
+  is a server exit; `setup-failed` is the rig, which includes ryll
+  having been built without the `rect` patch, since that invalidates
+  every repeat in the run; `probe-unanswered` means the probe key press
+  drew nothing inside `--timeout`, which on a slow link is usually a
+  measurement of the link rather than a fault. The last has a count of
+  its own because it cannot be pooled with the good repeats and must
+  not be read as a broken rig; `keydraw-latency.py` exits 3 for the rig
+  fault and 4 for the unanswered probe so that `run-matrix.sh` can tell
+  them apart.
 - **Image quality.** `QUALITY=1` adds screenshots, taken through
   Ryll's control socket `screenshot` verb, which returns a lossless PNG
   of what the client holds. Once every latency sample is taken,

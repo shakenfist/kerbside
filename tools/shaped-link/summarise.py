@@ -7,8 +7,11 @@ For each case (profile/activity/config), pools the latency samples from
 every good repeat and reports p50/p95/max, the sample and timeout
 counts, and how many repeats were good, lost to a server exit (a
 `qemu-died` marker from run-matrix.sh, or `andris-died` for a helper
-display) or failed (a `setup-failed` marker, or files that cannot be
-read). Only good repeats are pooled.
+display), failed (a `setup-failed` marker, or files that cannot be
+read), or had an unanswered probe key press (a `probe-unanswered`
+marker). The last is a measurement of the link rather than a fault, and
+has a count of its own so that a slow link cannot read as a broken rig.
+Only good repeats are pooled.
 
 It reports the display channel's delivered throughput twice: from the
 client-leg socket's `bytes_acked` in the `ss` snapshots, and from the
@@ -290,6 +293,17 @@ def bad_repeat(d):
             or os.path.exists(os.path.join(d, 'froze-early')))
 
 
+def probe_unanswered(d):
+    """Whether repeat `d`'s probe key press drew nothing in the key box.
+
+    On a slow link this is usually a result: the server was serving frames
+    and the link did not deliver the probe's draw inside the timeout. It
+    cannot be pooled with the good repeats, since the repeat took no
+    samples, but it is not the rig failing either.
+    """
+    return os.path.exists(os.path.join(d, 'probe-unanswered'))
+
+
 def keypress_window(d):
     """Return (start, end) of a repeat's key presses, or None."""
     try:
@@ -433,8 +447,11 @@ def case_stats(rep_dirs):
     qsendq = []
     recvq = []
     relayed = []
-    good = died = failed = 0
+    good = died = failed = unanswered = 0
     for d in rep_dirs:
+        if probe_unanswered(d):
+            unanswered += 1
+            continue
         if bad_repeat(d):
             failed += 1
             continue
@@ -482,6 +499,7 @@ def case_stats(rep_dirs):
     return {
         'n': len(lat), 'timeouts': timeouts,
         'good': good, 'died': died, 'failed': failed,
+        'unanswered': unanswered,
         'p50': pct(lat, 50) * 1000, 'p95': pct(lat, 95) * 1000,
         'max': max(lat) * 1000 if lat else float('nan'),
         'tput': statistics.mean(tput) if tput else float('nan'),
@@ -514,7 +532,8 @@ def cases(root):
 def main():
     root = sys.argv[1]
     lost = 0
-    print('| Link | Activity | Proxy | Repeats good (died, failed) | '
+    unanswered = 0
+    print('| Link | Activity | Proxy | Repeats good (died, failed, probe) | '
           'n (timeouts) | p50 ms | p95 ms | max ms | '
           'Display Mbit/s ss / metrics | Client Send-Q p50/p95 KiB | '
           'Client sRTT ms | cwnd | Backend Recv-Q p50/max KiB | '
@@ -523,9 +542,10 @@ def main():
     for profile, activity, config, rep_dirs in cases(root):
         stats = case_stats(rep_dirs)
         lost += stats['died'] + stats['failed']
+        unanswered += stats['unanswered']
         print(f'| {profile} | {activity} | {config} | '
               f'{stats["good"]} ({stats["died"]}, '
-              f'{stats["failed"]}) | '
+              f'{stats["failed"]}, {stats["unanswered"]}) | '
               f'{stats["n"]} ({stats["timeouts"]}) | '
               f'{stats["p50"]:.0f} | {stats["p95"]:.0f} | '
               f'{stats["max"]:.0f} | {stats["tput"]:.1f} / '
@@ -598,6 +618,11 @@ def main():
     if lost:
         print(f'WARNING: {lost} repeat(s) were lost to a server exit or a '
               f'setup failure and are excluded; see the Repeats column',
+              file=sys.stderr)
+    if unanswered:
+        print(f'NOTE: {unanswered} repeat(s) took no samples because the probe '
+              f'key press went unanswered, which is a measurement of the link '
+              f'and not a fault; see the probe count in the Repeats column',
               file=sys.stderr)
 
 
