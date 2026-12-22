@@ -240,8 +240,13 @@ class Config(BaseSettings):
         description=('Comma-separated list of SPICE channel NAMES the proxy is '
                      'permitted to relay (main, display, inputs, cursor, '
                      'playback, record, tunnel, smartcard, usbredir, port, '
-                     'webdav). Empty (the default) means permit all channels; '
-                     'a channel not listed is denied before relay.'))
+                     'webdav). Empty (the default) permits every channel the '
+                     'firewall models a message grammar for, which is all of '
+                     'them except record, tunnel and smartcard: the proxy can '
+                     'only observe those, so a deployment which needs one -- '
+                     'audio capture or smartcard passthrough -- names it here '
+                     'along with every other channel it wants. A channel not '
+                     'listed is denied before relay.'))
 
     # Metrics for monitoring
     PROMETHEUS_METRICS_PORT: int = Field(

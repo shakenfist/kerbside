@@ -75,12 +75,15 @@ def build_firewall_policy():
             'Unknown FIREWALL_MODE %r, defaulting to enforce' % config.FIREWALL_MODE)
         proto_mode = kerbside_pb2.FirewallPolicy.ENFORCE
 
-    # Empty config -> empty permitted_channels, which the proxy reads as
-    # "permit all". A named channel maps to its ChannelType discriminant. An
-    # UNKNOWN name is a hard error, not a skip: silently dropping a typo'd name
-    # would narrow the permitted set (or, if every name is invalid, leave it
-    # empty == permit-all) -- turning a policy meant to RESTRICT channels into
-    # a weaker or wide-open one. Fail closed and loud instead so the
+    # Empty config -> empty permitted_channels, which the proxy reads as its
+    # shipped default: every channel it models a grammar for, which excludes
+    # record, tunnel and smartcard (issue #137). A named channel maps to its
+    # ChannelType discriminant. An UNKNOWN name is a hard error, not a skip:
+    # silently dropping a typo'd name would narrow the permitted set (or, if
+    # every name is invalid, leave it empty == the default set) -- turning a
+    # policy meant to RESTRICT channels into a different one than was written,
+    # and in the all-invalid case re-permitting channels an operator had
+    # deliberately left out. Fail closed and loud instead so the
     # misconfiguration is caught rather than silently disabling the gate.
     permitted = []
     for name in (config.FIREWALL_PERMITTED_CHANNELS or '').split(','):

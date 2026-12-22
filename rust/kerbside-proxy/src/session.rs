@@ -354,8 +354,10 @@ async fn serve(
             // Channel-level firewall gate: even with a valid token, a channel
             // type the deployment forbids must not be relayed. Deny before the
             // relay -- protocol-correctly (PermissionDenied) -- and audit it.
-            // The default policy permits every channel, so this never fires
-            // unless a deployment restricts `permitted_channels`.
+            // The default policy permits every channel the firewall models,
+            // so this fires for a deployment that restricts
+            // `permitted_channels` and for the record, tunnel and smartcard
+            // channels it does not model (issue #137).
             if !policy.channel_permitted(channel_type) {
                 metrics::record_denied();
                 warn!(
@@ -623,7 +625,7 @@ mod handshake_tests {
                 session_id: "session".to_string(),
                 ..Default::default()
             }),
-            // Empty means every channel type is permitted.
+            // Empty means the shipped default permitted set.
             permitted_channels: Some(vec![]),
             ..Default::default()
         }

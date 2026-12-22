@@ -7,4 +7,4 @@
 # kerbside/proxy_supervisor.py before launching the proxy, so a Python/Rust
 # pairing that disagrees on the RPC contract is refused at startup instead
 # of failing subtly at connection time.
-CONTRACT_HASH = 'e99c56b4ee6d0d184ae5b0330de18dd8116a4ffb8cf3f239ad4d353da1d5bbd2'
+CONTRACT_HASH = 'f09c270996c83b5b367d6c23335fa3d5409a4d6889581e5e331f6bd84cc35d0b'

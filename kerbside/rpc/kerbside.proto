@@ -160,8 +160,11 @@ message FirewallPolicy {
   // not in this set is denied before relay (PermissionDenied), same shape as
   // the existing unknown-channel rejection.
   //
-  // An EMPTY list means "permit all": a deployment that restricts channels
-  // lists the permitted ones, while permitting NONE is nonsensical (it would
+  // An EMPTY list means the proxy's shipped default set, which is every
+  // channel it models a message grammar for -- all of them except record,
+  // tunnel and smartcard, which it can only observe (issue #137). A
+  // deployment that restricts channels, or that needs one of those three,
+  // lists the permitted ones; permitting NONE is nonsensical (it would
   // block every connection). Documented identically on the Rust side.
   repeated uint32 permitted_channels = 2;
 }

@@ -611,7 +611,11 @@ For every framed message the relay's `pump` runs:
    classify as `ChannelUnmodeled` and get L0-only enforcement plus
    observe-only handling for their message types (never a type-based
    terminate), rather than treating every type on those channels as a
-   violation.
+   violation. Because that is enforcement the firewall cannot perform,
+   the three are excluded from the shipped default permitted set, so the
+   channel gate below fences them unless a deployment names them in
+   `FIREWALL_PERMITTED_CHANNELS` (issue #137). A deployment which does
+   name one is accepting observe-only handling for it.
 4. **Verdict.** `Forward` (write the original framed bytes unchanged) or
    `Terminate` (flush and end the whole relay — a single SPICE channel is
    one duplex TCP connection, so either direction ending ends the
