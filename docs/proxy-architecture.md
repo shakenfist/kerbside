@@ -86,7 +86,9 @@ carries a `host_subject`, the backend leg verifies the server certificate's
 subject against it using spice-common matching semantics, substituting for
 hostname verification, so a mis-issued or substituted backend certificate is
 rejected. When the console has no `host_subject`, the CA chain is the only
-identity check. The rustls `aws-lc-rs` crypto provider is installed at startup.
+identity check by default; a source can instead refuse such consoles with
+`require_host_subject` (see
+[Console Sources](console-sources.md#requiring-a-backend-certificate-subject)). The rustls `aws-lc-rs` crypto provider is installed at startup.
 
 The `host_subject` in the `Target` is the console row's, except where the
 source reported the host it minted this session's ticket on -- Proxmox VE
@@ -145,8 +147,10 @@ certificate subject (`spice_server_cert_subject`), and carried through to the
 proxy in the `AuthorizeConnection` `Target`. That pin is conditional. A node
 that publishes no subject (an older cluster, or a node without a SPICE
 certificate) yields no `host_subject`, and the backend leg for its consoles
-is then relayed without host-subject enforcement rather than refused
-(`backend.rs` maps an empty subject to none). The per-source
+is by default relayed without host-subject enforcement rather than refused
+(`backend.rs` maps an empty subject to none); `require_host_subject` on the
+source refuses it instead (see
+[Console Sources](console-sources.md#requiring-a-backend-certificate-subject)). The per-source
 `synthesize_host_subject` option substitutes `CN=<node fqdn>` in that case,
 which is only correct on the stock `cn=hostname` PKI and so is off by
 default. See [Console Sources](console-sources.md#shaken-fist).
@@ -699,8 +703,11 @@ summary `RecordAuditEvent` for the whole connection (e.g. "Firewall
 verdicts this connection: disallowed_type (enforced=2, observed=0)").
 Every verdict is also exported live as the Prometheus counter
 `kerbside_proxy_firewall_verdicts_total{channel,direction,rule,action}`,
-where `rule` is one of `disallowed_type`, `unmodeled_type`, `size_cap`, or
-`rate_cap`, and `action` is `enforced` or `observed`.
+where `rule` is one of `disallowed_type`, `unmodeled_type`, `size_cap`,
+`rate_cap`, or `channel_not_permitted`, and `action` is `enforced` or
+`observed`. `channel_not_permitted` is emitted once per denied or observed
+channel by the pre-relay channel gate rather than from the per-connection
+verdict tally, and its `direction` is always `client_to_server`.
 
 ### Policy delivery
 

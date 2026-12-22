@@ -357,50 +357,55 @@ async fn serve(
             // operator can see what enforcement would deny. The shipped default
             // omits the record, tunnel and smartcard channels (issue #137).
             let gate = policy.channel_gate(channel_type);
-            if gate == crate::policy::ChannelGate::Observe {
-                metrics::record_firewall_verdict(
-                    channel_type.name(),
-                    crate::policy::Direction::ClientToServer,
-                    "channel_not_permitted",
-                    "observed",
-                );
-                warn!(
-                    %peer, %connection_ref,
-                    channel = channel_type.name(),
-                    "channel type not permitted by firewall policy; warn mode, forwarding"
-                );
-            } else if gate == crate::policy::ChannelGate::Deny {
-                metrics::record_denied();
-                metrics::record_firewall_verdict(
-                    channel_type.name(),
-                    crate::policy::Direction::ClientToServer,
-                    "channel_not_permitted",
-                    "enforced",
-                );
-                warn!(
-                    %peer, %connection_ref,
-                    channel = channel_type.name(),
-                    "channel type not permitted by firewall policy; denying"
-                );
-                if let Err(e) = state
-                    .rpc
-                    .record_audit_event(
-                        &target.source,
-                        &target.uuid,
-                        &target.session_id,
+            match gate {
+                crate::policy::ChannelGate::Allow => {}
+                crate::policy::ChannelGate::Observe => {
+                    metrics::record_firewall_verdict(
                         channel_type.name(),
-                        &state.node_name,
-                        connection_ref,
-                        "Channel type not permitted by firewall policy (not in FIREWALL_PERMITTED_CHANNELS; the shipped default omits record, tunnel and smartcard)",
-                    )
-                    .await
-                {
-                    warn!(%connection_ref, error = %e, "recording firewall channel-denied audit event failed");
+                        crate::policy::Direction::ClientToServer,
+                        "channel_not_permitted",
+                        "observed",
+                    );
+                    warn!(
+                        %peer, %connection_ref,
+                        channel = channel_type.name(),
+                        "channel type not permitted by firewall policy; warn mode, forwarding"
+                    );
                 }
-                send_auth_result(&mut stream, SpiceError::PermissionDenied)
-                    .await
-                    .ok();
-                return Ok(());
+                crate::policy::ChannelGate::Deny => {
+                    metrics::record_denied();
+                    metrics::record_firewall_verdict(
+                        channel_type.name(),
+                        crate::policy::Direction::ClientToServer,
+                        "channel_not_permitted",
+                        "enforced",
+                    );
+                    warn!(
+                        %peer, %connection_ref,
+                        channel = channel_type.name(),
+                        "channel type not permitted by firewall policy (not in FIREWALL_PERMITTED_CHANNELS; \
+                         the shipped default omits record, tunnel and smartcard); denying"
+                    );
+                    if let Err(e) = state
+                        .rpc
+                        .record_audit_event(
+                            &target.source,
+                            &target.uuid,
+                            &target.session_id,
+                            channel_type.name(),
+                            &state.node_name,
+                            connection_ref,
+                            "Channel type not permitted by firewall policy",
+                        )
+                        .await
+                    {
+                        warn!(%connection_ref, error = %e, "recording firewall channel-denied audit event failed");
+                    }
+                    send_auth_result(&mut stream, SpiceError::PermissionDenied)
+                        .await
+                        .ok();
+                    return Ok(());
+                }
             }
 
             // Authorized and channel permitted: tell the client, then hand the
