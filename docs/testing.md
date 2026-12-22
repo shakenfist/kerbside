@@ -1221,11 +1221,11 @@ proxied SPICE session against the Sextant guest booted inside the SF
 instance — followed by an adversarial matrix covering replay,
 expiry, wrong audience, unknown kid, and cross-namespace mint.
 
-The lane also asks systemd what it applied. `tools/sf-e2e/
-check-unit-sandbox.py` compares the sandbox directives in each deployed
-unit (`systemctl cat`, drop-ins included) with the properties systemd
+The lane also asks systemd what it applied.
+`tools/sf-e2e/check-unit-sandbox.py` compares the sandbox directives in each
+deployed unit (`systemctl cat`, drop-ins included) with the properties systemd
 reports for it (`systemctl show`), and fails the lane on a directive
-systemd dropped -- a misspelling, or one newer than the host's systemd,
+systemd dropped — a misspelling, or one newer than the host's systemd,
 either of which systemd ignores with a journal warning while starting
 the unit anyway. `kerbside/tests/unit/test_systemd_units.py` can only
 see the unit text, so without this the confinement

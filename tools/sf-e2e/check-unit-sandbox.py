@@ -34,8 +34,11 @@ UNITS = ('kerbside-api.service', 'kerbside-daemon.service')
 #   bool      systemd normalises yes/true/1/on, so compare normalised
 #   exact     a single keyword, reported verbatim ("strict")
 #   tokens    a list systemd reorders and lowercases, so compare as a set.
-#             CapabilityBoundingSet= asks for the empty set, and a dropped
-#             directive leaves the inherited set, which is not empty
+#             An operator drop-in may widen it, so the unit's set need only
+#             be contained in what systemd applied -- except the empty set,
+#             which must match exactly: CapabilityBoundingSet= asks for it,
+#             and a dropped directive leaves the inherited set, which is
+#             not empty
 #   expanded  a @set systemd expands into hundreds of syscall names, so the
 #             only thing to assert is that it expanded to something
 CHECKS = {
@@ -57,8 +60,9 @@ def unit_directives(text):
     """The [Service] directives of `text`, as systemd last read them.
 
     `systemctl cat` prints the fragment and every drop-in in the order
-    systemd applies them, so a later assignment wins, exactly as it does
-    for systemd itself.
+    systemd applies them. A scalar directive takes its last assignment;
+    the list directives in CHECKS ('tokens' and 'expanded') accumulate
+    across assignments, and only an empty assignment resets them.
     """
     directives = {}
     section = None
@@ -72,7 +76,10 @@ def unit_directives(text):
         if section != 'Service' or '=' not in line:
             continue
         name, _, value = line.partition('=')
-        directives[name.strip()] = value.strip()
+        name, value = name.strip(), value.strip()
+        if CHECKS.get(name) in ('tokens', 'expanded') and value and directives.get(name):
+            value = directives[name] + ' ' + value
+        directives[name] = value
     return directives
 
 
@@ -99,6 +106,11 @@ def _tokens(value):
     return {token.lower() for token in value.split()}
 
 
+def _contained(want, got):
+    wanted = _tokens(want)
+    return wanted <= _tokens(got) if wanted else not _tokens(got)
+
+
 def mismatches(asked, applied):
     """Every checked directive `asked` for that `applied` does not show.
 
@@ -123,13 +135,13 @@ def mismatches(asked, applied):
             if want != got:
                 found.append(f'{directive}: unit asks {want}, systemd applied {got}')
         elif kind == 'tokens':
-            if _tokens(want) != _tokens(got):
+            if not _contained(want, got):
                 found.append(f'{directive}: unit asks [{want}], systemd applied [{got}]')
         elif kind == 'expanded':
             if want.startswith('@'):
                 if not got.strip():
                     found.append(f'{directive}: unit asks {want}, systemd applied nothing')
-            elif _tokens(want) != _tokens(got):
+            elif not _contained(want, got):
                 found.append(f'{directive}: unit asks [{want}], systemd applied [{got}]')
     return found
 
@@ -143,7 +155,11 @@ def check_unit(unit):
     # `systemctl cat` fails for a unit that is not installed, which matters:
     # `systemctl show` answers for a unit that does not exist, with
     # defaults, and comparing defaults against defaults passes.
-    asked = unit_directives(_run(['systemctl', 'cat', unit]))
+    try:
+        text = _run(['systemctl', 'cat', unit])
+    except subprocess.CalledProcessError as e:
+        return [f'{unit} is not installed on this host: {e.stderr.strip()}']
+    asked = unit_directives(text)
     applied = shown_properties(_run(
         ['systemctl', 'show', '--property=' + ','.join(CHECKS), unit]))
     return mismatches(asked, applied)

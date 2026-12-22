@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 import testtools
 
@@ -88,6 +89,12 @@ class ExitCodeContractTestCase(testtools.TestCase):
             self.assertIn(marker, source,
                           f'run-matrix.sh writes a {marker} marker that '
                           f'summarise.py never reads')
+        looked_for = set(re.findall(
+            r"os\.path\.exists\(os\.path\.join\(d, '([a-z][a-z-]+)'\)\)", source))
+        self.assertIn('probe-unanswered', looked_for)
+        for marker in sorted(looked_for - written):
+            self.fail(f'summarise.py looks for a {marker} marker that '
+                      f'run-matrix.sh never writes')
 
 
 class RepeatBucketTestCase(testtools.TestCase):
@@ -103,6 +110,14 @@ class RepeatBucketTestCase(testtools.TestCase):
         self.assertEqual(1, stats['unanswered'])
         self.assertEqual(0, stats['failed'])
         self.assertEqual(0, stats['good'])
+
+    def test_a_dead_qemu_beats_the_probe_it_took_with_it(self):
+        d = _repeat(self.root, 'died', {
+            'qemu-died': 'qemu exited during warmup\n',
+            'probe-unanswered': 'the probe key press drew nothing\n'})
+        stats = summarise.case_stats([d])
+        self.assertEqual(1, stats['died'])
+        self.assertEqual(0, stats['unanswered'])
 
     def test_a_setup_failure_is_still_a_failure(self):
         d = _repeat(self.root, 'setup', {'setup-failed': 'no rect patch\n'})
@@ -130,8 +145,8 @@ class RepeatBucketTestCase(testtools.TestCase):
         _good_repeat(case, 'relay-r2')
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            summarise.sys.argv = ['summarise.py', self.root]
-            summarise.main()
+            with mock.patch.object(summarise.sys, 'argv', ['summarise.py', self.root]):
+                summarise.main()
         self.assertIn('Repeats good (died, failed, probe)', out.getvalue())
         self.assertIn('| 1 (0, 0, 1) |', out.getvalue())
         self.assertIn('probe key press went unanswered', err.getvalue())

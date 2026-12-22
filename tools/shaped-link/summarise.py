@@ -449,14 +449,16 @@ def case_stats(rep_dirs):
     relayed = []
     good = died = failed = unanswered = 0
     for d in rep_dirs:
-        if probe_unanswered(d):
-            unanswered += 1
-            continue
+        # run-matrix.sh writes probe-unanswered even when qemu died during
+        # warmup, so an explicit fault marker has to win over it.
         if bad_repeat(d):
             failed += 1
             continue
         if server_died(d):
             died += 1
+            continue
+        if probe_unanswered(d):
+            unanswered += 1
             continue
         try:
             with open(os.path.join(d, 'keydraw.csv')) as f:

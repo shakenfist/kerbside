@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import uuid
 from pathlib import Path
+from unittest import mock
 
 import testtools
 
@@ -361,6 +362,31 @@ class SfE2eSandboxCheckTestCase(testtools.TestCase):
         self.assertEqual('no',
                          check_sandbox.unit_directives(text)['ProtectSystem'])
 
+    def test_a_drop_in_adds_to_a_list_directive_and_an_empty_one_resets_it(self):
+        text = ('[Service]\n'
+                'RestrictAddressFamilies=AF_UNIX AF_INET\n'
+                '[Service]\n'
+                'RestrictAddressFamilies=AF_PACKET\n')
+        self.assertEqual('AF_UNIX AF_INET AF_PACKET',
+                         check_sandbox.unit_directives(text)['RestrictAddressFamilies'])
+        text += '[Service]\nRestrictAddressFamilies=\nRestrictAddressFamilies=AF_UNIX\n'
+        self.assertEqual('AF_UNIX',
+                         check_sandbox.unit_directives(text)['RestrictAddressFamilies'])
+
+    def test_an_empty_capability_set_must_be_applied_empty(self):
+        asked = _asked()
+        asked['CapabilityBoundingSet'] = ''
+        applied = dict(_APPLIED)
+        applied['CapabilityBoundingSet'] = 'cap_net_admin'
+        self.assertEqual(1, len(check_sandbox.mismatches(asked, applied)))
+
+    def test_a_unit_that_is_not_installed_is_reported_not_raised(self):
+        error = subprocess.CalledProcessError(1, 'systemctl', stderr='No files found\n')
+        with mock.patch.object(check_sandbox, '_run', side_effect=error):
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual(1, len(found))
+        self.assertIn('not installed', found[0])
+
     def test_directives_outside_the_service_section_are_ignored(self):
         text = ('[Unit]\n'
                 'ProtectSystem=strict\n'
@@ -375,7 +401,8 @@ class SfE2eSandboxCheckTestCase(testtools.TestCase):
         A check for a directive the units do not carry would fail the lane
         on every run, which is the other way for this to be useless.
         """
-        if test_systemd_units._ROLE is None:
+        if (test_systemd_units._ROLE is None
+                or not os.path.isdir(test_systemd_units._ROLE)):
             self.skipTest('the role is not in this tree')
         for unit in test_systemd_units.UNITS:
             text = test_systemd_units._render(unit, test_systemd_units.OVERRIDES)
