@@ -140,6 +140,45 @@ jobs:
       - name: Report verdict
         run: echo "code_changed=${{ steps.filter.outputs.code || 'true (defaulted)' }}"
 
+  # Whether the queue has moved past the base this run was built on,
+  # for the four jobs below that share one concurrency group across
+  # first-attempt queue runs. That group cancels by arrival order and
+  # not by run age, so a stale run whose upstream jobs were slower to
+  # get a runner cancels the run that can actually merge: #634 left
+  # the queue that way with no test having failed (#636). A superseded
+  # run therefore does not enter the group, since a job skipped by its
+  # `if:` never reaches it. "Merge queue concurrency" in
+  # docs/testing.md carries the rest of the argument, including why
+  # the check fails to "not superseded", why a superseded run's "Can
+  # merge" may go green on skips, and why the two gate jobs `needs`
+  # this one -- a skipped need counts as satisfied, so only `needs`
+  # makes a failure here fail them. It runs on every event because a
+  # job skipped by its own `if:` skips its dependents with it; off the
+  # queue the script answers false without asking GitHub anything.
+  queue_freshness:
+    name: "Queue freshness"
+    runs-on: [self-hosted, static]
+    # A gh call and a string compare.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      superseded: ${{ steps.freshness.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # In tools/ and not a run: block, per AGENTS.md, and because the
+      # direction it fails in is the whole safety argument:
+      # kerbside/tests/unit/test_merge_group_freshness.py drives it.
+      - name: Is this run's base still develop's tip
+        id: freshness
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: tools/check-merge-group-superseded.sh
+
   # Scan git history for leaked credentials. Deliberately not gated on
   # check_paths: every other job here skips when only documentation
   # changed, but a credential pasted into a code sample is still a
@@ -158,6 +197,10 @@ jobs:
   # docs/testing.md carries the same reasoning at length.
   credential_scan:
     name: "Credential scan"
+    needs: queue_freshness
+    # Not gated on check_paths (see above), but gated on this run still
+    # being the one that can merge: see queue_freshness.
+    if: needs.queue_freshness.outputs.superseded != 'true'
     runs-on: [self-hosted, static]
     # The scan is under two seconds over 750 commits; this is the
     # backstop for the checkout and the download.
@@ -202,6 +245,8 @@ jobs:
     # is ungated for the same class of reason. This is seconds of
     # python on a static runner, so running it on every pull request
     # including code-only ones costs nothing worth saving.
+    needs: queue_freshness
+    if: needs.queue_freshness.outputs.superseded != 'true'
     runs-on: [self-hosted, static]
     timeout-minutes: 5
     # Keyed as sanity_checks' is, for the reasons given there.
@@ -254,9 +299,12 @@ jobs:
     # No merge_group exclusion, deliberately: the check takes seconds,
     # and on the queue it measures the tree that is about to land
     # rather than the pull request's head.
+    needs: queue_freshness
     if: >-
-      github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository
+      needs.queue_freshness.outputs.superseded != 'true'
+      && (github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name
+             == github.repository)
     # Keyed as sanity_checks' is, for the reasons given there.
     concurrency:
       group: >-
@@ -288,8 +336,10 @@ jobs:
     # gate, and again in the merge group because it is minutes of m
     # runner and re-validates lint and units against the merged tree,
     # which no smoke run saw.
-    needs: check_paths
-    if: needs.check_paths.outputs.code_changed != 'false'
+    needs: [check_paths, queue_freshness]
+    if: >-
+      needs.check_paths.outputs.code_changed != 'false'
+      && needs.queue_freshness.outputs.superseded != 'true'
     # The bindep step below needs passwordless sudo for apt, which the
     # shared static pool does not grant, so this stays on an ephemeral vm
     # runner. m: light lint + unit tests + coverage.
@@ -1491,6 +1541,7 @@ jobs:
       - docs_checks
       - sanity_checks
       - source_size_ratchet
+      - queue_freshness
     if: always() && github.event_name != 'merge_group'
     permissions:
       actions: read
@@ -1514,6 +1565,7 @@ jobs:
       - docs_checks
       - sanity_checks
       - source_size_ratchet
+      - queue_freshness
     if: always() && github.event_name == 'merge_group'
     permissions:
       actions: read

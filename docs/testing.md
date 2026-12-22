@@ -608,6 +608,45 @@ release needs one) would cancel the live queue entry or be cancelled
 by it. A re-run therefore keeps its own
 queue branch's group.
 
+**A shared group cancels by arrival order, not by run age**, and that
+is a race the key alone cannot win. `cancel-in-progress` cancels
+whichever run is already in the group, so the newest run has to reach
+each gated job *last*. It usually does, and when it does not --
+`Check paths` waits on runner pickup, so a stale run's upstream jobs
+can be minutes slower -- the stale run arrives last and cancels the run
+that can actually merge. That is how #634 left the queue with no test
+having failed: the live run's `sanity_checks` was cancelled by a run
+already superseded by a `prune-reviews.yml` bot commit, and `Can merge`
+then failed in both. It is a race, so it recurred (#636).
+
+So a superseded run no longer enters the group. The `queue_freshness`
+job asks GitHub for develop's tip and compares it with the base sha in
+this run's own event payload; the four gated jobs carry that verdict in
+their `if:`, and a job skipped by its `if:` never reaches the group to
+displace anything. Their heavy dependents skip with them, so the
+starvation the group exists to prevent is prevented by the same
+stroke.
+
+Two things about that follow, and both are deliberate. The check fails
+to "not superseded" on anything it cannot answer, which is what the
+repository did before it existed: the run joins the group and takes its
+chances, where a wrong "superseded" would skip the verdicts of a run
+that can still merge. And "Can merge" goes green on the skips of a
+superseded run, because every gate counts a skipped need as satisfied.
+That is sound only because the verdict is exactly "develop has moved",
+which is what makes GitHub rebuild the entry and abandon this branch --
+the run reports mergeable for a queue branch nothing is waiting on. The
+alternative, failing the gate on a superseded run, would eject the pull
+request whenever the check was wrong, which is the symptom being fixed.
+The two gate jobs do `needs` the freshness job, so that a *failure*
+there, as opposed to a verdict, fails them rather than skipping them.
+
+The second half of #636 is not fixed here: `prune-reviews.yml` pushes a
+bot commit to develop about a minute after each merge, which rebuilds
+whichever queue entry is in flight and costs a full merge-group rebuild
+per merge. Whether those review marks have to land immediately is a
+scheduling decision rather than a race.
+
 The sibling smoke workflows (`direct-qemu-functional.yml`,
 `sf-e2e-functional.yml`) key on the event as well, for the same reason
 the cloud lanes do. It was added while both a nightly cron and a
