@@ -452,25 +452,25 @@ struct BackendLink {
 /// The client-leg reply is sent before the backend is known (it carries the
 /// ticket key), so Kerbside offers the caps spice-server normally
 /// advertises for the channel type (`caps::reply_channel_caps`). A backend
-/// built without, say, Opus or LZ4 then lacks a cap the client was told it
-/// has, and the client may send something that server refuses. That cannot
-/// be undone at this point, but it should be visible.
+/// built without, say, Opus then lacks a cap the client was told it has.
+/// That cannot be undone at this point, but it should be visible.
 ///
 /// It should not be visible as a fault, though, which is what this used to
 /// do. Those gaps are routine: the streaming-agent display channel always
-/// lacks PREF_COMPRESSION, an Opus-less build always lacks OPUS, and a
-/// build without LZ4 always lacks LZ4. Warning about each one meant one
-/// WARN per channel per session against a perfectly ordinary backend,
-/// which buries the warnings that mean something (kerbside#573). So a gap
-/// `caps::optional_channel_caps` accounts for is logged at DEBUG, and WARN
-/// is kept for a gap it does not -- a backend claiming to be a SPICE
-/// server of this channel type while lacking something every
-/// implementation of it sets unconditionally.
+/// lacks PREF_COMPRESSION, and an Opus-less build always lacks playback
+/// OPUS. Warning about each one meant one WARN per channel per session
+/// against a perfectly ordinary backend, which buries the warnings that
+/// mean something (kerbside#573). So a gap `caps::optional_channel_caps`
+/// accounts for is logged at DEBUG, and WARN is kept for a gap it does
+/// not -- a backend claiming to be a SPICE server of this channel type
+/// while lacking something every implementation of it sets
+/// unconditionally.
 ///
-/// What the expected gaps cost the session is a separate question from
-/// whether the backend is at fault, and not one this line can answer: see
-/// kerbside#572 for the record channel offering Opus to clients
-/// regardless of what the backend can do.
+/// An expected gap costs the session nothing: Kerbside offers a
+/// conditional capability only where the backend is the end that acts on
+/// it (`caps`, kerbside#572), so a backend short of one does the simpler
+/// thing and the client follows: an Opus-less playback channel sends RAW.
+/// A WARN is the only gap here that can cost the session anything.
 ///
 /// Only the channel word is compared. Every common capability Kerbside
 /// offers (`caps::REPLY_COMMON_CAPS`) is one the backend leg cannot work
