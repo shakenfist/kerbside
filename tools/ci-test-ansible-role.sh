@@ -559,15 +559,12 @@ case_2_valid() {
     # would otherwise be a Jinja error in the middle of a deploy (#602).
     CURRENT_CASE='case 2: validate refuses a source type the role has no client libraries for'
     validate_fails 'has sources of type\(s\) shakenfist, which kerbside_source_client_packages or' \
-        "$(write_vars clients-missing-type '{"kerbside_source_client_packages": {
-          "ovirt": [], "openstack": [], "proxmox": [], "static": []}}')"
+        "${CLIENTS_MISSING_TYPE_VARS}"
     assert_validate_refused
 
     CURRENT_CASE='case 2: validate refuses a client library entry without a directory'
     validate_fails 'maps the source type shakenfist, which kerbside_sources uses' \
-        "$(write_vars clients-no-directory '{"kerbside_source_client_packages": {
-          "shakenfist": [{"package": "shakenfist-client"}],
-          "ovirt": [], "openstack": [], "proxmox": [], "static": []}}')"
+        "${CLIENTS_NO_DIRECTORY_VARS}"
     assert_validate_refused
 
     CURRENT_CASE='case 2: validate refuses a source type mapped to a string'
@@ -595,7 +592,7 @@ case_2_valid() {
     # and the deploy would install a client the operator did not ask for.
     CURRENT_CASE='case 2: validate refuses kerbside_client_package, which the role no longer reads'
     validate_fails 'kerbside_client_package is set on localhost, but the role no longer reads it' \
-        "$(write_vars client-package-removed '{"kerbside_client_package": "shakenfist-client==0.8.3"}')"
+        "${CLIENT_PACKAGE_REMOVED_VARS}"
     assert_validate_refused
 
     CURRENT_CASE='case 2: validate passes no kerbside_url without a Shaken Fist source'
@@ -1353,6 +1350,21 @@ EXTRA_SETTINGS_VARS="$(write_vars extra-settings "{\"kerbside_extra_settings\": 
 STATIC_ONLY_VARS="$(write_vars static-only \
     '{"kerbside_sources": [{"source": "lab", "type": "static", "consoles": []}]}')"
 
+# The four configurations checks.yml refuses, which validate and bootstrap are
+# both held to: case 2 and case 18 hand them to validate, case 21 to
+# bootstrap. One file each, so neither case can be given a configuration the
+# other is not (#725).
+CLIENTS_MISSING_TYPE_VARS="$(write_vars clients-missing-type '{"kerbside_source_client_packages": {
+  "ovirt": [], "openstack": [], "proxmox": [], "static": []}}')"
+CLIENTS_NO_DIRECTORY_VARS="$(write_vars clients-no-directory '{"kerbside_source_client_packages": {
+  "shakenfist": [{"package": "shakenfist-client"}],
+  "ovirt": [], "openstack": [], "proxmox": [], "static": []}}')"
+CLIENT_PACKAGE_REMOVED_VARS="$(write_vars client-package-removed \
+    '{"kerbside_client_package": "shakenfist-client==0.8.3"}')"
+EXTRA_NOT_SCALAR_VARS="$(write_vars extra-not-scalar '{"kerbside_extra_settings": {
+  "firewall_permitted_channels": ["main", "display"],
+  "log_verbose": {"on": true}, "console_token_duration": 120}}')"
+
 # run_bootstrap [extra vars file...]: bootstrap against the stub virtualenv,
 # without its apt, user and group tasks. Returns its status, and leaves the
 # hash in CODE_HASH.
@@ -1362,6 +1374,21 @@ run_bootstrap() {
         run_ansible "${WORK}/bootstrap.yml" "$@" || rc=$?
     CODE_HASH="$(sed -n 's/.*"msg": "CODE_HASH=\([0-9a-f]\{64\}\)".*/\1/p' "${LAST_LOG}")"
     return "${rc}"
+}
+
+# bootstrap_fails PATTERN [extra vars file...]: bootstrap must refuse the
+# configuration with a failure matching the extended regex PATTERN, before it
+# changes anything on the host. The checks it refuses from are first, so a
+# refusal leaves the host as it was and reports no code hash.
+bootstrap_fails() {
+    local pattern="$1"
+    shift
+    if run_bootstrap "$@"; then
+        fail "bootstrap succeeded, expected a failure matching '${pattern}'"
+    fi
+    grep -qE -- "${pattern}" "${LAST_LOG}" || fail "the failure does not match '${pattern}'"
+    [ "${CHANGED}" = 0 ] || fail "bootstrap changed ${CHANGED} thing(s) before refusing"
+    [ -z "${CODE_HASH}" ] || fail 'bootstrap reported a code hash although it refused'
 }
 
 # installed_has / installed_lacks ARG: what bootstrap last asked uv to
@@ -1772,12 +1799,10 @@ case_18_extra_settings() {
     assert_validate_refused
 
     # Rendered, each would be one well-formed INI line naming a real
-    # setting, or more than one, so only validate can refuse them.
+    # setting, or more than one, so no check on the host can refuse them.
     CURRENT_CASE='case 18: validate refuses an extra setting which is a list or a mapping'
     validate_fails 'sets firewall_permitted_channels, log_verbose to something other than one line of text' \
-        "$(write_vars extra-not-scalar '{"kerbside_extra_settings": {
-          "firewall_permitted_channels": ["main", "display"],
-          "log_verbose": {"on": true}, "console_token_duration": 120}}')"
+        "${EXTRA_NOT_SCALAR_VARS}"
     assert_validate_refused
 
     CURRENT_CASE='case 18: validate refuses an extra setting with a line break in it'
@@ -1873,6 +1898,40 @@ case_20_index_url() {
     validate_passes "$(write_vars pip-extra-plain '{"kerbside_pip_extra": "--index-url https://index.example.com/simple"}')"
 }
 
+# A consuming playbook which includes the role through main runs validate not
+# at all, and bootstrap is the entry point every path reaches first, so the
+# checks which stop a deploy doing something other than what it was asked run
+# there too (#725). Each configuration here is the one case 2 or case 18 hands
+# validate, so the two entry points cannot come to disagree about it.
+case_21_bootstrap_checks() {
+    install_stub_code
+
+    CURRENT_CASE='case 21: bootstrap refuses a source type the role has no client libraries for'
+    bootstrap_fails 'has sources of type\(s\) shakenfist, which kerbside_source_client_packages or' \
+        "${CLIENTS_MISSING_TYPE_VARS}"
+
+    CURRENT_CASE='case 21: bootstrap refuses a client library entry without a directory'
+    bootstrap_fails 'maps the source type shakenfist, which kerbside_sources uses' \
+        "${CLIENTS_NO_DIRECTORY_VARS}"
+
+    CURRENT_CASE='case 21: bootstrap refuses kerbside_client_package, which the role no longer reads'
+    bootstrap_fails 'kerbside_client_package is set on localhost, but the role no longer reads it' \
+        "${CLIENT_PACKAGE_REMOVED_VARS}"
+
+    CURRENT_CASE='case 21: bootstrap refuses an extra setting which is a list or a mapping'
+    bootstrap_fails 'sets firewall_permitted_channels, log_verbose to something other than one line of text' \
+        "${EXTRA_NOT_SCALAR_VARS}"
+
+    # bootstrap's own variables carry no kerbside_hosts, which is what the
+    # checks must not be guarded by: validate skips everything without it,
+    # because it runs whether or not Kerbside is being deployed, while a host
+    # running bootstrap is being deployed to by definition.
+    CURRENT_CASE='case 21: bootstrap still installs with a configuration the checks allow'
+    run_bootstrap || fail 'bootstrap failed'
+    [ -n "${CODE_HASH}" ] || fail 'bootstrap did not report a code hash'
+    installed_has 'shakenfist-client>=0.8.3'
+}
+
 case_19_secrets() {
     CURRENT_CASE='case 19: no secret reaches the ansible output'
     LAST_LOG=''
@@ -1911,7 +1970,8 @@ case_16_local_wheels
 case_17_readiness
 case_18_extra_settings
 case_20_index_url
+case_21_bootstrap_checks
 # Case 19 must stay last: it searches the logs of every earlier run.
 case_19_secrets
 
-echo "kerbside role: all twenty cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"
+echo "kerbside role: all twenty-one cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"

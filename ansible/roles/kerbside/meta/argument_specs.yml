@@ -7,6 +7,9 @@ argument_specs:
         Runs the per-host entry points in order: bootstrap, config, then
         register. validate is not part of main, because the consuming
         playbook runs it on every Kerbside host before any host is changed.
+        bootstrap makes the few of validate's checks which stop a deploy
+        doing something other than what it was asked, so that a playbook
+        which skips validate still gets those.
       - >-
         Every value is a plain role variable. The role reads no inventory group
         names and no other host's facts; the consuming playbook maps its
@@ -250,8 +253,8 @@ argument_specs:
             source type. Kerbside depends on none of them and imports each
             lazily, so bootstrap installs those the configured types need,
             and a type whose driver imports none maps to an empty list.
-            Every configured type must appear: validate refuses one which
-            does not, rather than installing nothing for it.
+            Every configured type must appear: validate and bootstrap both
+            refuse one which does not, rather than installing nothing for it.
           - >-
             Each entry is a mapping of package, a PyPI requirement or a local
             wheel path, and directory, the top-level package it installs
@@ -270,9 +273,10 @@ argument_specs:
             or anything else in Kerbside's configuration reference. Without
             these the role could configure only the settings it knows about.
           - >-
-            validate refuses a name the role writes itself and a value which
-            would not render as one INI line (null, a list, a mapping, or text
-            with a line break), and the check the rendered file is held to on
+            validate refuses a name the role writes itself and a value of
+            null, validate and bootstrap both refuse a value which would not
+            render as one INI line (a list, a mapping, or text with a line
+            break), and the check the rendered file is held to on
             the host refuses a name Kerbside has no setting for -- Kerbside
             ignores an unknown setting rather than refusing it, so a
             misspelling would otherwise do nothing at all and say nothing. The
@@ -598,6 +602,15 @@ argument_specs:
   bootstrap:
     short_description: Install Kerbside and record what was installed.
     description:
+      - >-
+        Makes the few of validate's checks which stop a deploy doing
+        something other than what it was asked, so that a playbook which
+        includes the role through main, and so runs validate not at all,
+        still gets those: a configured source type missing from
+        kerbside_source_client_packages or kerbside_source_build_packages or
+        with client entries of the wrong shape, kerbside_client_package being
+        set, and a kerbside_extra_settings value which is not one line of
+        text. Nothing on the host is touched by them.
       - >-
         Installs Kerbside's build dependencies, creates the kerbside system
         user and group and the state directory, creates kerbside_venv, copies

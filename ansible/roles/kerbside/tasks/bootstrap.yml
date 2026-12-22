@@ -6,9 +6,15 @@
 # which runs other services too they sit beside those services' and share
 # nothing with them.
 #
+# It starts with checks.yml, because this is the first entry point every path
+# into the role reaches and a playbook using main runs validate not at all.
+#
 # The apt task is tagged packages, and the user and group tasks system-users,
 # so a test without root can skip them by tag. Everything else writes only
 # under kerbside_state_dir and kerbside_venv, which a test can redirect.
+
+- name: Run the checks every path into the role makes
+  ansible.builtin.include_tasks: checks.yml
 
 # mysqlclient ships no wheel and is built from source, which needs a compiler,
 # the MariaDB client headers and pkg-config (Kerbside's installation guide).

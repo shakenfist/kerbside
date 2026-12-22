@@ -44,10 +44,10 @@ role invocation, and each documents its variables in
 | Entry point | Run on | What it does |
 |-------------|--------|--------------|
 | `validate` | Every Kerbside host, first | Refuses a configuration which cannot work, before any host is changed. Changes nothing, and does nothing when `kerbside_hosts` is empty. |
-| `bootstrap` | Each Kerbside host | Installs build dependencies, the `kerbside` user, the virtualenv and the packages; records a hash of what was installed. |
+| `bootstrap` | Each Kerbside host | Makes the checks every path into the role needs, then installs build dependencies, the `kerbside` user, the virtualenv and the packages; records a hash of what was installed. |
 | `config` | Each Kerbside host, after the proxy certificate is in place | Writes `kerbside.ini`, `sources.yaml` and the systemd units, each checked before it replaces the running file. Starts nothing. |
 | `register` | Every Kerbside host together | Runs the database migration once, enables the services, restarts them only when the code, configuration, units or certificate changed, and waits for readiness. |
-| `main` | Each Kerbside host | `bootstrap`, `config`, then `register`. Not `validate`. |
+| `main` | Each Kerbside host | `bootstrap`, `config`, then `register`. Not `validate`, so run that first: `bootstrap` repeats only the few of its checks which stop a deploy doing something other than what it was asked, not the rest, which only say so more clearly. |
 
 A minimal playbook:
 
@@ -100,7 +100,7 @@ console sources below, and other tasks read only the source names.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `kerbside_extra_settings` | `{}` | Settings written into `kerbside.ini` after the ones the role writes from its own variables, as a mapping of INI key to value: a Keystone login, `firewall_mode`, `log_verbose`, the token durations, or anything else in Kerbside's [configuration reference](https://github.com/shakenfist/kerbside/blob/develop/docs/configuration.md). The values are `no_log`. `validate` refuses a name the role writes itself, and the check `kerbside.ini` is held to on the host refuses a name Kerbside has no setting for, since Kerbside ignores an unknown setting rather than refusing it. |
+| `kerbside_extra_settings` | `{}` | Settings written into `kerbside.ini` after the ones the role writes from its own variables, as a mapping of INI key to value: a Keystone login, `firewall_mode`, `log_verbose`, the token durations, or anything else in Kerbside's [configuration reference](https://github.com/shakenfist/kerbside/blob/develop/docs/configuration.md). The values are `no_log`. `validate` refuses a name the role writes itself, `validate` and `bootstrap` both refuse a value which is not one line of text, and the check `kerbside.ini` is held to on the host refuses a name Kerbside has no setting for, since Kerbside ignores an unknown setting rather than refusing it. |
 | `kerbside_login_client_packages` | `keystoneauth1` and `python-keystoneclient` | The client libraries interactive login imports, installed when `kerbside_extra_settings` carries any `keystone_*` setting. |
 
 A change to a setting here restarts Kerbside on the next deploy, like
@@ -183,7 +183,7 @@ the signing key), see the
 |----------|---------|---------|
 | `kerbside_package` | `kerbside>=0.7.0` in a checkout, `kerbside==<version>` in a release | What is installed into the virtualenv: a requirement or a wheel path. The floor is the first release which stopped returning source passwords from its API. |
 | `kerbside_proxy_package` | `""` | The `kerbside-proxy` package. Empty installs whichever version `kerbside_package` requires, which a Kerbside release pins exactly. |
-| `kerbside_source_client_packages` | `shakenfist-client>=0.8.3`, `ovirt-engine-sdk-python>=4.6.1`, and `openstacksdk`, `keystoneauth1` and `python-keystoneclient`, by source type | The client libraries each source type's driver imports, with the site-packages directory each installs. Kerbside depends on none of them, so only the ones your sources need are installed; `proxmox` and `static` need none. A type missing from this mapping, or an entry without a `package` and a `directory`, fails `validate`, and a client that does not install fails `bootstrap`. It replaces `kerbside_client_package`, which `validate` now refuses: move a pinned Shaken Fist client into the `shakenfist` entry here. |
+| `kerbside_source_client_packages` | `shakenfist-client>=0.8.3`, `ovirt-engine-sdk-python>=4.6.1`, and `openstacksdk`, `keystoneauth1` and `python-keystoneclient`, by source type | The client libraries each source type's driver imports, with the site-packages directory each installs. Kerbside depends on none of them, so only the ones your sources need are installed; `proxmox` and `static` need none. A type missing from this mapping, or an entry without a `package` and a `directory`, fails `validate` and `bootstrap` both, and a client that does not install fails `bootstrap`. It replaces `kerbside_client_package`, which `validate` and `bootstrap` now refuse: move a pinned Shaken Fist client into the `shakenfist` entry here. |
 | `kerbside_source_build_packages` | `libcurl4-openssl-dev` and `libssl-dev` for `ovirt` | The apt packages a type's client libraries need in order to build, installed with Kerbside's own. |
 | `kerbside_local_wheels` | `[]` | Wheels on the control node to install in place of the package specs. See below. |
 | `kerbside_pip_extra` | `""` | Extra arguments for both pip (installing uv) and `uv pip install`; use flags both accept. Never a credential: they are on the command line, so `validate` refuses a URL with a password in it. |
