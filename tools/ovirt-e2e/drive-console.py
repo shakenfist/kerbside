@@ -66,7 +66,18 @@ import re
 import subprocess
 import sys
 import time
-import uuid as uuidlib
+
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+
+from e2e import launch_ryll  # noqa: E402
+from e2e import load_env_file as _load_env_file  # noqa: E402
+from e2e import make_logger, mint_auth_jwt, run_smoke_client  # noqa: E402
+from e2e import strip_ansi as _strip_ansi  # noqa: E402
+from e2e import tail as _tail  # noqa: E402
+
+
+_log = make_logger('ovirt-e2e')
 
 
 DEFAULT_WORKDIR = '/tmp/kerbside-ovirt-ci'
@@ -143,45 +154,6 @@ MIN_SEARCHABLE_TICKET = 8
 # minutes and a lane that presents as hung.
 SMOKE_CLIENT_TIMEOUT = 300
 
-# tracing renders a structured field as `<esc>[3mname<esc>[0m<esc>[2m=`,
-# so the literal `name=` a naive search looks for is not in the line at
-# all when colour is on -- which is how #272 turned a correctly pinned
-# TLS leg into an "empty host_subject" security failure. The proxy now
-# disables ANSI unless its stdout is a terminal
-# (rust/kerbside-proxy/src/main.rs), but a log captured from an older
-# build, or from a terminal-attached run, still carries escapes, so
-# strip them on read rather than trusting the writer.
-_ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
-
-
-def _strip_ansi(text):
-    """Remove SGR escape sequences from captured tracing output."""
-    return _ANSI_RE.sub('', text)
-
-
-def _load_env_file(path):
-    """Load a KEY=VALUE env file into os.environ (skipping blanks)."""
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            os.environ[key] = value
-
-
-def _log(msg):
-    print('[ovirt-e2e] %s' % msg, file=sys.stderr)
-
-
-def _tail(path, lines):
-    """Return the last `lines` lines of a file, or a note if unreadable."""
-    try:
-        with open(path, 'r', errors='replace') as f:
-            return ''.join(f.readlines()[-lines:])
-    except OSError as exc:
-        return '(could not read %s: %s)\n' % (path, exc)
-
 
 def _discover_console(db, source, timeout=180):
     """Poll kerbside's DB until the oVirt scrape yields the test console.
@@ -239,32 +211,6 @@ def _assert_no_spice_vm_skipped(db, source):
          % (NO_SPICE_VM_NAME, source, ', '.join(names)))
 
 
-def _mint_auth_jwt(seed_path):
-    """Mint an HS256 API JWT from the auth seed (never printed).
-
-    Mirrors lane-up.sh: the kerbside verify_token decorator only checks the
-    signature and expiry, so any string identity is fine.
-    """
-    import jwt as pyjwt
-
-    with open(seed_path) as f:
-        seed = f.read().strip()
-    now = int(time.time())
-    payload = {
-        'fresh': False,
-        'iat': now,
-        'nbf': now,
-        'jti': uuidlib.uuid4().hex,
-        'type': 'access',
-        'sub': 'ovirt-e2e-driver',
-        'exp': now + 3600,
-    }
-    token = pyjwt.encode(payload, seed, algorithm='HS256')
-    if isinstance(token, bytes):
-        token = token.decode('utf-8')
-    return token
-
-
 def _dump_ryll_diagnostics(proc, run_dir, log_path):
     """Dump what lane-up.sh dumps at its step 8, minus the .vv.
 
@@ -296,29 +242,17 @@ def _launch_ryll(ryll_bin, vv_path, sock_path, run_dir, log_path):
     digest-decode expectations either -- CI builds ryll without that feature
     and the guest is a Debian 12 GNOME image, not Uncalibrated Sextant.
     """
-    stdout = open(os.path.join(run_dir, 'ryll-ovirt.stdout'), 'wb')
-    stderr = open(os.path.join(run_dir, 'ryll-ovirt.stderr'), 'wb')
-    _log('launching ryll headless')
-    proc = subprocess.Popen(
-        [ryll_bin, '--verbose', '--headless', '--file', vv_path,
-         '--control-socket', sock_path],
-        stdout=stdout, stderr=stderr)
+    def diagnose(proc, reason):
+        _dump_ryll_diagnostics(proc, run_dir, log_path)
+        if reason == 'timeout':
+            proc.terminate()
 
-    deadline = time.time() + 30
-    while time.time() < deadline:
-        if os.path.exists(sock_path):
-            _log('ryll control socket is ready')
-            return proc
-        if proc.poll() is not None:
-            _dump_ryll_diagnostics(proc, run_dir, log_path)
-            raise SystemExit(
-                'ryll exited (code %s) before its control socket appeared'
-                % proc.returncode)
-        time.sleep(0.5)
-
-    _dump_ryll_diagnostics(proc, run_dir, log_path)
-    proc.terminate()
-    raise SystemExit('ryll control socket did not appear within 30s')
+    proc, _ = launch_ryll(
+        ryll_bin, vv_path, sock_path,
+        os.path.join(run_dir, 'ryll-ovirt.stdout'),
+        os.path.join(run_dir, 'ryll-ovirt.stderr'),
+        _log, on_failure=diagnose)
+    return proc
 
 
 def _run_smoke_client(smoke_client, sock_path, log_file, require_agent=False):
@@ -334,37 +268,19 @@ def _run_smoke_client(smoke_client, sock_path, log_file, require_agent=False):
     end to end against a real agent, so a regression in the firewall's
     allowlist for agent messages passed every lane. Issue #757.
     """
-    what = 'surfaces + screenshot'
-    arguments = [sys.executable, smoke_client, sock_path]
-    if require_agent:
-        what = 'surfaces + agent + screenshot'
-        arguments.insert(2, '--require-agent')
-    _log('running smoke-client.py (%s)' % what)
-    try:
-        result = subprocess.run(
-            arguments, timeout=SMOKE_CLIENT_TIMEOUT,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    except subprocess.TimeoutExpired as exc:
-        # A client that outran its own deadlines is a harness fault, and
-        # saying so is the point: without a timeout it would instead eat
-        # the job's 60 minutes and present as a lane that hung, with the
-        # reader left to guess which of the two sessions it hung in.
-        # text=True above, so partial output is already str.
-        _log('  smoke-client.py output:\n%s' % (exc.output or ''))
-        raise SystemExit(
-            'smoke-client.py did not finish within %ds, which is longer '
-            'than every deadline it enforces on itself: the client or '
-            'the control socket is wedged, not the SPICE session'
-            % SMOKE_CLIENT_TIMEOUT)
-    with open(log_file, 'w') as f:
-        f.write(result.stdout or '')
-    if result.returncode != 0:
-        _log('  smoke-client.py output:\n%s' % (result.stdout or ''))
-        raise SystemExit(
-            'smoke-client.py failed (exit %d)' % result.returncode)
-    _log('smoke-client.py passed (output in %s)' % log_file)
+    run_smoke_client(
+        smoke_client, sock_path, _log, require_agent=require_agent,
+        log_file=log_file, timeout=SMOKE_CLIENT_TIMEOUT)
 
 
+# Every oracle below strips ANSI on read rather than trusting the
+# writer. tracing renders a structured field as
+# `<esc>[3mname<esc>[0m<esc>[2m=`, so the literal `name=` a naive search
+# looks for is not in the line at all when colour is on -- which is how
+# #272 turned a correctly pinned TLS leg into an "empty host_subject"
+# security failure. The proxy now disables ANSI unless its stdout is a
+# terminal (rust/kerbside-proxy/src/main.rs), but a log captured from an
+# older build, or from a terminal-attached run, still carries escapes.
 def _log_contains(log_path, needle):
     """True if the daemon/proxy log currently contains `needle`."""
     try:
@@ -584,7 +500,7 @@ def main():
             'cannot be exercised without one' % console_uuid)
 
     # 3. Mint an API JWT (never printed).
-    jwt_token = _mint_auth_jwt(seed_path)
+    jwt_token = mint_auth_jwt(seed_path, 'ovirt-e2e-driver')
     headers = {'Authorization': 'Bearer %s' % jwt_token,
                'Accept': 'application/json'}
 

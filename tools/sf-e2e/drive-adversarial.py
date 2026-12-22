@@ -43,19 +43,14 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from shakenfist_client import apiclient
 
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
-def _load_env_file(path):
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            os.environ[key] = value
+from e2e import load_env_file as _load_env_file  # noqa: E402
+from e2e import make_logger  # noqa: E402
 
 
-def _log(msg):
-    print('[sf-e2e] %s' % msg, file=sys.stderr)
+_log = make_logger('sf-e2e')
 
 
 def _generate_keypair():

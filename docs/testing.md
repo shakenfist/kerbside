@@ -840,6 +840,16 @@ The same proxy path can be exercised locally without MariaDB or the
 daemon via the standalone mock harness — see
 [direct-qemu-harness.md](direct-qemu-harness.md).
 
+What every lane driver does the same way lives in `tools/lib/e2e.py`:
+reading the lane's `kerbside.env`, minting the API JWT, tailing a log
+for a diagnostic dump, launching ryll and waiting for its control
+socket, and running `smoke-client.py` against it. What makes a lane
+that lane stays in its own driver — the verdict logic, the log oracles,
+the PVE access-log parsing and the artifact redaction, which the
+shared helpers take as a transform rather than knowing about. The
+drivers are not importable packages, so they reach the module through
+a path shim, as they reach the ryll client.
+
 ## Ryll
 
 Ryll is the upstream Rust SPICE client at

@@ -139,7 +139,15 @@ import subprocess
 import sys
 import time
 import urllib.parse
-import uuid as uuidlib
+
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+
+from e2e import launch_ryll  # noqa: E402
+from e2e import load_env_file as _load_env_file  # noqa: E402
+from e2e import make_logger, mint_auth_jwt, run_smoke_client  # noqa: E402
+from e2e import strip_ansi  # noqa: E402
+from e2e import tail as _untransformed_tail  # noqa: E402
 
 
 DEFAULT_WORKDIR = '/tmp/kerbside-proxmox-ci'
@@ -220,7 +228,6 @@ _FIELD = r'(?:^|\s){}=(\S+)'
 # tracing renders a structured field with SGR escapes when colour is on.
 # The proxy disables colour unless its stdout is a terminal, but strip them
 # on read rather than trusting the writer (issue #272).
-_ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
 
 # The daemon log's info line for a guest skipped for having no SMBIOS UUID.
 # Keep in step with ProxmoxSource.__call__ in kerbside/sources/proxmox.py.
@@ -288,11 +295,6 @@ _CONNECT_HOST = re.compile(re.escape(CONNECT_LITERAL) + r'\S*')
 DIRECT_REFUSED_AUDIT_PREFIX = 'Refused direct console for a proxied-only source'
 MINT_AUDIT_PREFIX = 'Minted backend console ticket'
 MINT_FAILED_AUDIT_PREFIX = 'Backend console ticket mint failed'
-
-
-def strip_ansi(text):
-    """Remove SGR escape sequences from captured tracing output."""
-    return _ANSI_RE.sub('', text)
 
 
 def redact(text, needles):
@@ -756,8 +758,7 @@ def scan_artifacts(paths, needles):
 # ── Running the lane ─────────────────────────────────────────────────────────
 
 
-def _log(msg):
-    print('[proxmox-e2e] %s' % msg, file=sys.stderr)
+_log = make_logger('proxmox-e2e')
 
 
 def _require(kind, message):
@@ -773,17 +774,6 @@ def _require(kind, message):
     raise SystemExit('%s: %s' % (kind.upper(), message))
 
 
-def _load_env_file(path):
-    """Load a KEY=VALUE env file into os.environ (skipping blanks)."""
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            os.environ[key] = value
-
-
 def _read_text(path):
     try:
         with open(path, 'r', errors='replace') as f:
@@ -793,12 +783,8 @@ def _read_text(path):
 
 
 def _tail(path, lines):
-    """Return the last `lines` lines of a file, redacted for printing, or a note if unreadable."""
-    try:
-        with open(path, 'r', errors='replace') as f:
-            return _redacted(''.join(f.readlines()[-lines:]))
-    except OSError as exc:
-        return '(could not read %s: %s)\n' % (path, exc)
+    """The shared tail, redacted: everything this lane prints may hold a ticket."""
+    return _untransformed_tail(path, lines, transform=_redacted)
 
 
 # The Lane being driven, whose held values _redacted() removes too.
@@ -887,32 +873,15 @@ def _scan(workdir, extra_descriptions=(), extra_needles=()):
 
 
 def _mint_auth_jwt(seed_path, admin=False):
-    """Mint an HS256 API JWT from the auth seed (never printed).
+    """The lane's API JWT, from the shared mint.
 
-    The kerbside verify_token decorator only checks the signature and
-    expiry, so any identity is fine; kerbside_admin must be literally True
-    for the direct console handler to get past its administrator check.
+    A wrapper and not a bare call, because the lane's identity and its
+    35-minute lifetime are the lane's own: JWT_LIFETIME is checked
+    against the workflow step's timeout by a unit test, which reaches it
+    through here.
     """
-    import jwt as pyjwt
-
-    with open(seed_path) as f:
-        seed = f.read().strip()
-    now = int(time.time())
-    payload = {
-        'fresh': False,
-        'iat': now,
-        'nbf': now,
-        'jti': uuidlib.uuid4().hex,
-        'type': 'access',
-        'sub': 'proxmox-e2e-driver',
-        'exp': now + JWT_LIFETIME,
-    }
-    if admin:
-        payload['kerbside_admin'] = True
-    token = pyjwt.encode(payload, seed, algorithm='HS256')
-    if isinstance(token, bytes):
-        token = token.decode('utf-8')
-    return token
+    return mint_auth_jwt(seed_path, 'proxmox-e2e-driver',
+                         lifetime=JWT_LIFETIME, admin=admin)
 
 
 def _ssh_opts():
@@ -1140,27 +1109,29 @@ class Ryll:
         self.sock = os.path.join(lane.run_dir, 'ryll-proxmox-%d.sock' % n)
         self.stdout_path = os.path.join(lane.run_dir, 'ryll-proxmox-%d.stdout' % n)
         self.stderr_path = os.path.join(lane.run_dir, 'ryll-proxmox-%d.stderr' % n)
-        _log('launching ryll %d headless' % n)
+        # Set before the launch, because _on_launch_failure runs during
+        # it: the shared launcher has closed its own log handles by then,
+        # so the empty list here is what stop() and diagnose() must find.
+        self.proc = None
+        self._logs = []
         # The child has its own copies of these descriptors. The parent's
         # are kept only to be closed once ryll is reaped or stopped.
-        self._logs = [open(self.stdout_path, 'wb'), open(self.stderr_path, 'wb')]
-        self.proc = subprocess.Popen(
-            [lane.ryll_bin, '--verbose', '--headless', '--file', vv_path, '--control-socket', self.sock],
-            stdout=self._logs[0], stderr=self._logs[1])
+        self.proc, self._logs = launch_ryll(
+            lane.ryll_bin, vv_path, self.sock,
+            self.stdout_path, self.stderr_path, _log,
+            label='ryll %d' % n, on_failure=self._on_launch_failure)
 
-        deadline = time.time() + 30
-        while time.time() < deadline:
-            if os.path.exists(self.sock):
-                _log('ryll %d control socket is ready' % n)
-                return
-            if self.proc.poll() is not None:
-                self.diagnose()
-                raise SystemExit('ryll %d exited (code %s) before its control socket appeared'
-                                 % (n, self.proc.returncode))
-            time.sleep(0.5)
-        self.stop()
+    def _on_launch_failure(self, proc, reason):
+        """Stop ryll before reading its logs, then dump them.
+
+        The stop comes first on a timeout and not at all on an exit: a
+        process still running is still writing to the files diagnose()
+        is about to tail.
+        """
+        self.proc = proc
+        if reason == 'timeout':
+            self.stop()
         self.diagnose()
-        raise SystemExit('ryll %d control socket did not appear within 30s' % n)
 
     def _close_logs(self):
         for f in self._logs:
@@ -1176,15 +1147,10 @@ class Ryll:
             self.diagnose()
             raise SystemExit('ryll %d has exited (code %s), so its session is not passing frames'
                              % (self.n, self.proc.returncode))
-        log_file = os.path.join(self.lane.run_dir, name)
-        result = subprocess.run([sys.executable, self.lane.smoke_client, self.sock],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        with open(log_file, 'w') as f:
-            f.write(result.stdout or '')
-        if result.returncode != 0:
-            _log('  smoke-client.py output:\n%s' % _redacted(result.stdout or ''))
-            raise SystemExit('smoke-client.py failed against ryll %d (exit %d)' % (self.n, result.returncode))
-        _log('smoke-client.py passed against ryll %d (output in %s)' % (self.n, log_file))
+        run_smoke_client(
+            self.lane.smoke_client, self.sock, _log,
+            log_file=os.path.join(self.lane.run_dir, name),
+            label='ryll %d' % self.n, transform=_redacted)
 
     def stop(self):
         self.proc.terminate()
