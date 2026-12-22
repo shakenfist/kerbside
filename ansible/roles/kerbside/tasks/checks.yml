@@ -1,13 +1,10 @@
 ---
-# The refusals every path into the role needs, included by validate and by
-# bootstrap. Not an entry point: a consuming playbook runs validate.
-#
-# A playbook which includes the role through main reaches validate not at all,
-# and these few refusals stop a deploy doing something other than what it was
-# asked, where the rest of validate only says more clearly why a deploy was
-# going to fail anyway (#725). Nothing here touches the host, so bootstrap
-# repeating them costs nothing, and they carry no kerbside_hosts guard: a host
-# running bootstrap is being deployed to, whatever its callers set.
+# The refusals every deploy needs, included by validate and by bootstrap, so
+# any path which begins at either gets them. A playbook which includes the role
+# through main never runs validate, and these stop a deploy doing something
+# other than what it was asked (#725); the rest of validate only explains a
+# failure which was coming anyway. Nothing here touches the host, and there is
+# no kerbside_hosts guard: a host running bootstrap is being deployed to.
 
 # bootstrap installs the client libraries the configured source types
 # need by looking each type up in these two mappings, so a type missing
@@ -94,9 +91,27 @@
       along with it.
     quiet: true
 
+- name: Refuse an extra setting with no value
+  ansible.builtin.assert:
+    that: kerbside_extra_settings_null | length == 0
+    fail_msg: >-
+      kerbside_extra_settings on {{ inventory_hostname }} sets
+      {{ kerbside_extra_settings_null | join(', ') }} to nothing at all.
+      An undefined variable renders as the text None, which Kerbside
+      would read as the value of that setting, so this is refused rather
+      than written: it is almost always a vault variable or a lookup
+      which did not resolve. An empty string is allowed, for the
+      settings whose default is one.
+    quiet: true
+  vars:
+    kerbside_extra_settings_null: >-
+      {{ kerbside_extra_settings | dict2items
+         | selectattr('value', 'none') | map(attribute='key')
+         | map('string') | sort | list }}
+
 # Each value is written as the text of one INI line, so it has to be
 # something with one line of text to write, for the same reason as a
-# value of nothing at all, which validate refuses on its own. A list or
+# value of nothing at all, which the check above refuses. A list or
 # a mapping renders as its Python repr --
 # firewall_permitted_channels: [main, display] would be written as
 # ['main', 'display'], which a text setting accepts and the firewall

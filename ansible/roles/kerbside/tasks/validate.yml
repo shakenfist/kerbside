@@ -113,24 +113,6 @@
           {{ kerbside_extra_settings | select('in', kerbside_owned_ini_settings)
              | sort | list }}
 
-    - name: Refuse an extra setting with no value
-      ansible.builtin.assert:
-        that: kerbside_extra_settings_null | length == 0
-        fail_msg: >-
-          kerbside_extra_settings on {{ inventory_hostname }} sets
-          {{ kerbside_extra_settings_null | join(', ') }} to nothing at all.
-          An undefined variable renders as the text None, which Kerbside
-          would read as the value of that setting, so this is refused rather
-          than written: it is almost always a vault variable or a lookup
-          which did not resolve. An empty string is allowed, for the
-          settings whose default is one.
-        quiet: true
-      vars:
-        kerbside_extra_settings_null: >-
-          {{ kerbside_extra_settings | dict2items
-             | selectattr('value', 'none') | map(attribute='key')
-             | map('string') | sort | list }}
-
     # The keys are read as text, since YAML makes 80 a number and an
     # unquoted on or true a boolean, and matching either would fail with a
     # Jinja error rather than this message.
@@ -153,7 +135,7 @@
 
     # The refusals which both this entry point and bootstrap need: a consumer
     # which includes the role through main reaches validate not at all, and
-    # these three stop a deploy doing something other than what it was asked
+    # these stop a deploy doing something other than what it was asked
     # (#725). The rest of validate stays here, where it is only ever a
     # clearer message for a deploy which fails regardless.
     - name: Run the checks every path into the role makes

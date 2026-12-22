@@ -320,7 +320,7 @@ assert_validate_refused() {
         || fail 'no task failed on localhost'
 }
 
-# The four configurations checks.yml refuses, which validate and bootstrap are
+# The configurations checks.yml refuses, which validate and bootstrap are
 # both held to: case 2 and case 18 hand them to validate, case 21 to
 # bootstrap. One file each, so neither case can be given a configuration the
 # other is not (#725).
@@ -334,6 +334,8 @@ CLIENT_PACKAGE_REMOVED_VARS="$(write_vars client-package-removed \
 EXTRA_NOT_SCALAR_VARS="$(write_vars extra-not-scalar '{"kerbside_extra_settings": {
   "firewall_permitted_channels": ["main", "display"],
   "log_verbose": {"on": true}, "console_token_duration": 120}}')"
+EXTRA_NULL_VARS="$(write_vars extra-null '{"kerbside_extra_settings": {
+  "keystone_auth_url": null, "log_verbose": true}}')"
 
 # case_19_secrets MARKER: MARKER is a line only this script's entry point
 # writes, and it must appear in a verbose run's log.

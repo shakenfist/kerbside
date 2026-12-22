@@ -48,8 +48,7 @@ case_18_extra_settings() {
 
     CURRENT_CASE='case 18: validate refuses an extra setting with no value'
     validate_fails 'sets keystone_auth_url to nothing at all' \
-        "$(write_vars extra-null '{"kerbside_extra_settings": {
-          "keystone_auth_url": null, "log_verbose": true}}')"
+        "${EXTRA_NULL_VARS}"
     assert_validate_refused
 
     # Rendered, each would be one well-formed INI line naming a real

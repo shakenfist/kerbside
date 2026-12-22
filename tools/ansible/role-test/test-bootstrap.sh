@@ -264,6 +264,9 @@ case_21_bootstrap_checks() {
     bootstrap_fails 'sets firewall_permitted_channels, log_verbose to something other than one line of text' \
         "${EXTRA_NOT_SCALAR_VARS}"
 
+    CURRENT_CASE='case 21: bootstrap refuses an extra setting with no value'
+    bootstrap_fails 'sets keystone_auth_url to nothing at all' "${EXTRA_NULL_VARS}"
+
     # bootstrap's own variables carry no kerbside_hosts, which is what the
     # checks must not be guarded by: validate skips everything without it,
     # because it runs whether or not Kerbside is being deployed, while a host
