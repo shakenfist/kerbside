@@ -670,6 +670,30 @@
     {
       "path": "docs/performance/dbus-helper/summary.md",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/consoles.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/base.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/login.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/poll.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/two-step-terminate.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

@@ -369,9 +369,29 @@
       "sha": "df9c49a7d8649b41d437b8fd880bc8da4500a82c",
       "date": "2026-11-28"
     },
+    "kerbside/api/templates/base.html": {
+      "sha": "b1da250996f6b6a00f8e81503e1a8ae0e4146745",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/consoles.html": {
+      "sha": "84cd6855689bc1c7429beaffca91926625727cb3",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
       "date": "2026-11-28"
+    },
+    "kerbside/api/templates/includes/poll.html": {
+      "sha": "4eb39291170087c3e410b148fe94de871984d461",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/includes/two-step-terminate.html": {
+      "sha": "2149eec9afcb0438408e3ba6436dee3069e06e67",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/login.html": {
+      "sha": "0a24c73c054a46495dc95fff5d314b6dfa26ac61",
+      "date": "2026-12-23"
     },
     "kerbside/migrations/env.py": {
       "sha": "be576fb0b1e8709138b6d01074f657fc36edb76b",
