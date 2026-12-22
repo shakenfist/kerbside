@@ -447,7 +447,7 @@ else
         curl --silent --output /dev/null --write-out '%{http_code}' \
             --header 'Content-Type: application/json' \
             --data "{\"username\": \"admin\", \"password\": \"$1\"}" \
-            http://127.0.0.1:13002/auth
+            "http://127.0.0.1:${KERBSIDE_DEMO_HOST_API_PORT:-13002}/auth"
     }
     if [ "$(login_status "${ADMIN_PASSWORD}")" = '200' ]; then
         ok 'the local administrator logged in'

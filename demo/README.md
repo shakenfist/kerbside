@@ -47,8 +47,9 @@ docker compose down -v    # removes the containers, the database, the
 | `kerbside` | The REST API under gunicorn, and the SPICE proxy daemon. |
 
 `docker compose logs -f kerbside` shows both kerbside processes.
-The web UI is on <http://127.0.0.1:13002>. Log in as `admin`, with the
-password the stack generated on first start:
+The web UI is on <http://127.0.0.1:13002>, unless you moved it (see "If
+port 5900 is already taken"). Log in as `admin`, with the password the
+stack generated on first start:
 
 ```bash
 docker compose exec kerbside cat /var/lib/kerbside-demo/admin-password.txt
@@ -62,8 +63,9 @@ UI cannot be logged into.
 ## Things worth knowing
 
 **The ports are bound to loopback on purpose.** `127.0.0.1:13002`,
-`127.0.0.1:5900` and `127.0.0.1:5901` are published, and nothing is
-reachable from your network. This demo's authentication is thin, so
+`127.0.0.1:5900` and `127.0.0.1:5901` are published by default, and
+nothing is reachable from your network. Moving a port keeps the
+loopback bind. This demo's authentication is thin, so
 binding it more widely would put an unauthenticated console proxy in
 front of a VM. If you change it, that is what you are accepting.
 
@@ -162,13 +164,27 @@ desktop running a VNC server makes `docker compose up` fail with
 Docker does not say what holds the port; `sudo ss -tlnp 'sport = :5900'`
 does.
 
-If you remap it with a compose override file, note that compose merges
-`ports` by appending, so an override listing different ports still
-attempts the original bindings. Replacing the list needs the
-`!override` tag (Compose 2.24 or newer). The proxy also writes its
-port into the `.vv`, so a remapped host port needs
-`KERBSIDE_PUBLIC_SECURE_PORT` and `KERBSIDE_PUBLIC_INSECURE_PORT` set
-to match. Issue #750 tracks making this a single setting.
+Move it, and bring the `.vv` with it, in one setting:
+
+```
+KERBSIDE_DEMO_HOST_SPICE_TLS_PORT=15900 docker compose up -d
+```
+
+| Variable | Default | What it publishes |
+|----------|---------|-------------------|
+| `KERBSIDE_DEMO_HOST_API_PORT` | 13002 | REST API and web UI |
+| `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` | 5900 | SPICE over TLS |
+| `KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT` | 5901 | SPICE plaintext, which redirects to the TLS port |
+
+Each moves the host side of the mapping only; inside the container the
+ports are unchanged. The proxy writes its advertised port into the
+`.vv`, and that follows these, so the viewer is pointed at the port you
+actually published. The web UI's address moves with the API port;
+`get-console.sh` does not need telling, because it talks to the API
+from inside the container, where nothing moved.
+
+Compose reads them at `up` time, so export them or put them in
+`demo/.env` if you would rather not repeat them.
 
 ## Why it is built this way
 

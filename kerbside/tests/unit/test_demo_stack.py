@@ -34,6 +34,21 @@ def _require(*parts):
     return text
 
 
+def _published_ports(compose):
+    """The host-side variable, its default and the container port.
+
+    Read out of the compose file rather than restated, so the other
+    tests compare the files to each other: a constant here would be one
+    more copy to keep in step.
+    """
+    found = {}
+    for match in re.finditer(
+            r"^\s*-\s*'127\.0\.0\.1:\$\{([A-Z_]+):-([0-9]+)\}:([0-9]+)'",
+            compose, re.MULTILINE):
+        found[match.group(1)] = (match.group(2), match.group(3))
+    return found
+
+
 class DemoStackCouplingTestCase(testtools.TestCase):
     """Values the demo repeats in two files, pinned in one place.
 
@@ -110,6 +125,110 @@ class DemoStackCouplingTestCase(testtools.TestCase):
             'demo/sources.yaml does not carry the ticket that '
             'demo/spice-target/Dockerfile starts qemu with, so kerbside '
             'will fail to authenticate to the SPICE server')
+
+    def test_the_published_ports_are_settings(self):
+        """An evaluator can move a port that is already taken.
+
+        5900 is the conventional VNC port, so a desktop running a VNC
+        server cannot start the demo at all unless the publish is
+        settable (issue #750). The container side stays fixed: nothing
+        outside reaches it.
+        """
+        published = _published_ports(_require('demo', 'docker-compose.yml'))
+
+        self.assertEqual(
+            {'KERBSIDE_DEMO_HOST_API_PORT': ('13002', '13002'),
+             'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT': ('5900', '5900'),
+             'KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT': ('5901', '5901')},
+            published,
+            'every published port should be 127.0.0.1:${VAR:-default}, '
+            'with the container side left alone')
+
+    def test_the_advertised_spice_ports_follow_the_publish(self):
+        """The .vv must name the port the host actually publishes.
+
+        The viewer connects from the host, so a remapped publish with
+        an unchanged advertisement points virt-viewer at a port nothing
+        is listening on -- and the failure arrives in the viewer, a
+        long way from the compose file that caused it.
+        """
+        compose = _require('demo', 'docker-compose.yml')
+        published = _published_ports(compose)
+
+        for setting, variable in (
+                ('KERBSIDE_PUBLIC_SECURE_PORT',
+                 'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT'),
+                ('KERBSIDE_PUBLIC_INSECURE_PORT',
+                 'KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT')):
+            match = re.search(
+                r'^\s*%s:\s*\$\{([A-Z_]+):-([0-9]+)\}\s*$' % setting,
+                compose, re.MULTILINE)
+            self.assertIsNotNone(
+                match, '%s should advertise the published port' % setting)
+            self.assertEqual(
+                variable, match.group(1),
+                '%s advertises %s, but the publish reads %s'
+                % (setting, match.group(1), variable))
+            self.assertEqual(
+                published[variable][0], match.group(2),
+                '%s defaults to %s while the publish defaults to %s'
+                % (setting, match.group(2), published[variable][0]))
+
+    def test_the_host_side_tooling_reads_the_same_ports(self):
+        """probe-runner and lane-assert reach the demo from the host.
+
+        Both would otherwise go on naming 13002, 5900 and 5901 after an
+        evaluator or a lane moved them: the probe would clear ports the
+        stack does not want and miss the collision it does, and the
+        lane's login assertion would fail against nothing at all.
+        """
+        published = _published_ports(_require('demo', 'docker-compose.yml'))
+
+        for parts, variables in (
+                (('tools', 'demo', 'probe-runner.sh'),
+                 ('KERBSIDE_DEMO_HOST_API_PORT',
+                  'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT',
+                  'KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT')),
+                (('tools', 'demo', 'lane-assert.sh'),
+                 ('KERBSIDE_DEMO_HOST_API_PORT',))):
+            text = _require(*parts)
+            for variable in variables:
+                match = re.search(
+                    r'\$\{%s:-([0-9]+)\}' % variable, text)
+                self.assertIsNotNone(
+                    match, '%s should read ${%s:-...}'
+                    % (os.path.join(*parts), variable))
+                self.assertEqual(
+                    published[variable][0], match.group(1),
+                    '%s defaults %s to %s, the compose publish to %s'
+                    % (os.path.join(*parts), variable, match.group(1),
+                       published[variable][0]))
+
+    def test_the_readme_documents_every_port_setting(self):
+        """A setting nobody is told about is not a setting.
+
+        The paragraph this replaced told the reader to write a compose
+        override with an `!override` tag and set two more variables by
+        hand, so the table is the whole of the fix as far as an
+        evaluator is concerned.
+        """
+        readme = _require('demo', 'README.md')
+        published = _published_ports(_require('demo', 'docker-compose.yml'))
+
+        for variable, (default, _container) in published.items():
+            self.assertIn(
+                '`%s`' % variable, readme,
+                '%s is settable but demo/README.md does not mention it'
+                % variable)
+            row = re.search(
+                r'^\|\s*`%s`\s*\|\s*([0-9]+)\s*\|' % variable,
+                readme, re.MULTILINE)
+            self.assertIsNotNone(
+                row, '%s should have a row in the port table' % variable)
+            self.assertEqual(
+                default, row.group(1),
+                'demo/README.md says %s defaults to %s, the compose file '
+                'to %s' % (variable, row.group(1), default))
 
     def test_the_demo_console_uuid_is_a_uuid(self):
         """The static driver will not catch this; something later will.
