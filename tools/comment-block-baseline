@@ -23,7 +23,7 @@
 56 39 .gitleaks.toml
 34 17 .pre-commit-config.yaml
 109 109 .vscode/review-scope.toml
-52 36 ansible/roles/kerbside/tasks/bootstrap.yml
+36 36 ansible/roles/kerbside/tasks/bootstrap.yml
 68 35 ansible/roles/kerbside/tasks/register.yml
 23 23 ansible/roles/kerbside/tasks/validate.yml
 22 22 demo/demo-env.sh

@@ -4,16 +4,16 @@
 # tasks_from, so the consuming playbook can issue the proxy certificate between
 # them:
 #
-#   * bootstrap (per host) creates the kerbside user, installs Kerbside into
-#     its virtualenv, and hashes what was installed.
+#   * bootstrap (per host) makes checks.yml, creates the kerbside user,
+#     installs Kerbside into its virtualenv, and hashes what was installed.
 #   * config (per host) writes Kerbside's INI, sources.yaml and systemd units,
 #     and hashes them with the certificate files into the desired state.
 #   * register (every host together) migrates the database once, restarts
 #     Kerbside where the desired state differs from what was last deployed,
 #     waits for it to be ready, and then records the desired state.
 #
-# validate is not part of main. It runs on every Kerbside host, before any host
-# is changed, and does nothing when kerbside_hosts is empty.
+# validate is not part of main: it runs on every Kerbside host before any is
+# changed, so a playbook which uses main makes only checks.yml's refusals.
 - name: Bootstrap Kerbside
   ansible.builtin.include_tasks: bootstrap.yml
 
