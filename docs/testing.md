@@ -1129,9 +1129,15 @@ then `expire_password` with `now`. After each, and a ten-second
 settle, the first session must still be up: its ryll still running,
 its control socket still reporting a surface and a screenshot, and
 qemu's `query-spice` listing exactly the channels it listed before,
-down to each connection's client port. A fresh session through the
-proxy, which the lane's static source still gives the original
-ticket, must be refused: the proxy logs `hypervisor connection
+down to each connection's client port. "Before" is the set once it has
+stopped changing, which `qmp-client.py spice-channels --settle-for`
+waits for: a client opens its channels one at a time, and ryll's webdav
+and inputs arrive after its display can draw, so a baseline taken when
+the session first works is a prefix of it and the late arrivals read as
+a channel having changed. The comparison stays an equality rather than
+a subset, because noticing a channel qemu dropped is the property under
+test. A fresh session through the proxy, which the lane's static source
+still gives the original ticket, must be refused: the proxy logs `hypervisor connection
 failed` with `PermissionDenied` for its backend leg. Last, as a
 positive control, a ryll connected straight to qemu with the new
 password must get a display once the expiry is lifted. That runs last
