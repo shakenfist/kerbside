@@ -1193,7 +1193,7 @@ class BuildFirewallPolicyTestCase(testtools.TestCase):
     singleton and returns a proto message.
     """
 
-    def test_defaults_to_enforce_and_permit_all(self):
+    def test_defaults_to_enforce_and_the_shipped_default_channels(self):
         with mock.patch.object(servicer_module.config, 'FIREWALL_MODE',
                                'enforce'), \
              mock.patch.object(servicer_module.config,

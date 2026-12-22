@@ -168,8 +168,9 @@ is a real, **enforcing** application-level SPICE firewall, on by default.
   common-base opcodes. A disallowed type on a modeled channel (main,
   display, inputs, cursor, playback, and usbredir/port/webdav via the
   spicevmc tables) terminates the session; record/smartcard/tunnel have no
-  modeled grammar and get observe-only handling instead of a type-based
-  terminate.
+  modeled grammar, so the shipped default denies them at the channel gate;
+  they get observe-only handling instead of a type-based terminate only
+  when a deployment names them in `FIREWALL_PERMITTED_CHANNELS`.
 - **L0 (resource limits)**: per-(channel, direction) message-size caps
   (tight on the inputs/cursor client directions, generous elsewhere, both
   below the relay's unconditional 16 MiB absolute frame guard), a
@@ -179,7 +180,7 @@ is a real, **enforcing** application-level SPICE firewall, on by default.
 Policy is delivered per-connection over gRPC in the `AuthorizeConnection`
 reply (`FirewallPolicy`, in `kerbside.proto`): Python continues to own and
 tune policy (enforcement mode, permitted channels); the Rust proxy only
-enforces it. A channel type the deployment forbids is denied before relay.
+enforces it. A channel type the policy does not permit is denied before relay.
 An `EnforcementMode::WarnOnly` mode downgrades every blocking verdict to
 forward-and-log (`action=observed` in both the metric and the audit
 summary) instead of terminating, so an operator can validate a
@@ -335,7 +336,8 @@ worked example in `etc/kerbside.conf.example`.
    `host_subject`, it is also enforced: the certificate's subject must match
    under spice-common semantics (same attribute count, types, and order;
    values compared case-insensitively with whitespace folded), substituting
-   for hostname verification. See
+   for hostname verification. A source with `require_host_subject: true`
+   refuses any console with no subject to pin against. See
    [docs/proxy-architecture.md](docs/proxy-architecture.md#backend-host-subject-pinning).
 5. **Offline Shaken Fist token verification**: Shaken Fist consoles are
    accessed by exchanging a short-lived Ed25519-signed JWT at

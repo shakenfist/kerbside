@@ -389,7 +389,8 @@ if [ "${ACTION}" = 'assert-firewall' ]; then
                 fi
                 echo "ERROR: firewall tripped on legitimate traffic --" \
                      "enforced=${ENFORCED} observed=${OBSERVED} (expected 0/0)" >&2
-                echo "  the offending (channel,direction,rule) tell you which table/cap to fix:" >&2
+                echo "  the offending (channel,direction,rule) tell you which table/cap to fix," \
+                     "or, for channel_not_permitted, that FIREWALL_PERMITTED_CHANNELS needs the channel:" >&2
                 _report_verdicts "${LAST_BODY}" >&2
                 exit 1
             fi

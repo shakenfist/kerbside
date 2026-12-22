@@ -112,8 +112,7 @@ class Source(Base):
     deleted = Column(Boolean)
 
     # Whether a console of this source may be relayed with no backend
-    # certificate-subject pin. False relays it, which is what the proxy
-    # has always done with an empty subject; True makes
+    # certificate-subject pin. False relays it; True makes
     # AuthorizeConnection refuse it (issue #677).
     require_host_subject = Column(Boolean, nullable=False, default=False,
                                   server_default=false())
