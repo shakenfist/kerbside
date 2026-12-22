@@ -36,6 +36,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=tools/lib/proxy-version.sh
+. "${repo_root}/tools/lib/proxy-version.sh"
 py_toml="${repo_root}/rust/kerbside-proxy/pyproject.toml"
 
 version="${1:-}"
@@ -43,7 +45,7 @@ if [ -z "${version}" ]; then
     # Derive from the working tree the same way the kerbside wheel does.
     # Requires the setuptools_scm module (a build dependency) and full git
     # history.
-    version="$( { cd "${repo_root}" && python3 -m setuptools_scm; } 2>/dev/null || true)"
+    version="$(proxy_version_from_scm "${repo_root}")"
 fi
 
 if [ -z "${version}" ]; then
@@ -52,9 +54,7 @@ if [ -z "${version}" ]; then
     exit 1
 fi
 
-# Strip the PEP 440 local segment (e.g. +g1234abcd), if present. PyPI
-# rejects local versions, so only the public version is ever stamped.
-version="${version%%+*}"
+version="$(proxy_version_public "${version}")"
 
 # Require a setuptools_scm dev version (MAJOR.MINOR.PATCH.devN). This is a
 # dev-release-time tool; a final release version is not what it stamps.
@@ -70,16 +70,15 @@ if [ ! -f "${py_toml}" ]; then
     exit 1
 fi
 
-# Anchor to the exact `dynamic = ["version"]` line; it is the only `dynamic`
-# line in the file. If it is absent, the tree has already been stamped --
-# fail loudly rather than double-stamp.
-if ! grep -Fxq 'dynamic = ["version"]' "${py_toml}"; then
+# An absent `dynamic = ["version"]` line means the tree has already been
+# stamped: fail loudly rather than double-stamp.
+if ! proxy_pyproject_is_dynamic "${py_toml}"; then
     echo "ERROR: no 'dynamic = [\"version\"]' line found in ${py_toml}" >&2
     echo "The file appears already stamped. Restore it with:" >&2
     echo "  git checkout -- rust/kerbside-proxy/pyproject.toml" >&2
     exit 1
 fi
-sed -i "s/^dynamic = \[\"version\"\]\$/version = \"${version}\"/" "${py_toml}"
+proxy_pyproject_stamp "${py_toml}" "${version}"
 
 echo "Stamped dev version ${version} into:"
 echo "  ${py_toml} (version, replacing dynamic = [\"version\"])"

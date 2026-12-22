@@ -56,6 +56,8 @@ case "${arch}" in
 esac
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=tools/lib/proxy-version.sh
+. "${repo_root}/tools/lib/proxy-version.sh"
 crate_dir="${repo_root}/rust/kerbside-proxy"
 wheel_out="${WHEEL_OUT:-${repo_root}/dist/proxy-wheels}"
 
@@ -293,10 +295,9 @@ echo "Feature checks armed: the artefact check refuses both markers."
 # version, so on a release-stamped tree the grep below does not match. The
 # tree state, not call ordering, is what keeps the two stamp modes apart
 # (tools/verify-wheel-stamping.sh asserts both modes in CI).
-# Anchored at both ends deliberately: tools/stamp-proxy-version.sh and
-# tools/stamp-dev-proxy-version.sh test this same line in this same file, and
+# The test is tools/lib/proxy-version.sh's, shared with the two stamp scripts:
 # all three must agree about whether the tree is stamped.
-if grep -q '^dynamic = \["version"\]$' pyproject.toml; then
+if proxy_pyproject_is_dynamic pyproject.toml; then
     echo "Unstamped tree: stamping the setuptools_scm dev version..."
     saved_pyproject="$(mktemp)"
     cp pyproject.toml "${saved_pyproject}"
@@ -305,11 +306,11 @@ if grep -q '^dynamic = \["version"\]$' pyproject.toml; then
         rm -f "${saved_pyproject}"
     }
     trap restore_pyproject EXIT
-    version="$( { cd "${repo_root}" && python3 -m setuptools_scm; } 2>/dev/null || true)"
-    version="${version%%+*}"
+    version="$(proxy_version_from_scm "${repo_root}")"
+    version="$(proxy_version_public "${version}")"
     if [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
         echo "HEAD is the release ${version}: stamping it as a static version..."
-        sed -i "s/^dynamic = \[\"version\"\]\$/version = \"${version}\"/" pyproject.toml
+        proxy_pyproject_stamp pyproject.toml "${version}"
     else
         "${repo_root}/tools/stamp-dev-proxy-version.sh" ${version:+"${version}"}
     fi
