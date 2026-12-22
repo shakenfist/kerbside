@@ -15,6 +15,28 @@
 //! spice-server itself advertises for that channel type and masked to
 //! what Kerbside relays.
 //!
+//! That offer is optimistic, because part of what spice-server advertises
+//! it advertises only under a build option or a device configuration, and
+//! the backend the session lands on may not have it. What being wrong
+//! costs depends on which end acts on the capability. Where the backend
+//! acts on it, a backend without it does the simpler thing and the client
+//! follows: spice-server picks the playback format and announces it, so
+//! an Opus-less one sends RAW. Where the *client* acts on it, the client
+//! encodes for a capability the backend never advertised, and
+//! spice-server does not degrade -- `RecordChannelClient::handle_message`
+//! answers an undecodable `RECORD_MODE` with `false`, as
+//! `handle_compressed_msg` does an LZ4 message on a build without LZ4,
+//! and `RedChannelClient::handle_incoming` disconnects the channel
+//! client on a `false` return. The session loses a channel mid-use for a
+//! capability Kerbside invented.
+//!
+//! So a capability spice-server sets conditionally is offered only where
+//! the backend is the end that acts on it (kerbside#572). Record Opus and
+//! spicevmc LZ4 are not offered for that reason, which costs compression
+//! on what the client sends and nothing else: spice-server still
+//! compresses what it sends, because it tests the client's own forwarded
+//! capabilities and not Kerbside's reply.
+//!
 //! In the other direction, the client's own capabilities are forwarded to
 //! the backend ([`backend_common_caps`] and, for a relayed channel,
 //! [`backend_channel_caps`] verbatim), so spice-server encodes for the
@@ -106,7 +128,10 @@ const PLAYBACK_VOLUME: u32 = 1 << 1;
 const PLAYBACK_OPUS: u32 = 1 << 3;
 /// spice-protocol `SPICE_RECORD_CAP_VOLUME`.
 const RECORD_VOLUME: u32 = 1 << 1;
-/// spice-protocol `SPICE_RECORD_CAP_OPUS`.
+/// spice-protocol `SPICE_RECORD_CAP_OPUS`. Not offered (see
+/// [`RECORD_CAPS`]), so the only code that names the bit is the test
+/// pinning that decision.
+#[cfg(test)]
 const RECORD_OPUS: u32 = 1 << 2;
 /// spice-protocol `SPICE_INPUTS_CAP_KEY_SCANCODE`.
 const INPUTS_KEY_SCANCODE: u32 = 1 << 0;
@@ -137,17 +162,38 @@ const INPUTS_CAPS: [u32; 1] = [INPUTS_KEY_SCANCODE];
 /// device runs at the Opus rate, which qemu requests.
 const PLAYBACK_CAPS: [u32; 1] = [PLAYBACK_VOLUME | PLAYBACK_OPUS];
 
-/// Record channel: `server/sound.cpp:1202` sets VOLUME, and
-/// `server/sound.cpp:1104-1109` (via `spice_server_set_record_rate`,
-/// 1127-1130) sets OPUS under the same conditions as playback.
-const RECORD_CAPS: [u32; 1] = [RECORD_VOLUME | RECORD_OPUS];
+/// Record channel: `RecordChannel`'s constructor sets VOLUME
+/// (`server/sound.cpp:1209`) and nothing else.
+///
+/// OPUS is deliberately not offered, though `snd_set_rate`
+/// (`server/sound.cpp:1107-1117`) sets it on an Opus-capable build whose
+/// record device runs at the Opus rate. The client is the end that acts
+/// on it: it announces a mode in `RECORD_MODE` and then encodes to it, so
+/// against a backend without the codec `RecordChannelClient`'s handler
+/// logs "unsupported mode" and returns `false`
+/// (`server/sound.cpp:355-357`), which disconnects the record channel
+/// client rather than falling back to RAW. A microphone that records RAW
+/// costs upstream bandwidth; one that disconnects costs the feature, and
+/// does so silently, half way through a session (kerbside#572).
+const RECORD_CAPS: [u32; 1] = [RECORD_VOLUME];
 
 /// usbredir, port and webdav channels are all `RedVmcChannel`s
 /// (`server/spicevmc.cpp:151-170`), whose constructor sets
 /// DATA_COMPRESS_LZ4 when built with LZ4, the default
-/// (`server/spicevmc.cpp:139-141`). Port channels carry no other
-/// capability: PORT_INIT and PORT_EVENT are not capability-gated.
-const SPICEVMC_CAPS: [u32; 1] = [capabilities::SPICEVMC_LZ4];
+/// (`server/spicevmc.cpp:147-149`). Kerbside does not offer it, for the
+/// reason record OPUS is not: `handle_compressed_msg` compiles a branch
+/// only for the compression types the build has, so a compressed message
+/// on a build without LZ4 falls to `default:`, which warns "Invalid
+/// Compression Type" and returns `FALSE`
+/// (`server/spicevmc.cpp:392-395`) -- disconnecting the channel client.
+/// Not offering it stops the client compressing what it sends; the
+/// backend still compresses what it sends, because its send path tests
+/// the client's own forwarded capabilities (`server/spicevmc.cpp:207`).
+///
+/// Port channels carry no other capability either: PORT_INIT and
+/// PORT_EVENT are not capability-gated. So these three channels offer
+/// nothing.
+const SPICEVMC_CAPS: [u32; 0] = [];
 
 /// The channel capabilities Kerbside offers the client for `channel_type`
 /// in its link reply.
@@ -170,21 +216,18 @@ pub fn reply_channel_caps(channel_type: ChannelType) -> &'static [u32] {
 /// Display channel: the streaming-agent display channel
 /// (`StreamChannel::StreamChannel`) sets MONITORS_CONFIG, STREAM_REPORT
 /// and PREF_VIDEO_CODEC_TYPE, so PREF_COMPRESSION is the one bit of
-/// DISPLAY_CAPS it does not set.
+/// DISPLAY_CAPS it does not set. A client that sends
+/// `PREFERRED_COMPRESSION` to one anyway is answered with `true` and
+/// ignored (`server/stream-channel.cpp:263-264`): the preference is
+/// dropped, not the channel.
 const DISPLAY_OPTIONAL_CAPS: [u32; 1] = [capabilities::DISPLAY_PREF_COMPRESSION];
 
-/// Playback and record channels: `RedPlaybackChannel`'s and
-/// `RedRecordChannel`'s constructors set VOLUME unconditionally, while
-/// OPUS is set from `snd_set_rate` only when snd_codec_is_capable()
-/// agrees -- which needs both an Opus-enabled build and a device running
-/// at the Opus rate.
+/// Playback channel: `PlaybackChannel`'s constructor sets VOLUME
+/// unconditionally, while OPUS is set from `snd_set_rate` only when
+/// `snd_codec_is_capable()` agrees -- which needs both an Opus-enabled
+/// build and a device running at the Opus rate. A backend without it
+/// sends RAW, which the client reads from `PLAYBACK_START` either way.
 const PLAYBACK_OPTIONAL_CAPS: [u32; 1] = [PLAYBACK_OPUS];
-const RECORD_OPTIONAL_CAPS: [u32; 1] = [RECORD_OPUS];
-
-/// usbredir, port and webdav: `RedVmcChannel`'s constructor sets
-/// DATA_COMPRESS_LZ4 inside `#ifdef USE_LZ4`, so a build without LZ4
-/// has none of it.
-const SPICEVMC_OPTIONAL_CAPS: [u32; 1] = [capabilities::SPICEVMC_LZ4];
 
 /// Of the capabilities [`reply_channel_caps`] offers for `channel_type`,
 /// those a conforming backend may legitimately not have.
@@ -205,17 +248,28 @@ const SPICEVMC_OPTIONAL_CAPS: [u32; 1] = [capabilities::SPICEVMC_LZ4];
 /// grounding does not belong here. MAIN_CAPS and INPUTS_CAPS have no
 /// entry because `MainChannel`'s and `InputsChannel`'s constructors set
 /// every bit of them with no condition at all.
+///
+/// Record and the three spicevmc channels have no entry for the other
+/// reason: a conditional capability the client acts on is not offered at
+/// all (see this module's documentation), so a backend lacking one is not
+/// a gap against anything Kerbside said. That is what makes every gap
+/// this table accounts for harmless -- the backend is the end that acts
+/// on the capability, so it does the simpler thing and the client follows
+/// it. A gap is then a fact about the backend and never, by itself, a
+/// broken session.
 pub fn optional_channel_caps(channel_type: ChannelType) -> &'static [u32] {
     match channel_type {
         ChannelType::Display => &DISPLAY_OPTIONAL_CAPS,
         ChannelType::Playback => &PLAYBACK_OPTIONAL_CAPS,
-        ChannelType::Record => &RECORD_OPTIONAL_CAPS,
-        ChannelType::Usbredir | ChannelType::Port | ChannelType::Webdav => &SPICEVMC_OPTIONAL_CAPS,
         ChannelType::Main
         | ChannelType::Inputs
+        | ChannelType::Record
         | ChannelType::Cursor
         | ChannelType::Smartcard
-        | ChannelType::Tunnel => &[],
+        | ChannelType::Tunnel
+        | ChannelType::Usbredir
+        | ChannelType::Port
+        | ChannelType::Webdav => &[],
     }
 }
 
@@ -366,13 +420,17 @@ mod tests {
             (ChannelType::Cursor, &[]),
             // VOLUME(1), OPUS(3).
             (ChannelType::Playback, &[(1 << 1) | (1 << 3)]),
-            // VOLUME(1), OPUS(2).
-            (ChannelType::Record, &[(1 << 1) | (1 << 2)]),
+            // VOLUME(1) alone: OPUS is conditional and the client acts
+            // on it.
+            (ChannelType::Record, &[1 << 1]),
             (ChannelType::Tunnel, &[]),
             (ChannelType::Smartcard, &[]),
-            (ChannelType::Usbredir, &[1]),
-            (ChannelType::Port, &[1]),
-            (ChannelType::Webdav, &[1]),
+            // LZ4 is conditional and the client acts on it too, and it is
+            // the only capability these three channels have, so they now
+            // offer nothing at all.
+            (ChannelType::Usbredir, &[]),
+            (ChannelType::Port, &[]),
+            (ChannelType::Webdav, &[]),
         ];
         assert_eq!(expected.len(), ALL_CHANNELS.len());
         for (channel, words) in expected {
@@ -381,6 +439,83 @@ mod tests {
                 *words,
                 "{} reply caps",
                 channel.name()
+            );
+        }
+    }
+
+    /// The rule that decides every conditional bit in both tables.
+    ///
+    /// Kerbside offers what spice-server normally advertises, before it
+    /// knows the backend, so a capability spice-server sets only under a
+    /// build option or a device configuration is one the offer can be
+    /// wrong about. Which end acts on it decides what being wrong costs,
+    /// so it also decides whether the bit may be offered at all, and each
+    /// row below cites the spice-server handler that settles it.
+    ///
+    /// Every conditional bit belongs in this table, and nowhere else does
+    /// the reason it is offered or withheld get checked rather than
+    /// asserted: re-adding record OPUS, or offering spicevmc LZ4 again,
+    /// fails here with the disconnect it would cause.
+    #[test]
+    fn a_conditional_cap_is_offered_only_where_the_backend_acts_on_it() {
+        // (channel, bit, the backend is the end that acts on it, what).
+        let conditional: &[(ChannelType, u32, bool, &str)] = &[
+            // spice-server picks the playback format and announces it in
+            // PLAYBACK_START, so an Opus-less backend sends RAW and the
+            // client reads RAW.
+            (ChannelType::Playback, PLAYBACK_OPUS, true, "playback OPUS"),
+            // StreamChannelClient::handle_message answers
+            // PREFERRED_COMPRESSION with true and ignores it, so a
+            // streaming-agent backend drops the preference, not the
+            // channel.
+            (
+                ChannelType::Display,
+                capabilities::DISPLAY_PREF_COMPRESSION,
+                true,
+                "display PREF_COMPRESSION",
+            ),
+            // The client announces a mode in RECORD_MODE and encodes to
+            // it; a backend that cannot decode it returns false, and
+            // handle_incoming disconnects the channel client.
+            (ChannelType::Record, RECORD_OPUS, false, "record OPUS"),
+            // handle_compressed_msg has a branch only for the compression
+            // types the build has, and its default: returns FALSE, so the
+            // same disconnect follows.
+            (
+                ChannelType::Usbredir,
+                capabilities::SPICEVMC_LZ4,
+                false,
+                "usbredir LZ4",
+            ),
+            (
+                ChannelType::Port,
+                capabilities::SPICEVMC_LZ4,
+                false,
+                "port LZ4",
+            ),
+            (
+                ChannelType::Webdav,
+                capabilities::SPICEVMC_LZ4,
+                false,
+                "webdav LZ4",
+            ),
+        ];
+        for (channel, cap, backend_acts, what) in conditional {
+            let offered = reply_channel_caps(*channel).first().copied().unwrap_or(0) & cap;
+            assert_eq!(
+                offered != 0,
+                *backend_acts,
+                "{what}: a conditional capability may be offered only where the \
+                 backend is the end that acts on it, or the client encodes for \
+                 a capability the backend never advertised and loses the channel"
+            );
+            // And the two tables agree: a bit that is offered is excused
+            // in the optional table, and one that is not is absent from
+            // it, so no gap this proxy reports can break a session.
+            let excused = cap_bits(optional_channel_caps(*channel)).contains(&cap.trailing_zeros());
+            assert_eq!(
+                excused, *backend_acts,
+                "{what}: the optional table disagrees with the reply table"
             );
         }
     }
@@ -519,14 +654,21 @@ mod tests {
             }
         }
         // DATA_COMPRESS_LZ4: SPICE_MSG(C)_SPICEVMC_COMPRESSED_DATA on
-        // every SpiceVMC channel type.
+        // every SpiceVMC channel type. Kerbside does not offer the
+        // capability, but both opcodes stay allowlisted, because the
+        // client's own LZ4 reaches the backend verbatim: a session can
+        // negotiate it end to end without Kerbside's reply saying a word.
+        // The same argument as
+        // `unoffered_client_cap_still_admits_its_server_message`, in the
+        // client-to-server direction as well.
         for channel in [
             ChannelType::Usbredir,
             ChannelType::Port,
             ChannelType::Webdav,
         ] {
-            assert_ne!(
-                reply_channel_caps(channel)[0] & capabilities::SPICEVMC_LZ4,
+            assert_eq!(
+                reply_channel_caps(channel).first().copied().unwrap_or(0)
+                    & capabilities::SPICEVMC_LZ4,
                 0
             );
             assert_eq!(
@@ -676,14 +818,14 @@ mod tests {
             (ChannelType::Cursor, &[]),
             // OPUS(3), conditional on the build and the device rate.
             (ChannelType::Playback, &[1 << 3]),
-            // OPUS(2), same.
-            (ChannelType::Record, &[1 << 2]),
+            // Record OPUS and spicevmc LZ4 are conditional too, but are
+            // not offered, so there is nothing for this table to excuse.
+            (ChannelType::Record, &[]),
             (ChannelType::Tunnel, &[]),
             (ChannelType::Smartcard, &[]),
-            // DATA_COMPRESS_LZ4(0), conditional on USE_LZ4.
-            (ChannelType::Usbredir, &[1]),
-            (ChannelType::Port, &[1]),
-            (ChannelType::Webdav, &[1]),
+            (ChannelType::Usbredir, &[]),
+            (ChannelType::Port, &[]),
+            (ChannelType::Webdav, &[]),
         ];
         assert_eq!(expected.len(), ALL_CHANNELS.len());
         for (channel, words) in expected {
@@ -719,9 +861,9 @@ mod tests {
             }
         }
         // And the table is not empty, or the loop above proves nothing:
-        // PREF_COMPRESSION, two OPUS bits, and LZ4 on each of the three
-        // spicevmc channels.
-        assert_eq!(total, 6);
+        // display PREF_COMPRESSION and playback OPUS, the two conditional
+        // capabilities the backend rather than the client acts on.
+        assert_eq!(total, 2);
     }
 
     /// A streaming-agent display backend is not a fault.
@@ -740,27 +882,33 @@ mod tests {
         assert!(unexpected.is_empty(), "{unexpected:?}");
     }
 
-    /// An Opus-less sound build is not a fault either, on either channel.
+    /// An Opus-less playback build is not a fault either.
     #[test]
-    fn opus_less_sound_gap_is_expected() {
-        for (channel, volume_bit) in [(ChannelType::Playback, 3), (ChannelType::Record, 2)] {
-            let volume_only = [reply_channel_caps(channel)[0] & !(1 << volume_bit)];
-            let (expected, unexpected) = classify_missing_caps(channel, &volume_only);
-            assert_eq!(expected, vec![volume_bit], "{}", channel.name());
-            assert!(unexpected.is_empty(), "{} {unexpected:?}", channel.name());
-        }
+    fn opus_less_playback_gap_is_expected() {
+        let volume_only = [PLAYBACK_VOLUME];
+        let (expected, unexpected) = classify_missing_caps(ChannelType::Playback, &volume_only);
+        assert_eq!(expected, vec![3]);
+        assert!(unexpected.is_empty(), "{unexpected:?}");
     }
 
-    /// Nor is a build without LZ4, on any of the three spicevmc channels.
+    /// A backend without Opus on record, or without LZ4 at all, is not
+    /// even a gap: those capabilities were never offered, so there is
+    /// nothing for the backend to be short of.
+    ///
+    /// This is what the fix for kerbside#572 bought. It used to be a
+    /// DEBUG line about a session that was already broken.
     #[test]
-    fn lz4_less_spicevmc_gap_is_expected() {
+    fn an_unoffered_conditional_cap_is_no_gap_at_all() {
+        let (expected, unexpected) = classify_missing_caps(ChannelType::Record, &[RECORD_VOLUME]);
+        assert!(expected.is_empty(), "{expected:?}");
+        assert!(unexpected.is_empty(), "{unexpected:?}");
         for channel in [
             ChannelType::Usbredir,
             ChannelType::Port,
             ChannelType::Webdav,
         ] {
             let (expected, unexpected) = classify_missing_caps(channel, &[0]);
-            assert_eq!(expected, vec![0], "{}", channel.name());
+            assert!(expected.is_empty(), "{} {expected:?}", channel.name());
             assert!(unexpected.is_empty(), "{} {unexpected:?}", channel.name());
         }
     }
