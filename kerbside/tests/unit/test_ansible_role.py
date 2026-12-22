@@ -346,6 +346,7 @@ def _rendered_defaults():
 def _source_fields():
     """Every source field validate's check knows, checked or not."""
     fields = set(check_sources.COMMON_REQUIRED + check_sources.COMMON_TEXT
+                 + check_sources.COMMON_BOOL
                  + check_sources.DRIVER_OPTIONAL + ('consoles',))
     for required in check_sources.TYPE_REQUIRED.values():
         fields.update(required)

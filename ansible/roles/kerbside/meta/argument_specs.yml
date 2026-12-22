@@ -145,6 +145,9 @@ argument_specs:
           synthesize_host_subject:
             type: raw
             description: Whether a shakenfist source synthesizes subjects.
+          require_host_subject:
+            type: raw
+            description: Whether to refuse an unpinned backend of this source.
           consoles:
             type: list
             elements: dict

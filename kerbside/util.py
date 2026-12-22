@@ -80,6 +80,18 @@ def yaml_string(value):
     return value
 
 
+def yaml_bool(value):
+    """Return a hand-written YAML scalar as the boolean it spells."""
+    # YAML already reads true/false, yes/no and on/off as booleans, so a
+    # value which is not one was written as something else -- most often
+    # a quoted "true", which is a string and is not accepted rather than
+    # being read as the truth it looks like.
+    if not isinstance(value, bool):
+        raise YAMLScalarError(
+            'must be true or false, not %s' % type(value).__name__)
+    return value
+
+
 def yaml_port(value):
     """Return a hand-written YAML scalar as the port number it spells."""
     # isdecimal() alone admits other scripts' digits, which int() reads.

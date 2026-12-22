@@ -54,6 +54,13 @@ COMMON_REQUIRED = ('source', 'type')
 COMMON_TEXT = ('url', 'username', 'password', 'project_name',
                'user_domain_id', 'project_domain_id', 'ca_cert')
 
+# The optional fields Kerbside's loader requires to be a boolean whenever
+# they are present. A quoted "true" is text, and is refused rather than
+# read as the truth it looks like, which is the mistake worth catching on
+# the control node: it would otherwise reach Kerbside as a string and be
+# refused there, after the file had already replaced the running one.
+COMMON_BOOL = ('require_host_subject',)
+
 # The optional fields only a driver or Kerbside's API reads, which this does
 # not check: an oVirt source's ca_file, a Shaken Fist source's
 # synthesize_host_subject, and an OpenStack source's verify and interface. The
@@ -173,6 +180,9 @@ def _check_source(index, source):
     for key in COMMON_TEXT:
         if source.get(key) is not None and not _is_text(source[key]):
             errors.append('source %d: %s is not text' % (index, key))
+    for key in COMMON_BOOL:
+        if source.get(key) is not None and not isinstance(source[key], bool):
+            errors.append('source %d: %s is not true or false' % (index, key))
 
     kind = source.get('type')
     if not _is_filled(kind):

@@ -84,6 +84,38 @@ destructive, whereas a permanently dead source is visible as an errored
 source in the administrative interface, and removing it from `sources.yaml`
 deletes it and its consoles on the next pass.
 
+### Requiring a backend certificate subject
+
+A console's `host_subject` is the certificate subject the proxy pins the
+backend TLS leg against, so that a certificate signed by the right CA is
+not on its own enough: it must also be *this* hypervisor's. When a
+console has no subject the proxy relays it with the CA chain as the only
+check, which means any host holding a certificate from that CA satisfies
+the handshake.
+
+Setting `require_host_subject: true` on a source refuses such a console
+instead. `AuthorizeConnection` denies the channel with
+`backend is not certificate-subject pinned`, and records
+`Refused a backend with no certificate subject to pin against` in the
+console's audit events. It applies to every source type and defaults to
+false, which is the behaviour of every release before it existed.
+
+Two things an operator should know before setting it:
+
+- **It refuses whole consoles, not just unpinned legs.** A source where
+  only some nodes publish a subject will have those consoles fail to
+  open rather than degrade, so check the whole fleet publishes one
+  first. For Shaken Fist on the stock `cn=hostname` PKI,
+  `synthesize_host_subject` is how a node without a published subject
+  gets one.
+- **For a source which mints tickets, the refusal lands after the
+  mint.** The subject can come from the mint rather than the console
+  row -- a Proxmox VM which has migrated mints on its new node -- so it
+  is only final once minting has happened. The minted ticket then goes
+  unused.
+
+OpenStack consoles are never pinned, so this option refuses all of them.
+
 ## Shaken Fist
 
 Shaken Fist sources are periodically scraped for their available consoles, but
@@ -148,9 +180,10 @@ credential at all; auditing them would let an unauthenticated caller grow the
 is pinned from the hypervisor node's published SPICE server certificate subject
 (`spice_server_cert_subject`), so the proxy's backend TLS leg can verify it is
 talking to the expected hypervisor. A node that publishes no subject (an older
-cluster, or a node without a cert) leaves `host_subject` unset, and the proxy
-skips host-subject enforcement for that backend rather than refusing it. The
-optional `synthesize_host_subject` knob (below) lets an operator on the stock
+cluster, or a node without a cert) leaves `host_subject` unset, and by default
+the proxy skips host-subject enforcement for that backend rather than refusing
+it; `require_host_subject` (above) refuses it instead. The optional
+`synthesize_host_subject` knob (below) lets an operator on the stock
 `cn=hostname` PKI turn enforcement on before the node-side change is deployed.
 
 The following options are used to configure a Shaken Fist console source

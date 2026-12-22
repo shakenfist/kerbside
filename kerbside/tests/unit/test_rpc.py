@@ -65,7 +65,9 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
         mock_get_token.return_value = {
             'session_id': 's', 'source': 'src', 'uuid': 'u',
             'created': 0, 'expires': 9999999999}
-        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_source.return_value = {
+            'ca_cert': 'CA', 'type': 'static',
+            'require_host_subject': False}
         mock_get_console.return_value = {
             'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
             'insecure_port': 5901, 'secure_port': 5900, 'ticket': 'tkt',
@@ -147,7 +149,9 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
         mock_get_token.return_value = {
             'session_id': 's', 'source': 'src', 'uuid': 'u',
             'created': 0, 'expires': 9999999999}
-        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_source.return_value = {
+            'ca_cert': 'CA', 'type': 'static',
+            'require_host_subject': False}
         mock_get_console.return_value = None
 
         reply = self.stub.AuthorizeConnection(
@@ -176,7 +180,9 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
         mock_get_token.return_value = {
             'session_id': 's', 'source': 'src', 'uuid': 'u',
             'created': 0, 'expires': 9999999999}
-        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_source.return_value = {
+            'ca_cert': 'CA', 'type': 'static',
+            'require_host_subject': False}
         mock_get_console.return_value = {
             'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
             'insecure_port': 5901, 'secure_port': 70000, 'ticket': 'tkt',
@@ -211,7 +217,9 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
         mock_get_token.return_value = {
             'session_id': 's', 'source': 'src', 'uuid': 'u',
             'created': 0, 'expires': 9999999999}
-        mock_get_source.return_value = {'ca_cert': 'CA', 'type': 'static'}
+        mock_get_source.return_value = {
+            'ca_cert': 'CA', 'type': 'static',
+            'require_host_subject': False}
         mock_get_console.return_value = {
             'hypervisor': 'hv', 'hypervisor_ip': '10.0.0.1',
             'insecure_port': None, 'secure_port': 5901, 'ticket': 'tkt',
@@ -1222,3 +1230,138 @@ class BuildFirewallPolicyTestCase(testtools.TestCase):
                                'FIREWALL_PERMITTED_CHANNELS',
                                'main, bogus, display'):
             self.assertRaises(ValueError, servicer_module.build_firewall_policy)
+
+
+class RequireHostSubjectTestCase(testtools.TestCase):
+    """A source can refuse a backend with no certificate subject (#677).
+
+    Against the real database layer, because the flag travels from
+    add_source() through SOURCE_PUBLIC_FIELDS to the servicer: a column
+    the public export dropped would leave the refusal unreachable with
+    every mocked test still passing.
+
+    A static source, so the subject on the console row is the final one
+    and no mint can supply a different answer.
+    """
+
+    def setUp(self):
+        super().setUp()
+
+        self.tmpdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmpdir, ignore_errors=True)
+
+        self.engine = create_engine('sqlite:///%s/test.db' % self.tmpdir)
+        db.Base.metadata.create_all(
+            self.engine,
+            tables=[db.Source.__table__, db.Console.__table__])
+        engine_patch = mock.patch.object(db, 'ENGINE', self.engine)
+        engine_patch.start()
+        self.addCleanup(engine_patch.stop)
+
+        self.sock = self.tmpdir + '/api.sock'
+        self.server = rpc_server.serve(socket_path=self.sock, workers=2)
+        self.addCleanup(rpc_server.stop, self.server, socket_path=self.sock)
+
+        self.channel = grpc.insecure_channel('unix:%s' % self.sock)
+        self.addCleanup(self.channel.close)
+        grpc.channel_ready_future(self.channel).result(timeout=5)
+        self.stub = kerbside_pb2_grpc.KerbsideProxyStub(self.channel)
+
+        node_patch = mock.patch.object(
+            servicer_module.config, 'NODE_NAME', 'test-node')
+        node_patch.start()
+        self.addCleanup(node_patch.stop)
+
+    def _lane(self, *, require, host_subject):
+        db.add_source('src', 'static', None, 'admin', 'p',
+                      ca_cert='CA', require_host_subject=require)
+        db.add_console(
+            source='src', uuid='u', hypervisor='hv', hypervisor_ip='10.0.0.1',
+            insecure_port=5901, secure_port=5900, name='n',
+            host_subject=host_subject, ticket='t')
+
+    def _authorize(self):
+        return self.stub.AuthorizeConnection(
+            kerbside_pb2.AuthorizeConnectionRequest(
+                token='T', connection_ref='cr', channel_type='main'),
+            timeout=5)
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_an_unpinned_backend_is_relayed_by_default(
+            self, mock_get_token, mock_record, mock_audit):
+        # What every release before the flag did, and what a deployment
+        # which has not set it keeps doing.
+        self._lane(require=False, host_subject='')
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+
+        reply = self._authorize()
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual('', reply.target.host_subject)
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_an_unpinned_backend_is_refused_when_required(
+            self, mock_get_token, mock_record, mock_audit):
+        self._lane(require=True, host_subject='')
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+
+        reply = self._authorize()
+        self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertEqual('backend is not certificate-subject pinned',
+                         reply.denied.reason)
+        # The refusal is auditable, and the channel was never recorded as
+        # created.
+        self.assertIn(
+            'Refused a backend with no certificate subject to pin against',
+            [call.args[6] for call in mock_audit.call_args_list])
+        mock_record.assert_not_called()
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_a_pinned_backend_is_relayed_when_required(
+            self, mock_get_token, mock_record, mock_audit):
+        self._lane(require=True, host_subject='CN=hv')
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+
+        reply = self._authorize()
+        self.assertEqual('target', reply.WhichOneof('result'))
+        self.assertEqual('CN=hv', reply.target.host_subject)
+
+    @mock.patch('kerbside.db.add_audit_event')
+    @mock.patch('kerbside.db.record_channel_info_by_ref')
+    @mock.patch('kerbside.db.get_token_by_token')
+    def test_turning_the_flag_on_for_an_existing_source_takes_effect(
+            self, mock_get_token, mock_record, mock_audit):
+        # add_source() updates a source it already has rather than
+        # inserting, and _parse_sources() reaches that branch whenever
+        # sources.yaml changes. A flag written only on insert would leave
+        # an operator who edited an existing source still relaying.
+        self._lane(require=False, host_subject='')
+        mock_get_token.return_value = {
+            'session_id': 's', 'source': 'src', 'uuid': 'u',
+            'created': 0, 'expires': 9999999999}
+        self.assertEqual('target', self._authorize().WhichOneof('result'))
+
+        db.add_source('src', 'static', None, 'admin', 'p',
+                      ca_cert='CA', require_host_subject=True)
+
+        self.assertIs(True, db.get_source('src')['require_host_subject'])
+        self.assertEqual('denied', self._authorize().WhichOneof('result'))
+
+    def test_the_flag_survives_the_public_export(self):
+        # SOURCE_PUBLIC_FIELDS is an allowlist, and the servicer reads the
+        # public export, so a flag left out of it would never refuse
+        # anything while every mocked test still passed.
+        self._lane(require=True, host_subject='')
+        self.assertIn('require_host_subject', db.SOURCE_PUBLIC_FIELDS)
+        self.assertIs(True, db.get_source('src')['require_host_subject'])

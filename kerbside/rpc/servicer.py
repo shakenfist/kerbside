@@ -329,6 +329,37 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                     secure_port = backend.tunnel.port
                     insecure_port = 0
 
+            # An empty subject makes the proxy's build_config pin against
+            # nothing: the backend TLS handshake then checks the CA chain
+            # and no identity, so any host holding a certificate from that
+            # CA satisfies it. A source which requires a pin refuses the
+            # connection instead (issue #677).
+            #
+            # Checked here rather than before the mint because the mint is
+            # one of the places a subject comes from: a Proxmox VM which
+            # has migrated mints on its new node and reports that node's
+            # subject, where the console row still names the old one. A
+            # source which mints has therefore already minted by the time
+            # this refuses, so the ticket it minted goes unused -- the
+            # alternative, refusing on the console row alone, would refuse
+            # the migrated VM whose mint was about to supply the subject.
+            if source['require_host_subject'] and not host_subject:
+                LOG.with_fields({
+                    'source': console['source'],
+                    'uuid': console['uuid'],
+                    'channel_type': request.channel_type
+                    }).warning('Backend has no certificate subject to pin '
+                               'against, denying connection')
+                db.add_audit_event(
+                    console['source'], console['uuid'], token['session_id'],
+                    request.channel_type, config.NODE_NAME,
+                    request.connection_ref,
+                    'Refused a backend with no certificate subject to pin '
+                    'against')
+                return kerbside_pb2.AuthorizeConnectionReply(
+                    denied=kerbside_pb2.Denied(
+                        reason='backend is not certificate-subject pinned'))
+
             db.record_channel_info_by_ref(
                 config.NODE_NAME, request.connection_ref,
                 session_id=token['session_id'])

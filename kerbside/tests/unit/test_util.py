@@ -81,6 +81,23 @@ class YAMLPortTestCase(testtools.TestCase):
                 self.assertNotIn(value, str(e))
 
 
+class YAMLBoolTestCase(testtools.TestCase):
+
+    def test_accepts_booleans(self):
+        # YAML reads true/false, yes/no and on/off as these two.
+        self.assertIs(True, util.yaml_bool(True))
+        self.assertIs(False, util.yaml_bool(False))
+
+    def test_refuses_everything_else(self):
+        # A quoted "true" is the one worth refusing rather than reading as
+        # the truth it looks like: it is a string, and accepting it would
+        # make 'false' switch the option on.
+        for value in ('true', 'false', 'True', 'yes', '', 0, 1, None, 1.5,
+                      ['hunter2'], {'hunter2': 1}):
+            e = self.assertRaises(util.YAMLScalarError, util.yaml_bool, value)
+            self.assertNotIn('hunter2', str(e))
+
+
 class YAMLStringTestCase(testtools.TestCase):
 
     def test_accepts_text(self):

@@ -135,7 +135,8 @@ class ParseSourcesTestCase(testtools.TestCase):
                 user_domain_id=None,
                 project_domain_id=None,
                 errored=False,
-                ca_cert=None
+                ca_cert=None,
+                require_host_subject=False
             )
 
     def test_parse_sources_update_existing_source(self):
@@ -158,7 +159,8 @@ class ParseSourcesTestCase(testtools.TestCase):
                 'user_domain_id': None,
                 'project_domain_id': None,
                 'deleted': False,
-                'ca_cert': None
+                'ca_cert': None,
+                'require_host_subject': False
             }
 
             self.mock_shakenfist_source.return_value = self._mock_source_lookup()
@@ -195,7 +197,8 @@ class ParseSourcesTestCase(testtools.TestCase):
                 'user_domain_id': None,
                 'project_domain_id': None,
                 'deleted': False,
-                'ca_cert': None
+                'ca_cert': None,
+                'require_host_subject': False
             }
 
             self.mock_shakenfist_source.return_value = self._mock_source_lookup()
@@ -242,7 +245,8 @@ class ParseSourcesTestCase(testtools.TestCase):
                 'user_domain_id': None,
                 'project_domain_id': None,
                 'deleted': True,
-                'ca_cert': None
+                'ca_cert': None,
+                'require_host_subject': False
             }
 
             self.mock_shakenfist_source.return_value = self._mock_source_lookup()
@@ -287,7 +291,8 @@ class ParseSourcesTestCase(testtools.TestCase):
                 'user_domain_id': None,
                 'project_domain_id': None,
                 'deleted': False,
-                'ca_cert': old_pem
+                'ca_cert': old_pem,
+                'require_host_subject': False
             }
 
             with mock.patch.object(main, 'LOG') as mock_log:
