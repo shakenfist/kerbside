@@ -466,12 +466,11 @@ struct BackendLink {
 /// while lacking something every implementation of it sets
 /// unconditionally.
 ///
-/// What an expected gap costs the session is no longer a question this
-/// line has to dodge. Kerbside offers a conditional capability only where
-/// the backend is the end that acts on it (`caps`, kerbside#572), so a
-/// backend short of one does the simpler thing and the client follows:
-/// an Opus-less playback channel sends RAW. A WARN is the only gap here
-/// that can cost the session anything.
+/// An expected gap costs the session nothing: Kerbside offers a
+/// conditional capability only where the backend is the end that acts on
+/// it (`caps`, kerbside#572), so a backend short of one does the simpler
+/// thing and the client follows: an Opus-less playback channel sends RAW.
+/// A WARN is the only gap here that can cost the session anything.
 ///
 /// Only the channel word is compared. Every common capability Kerbside
 /// offers (`caps::REPLY_COMMON_CAPS`) is one the backend leg cannot work

@@ -161,10 +161,10 @@ the proxy says so, at one of two levels. A capability a backend of
 that channel type may legitimately not have — playback Opus, or
 `PREF_COMPRESSION` on a streaming-agent display channel — is a DEBUG
 line saying "which a backend of this channel type may legitimately
-not have". These are build options, so they are normal; they were a
-warning until they were measured firing on every channel of every
-session. Anything else
-is a WARN saying "every implementation of this channel type sets",
+not have". One is a build option and the other is a different
+implementation of the channel, so both are normal; they were a warning
+until they were measured firing on every channel of every session.
+Anything else is a WARN saying "every implementation of this channel type sets",
 which means a backend that is not the spice-server the offer assumed.
 
 A backend that lacks MINI_HEADER, AUTH_SELECTION or AUTH_SPICE is

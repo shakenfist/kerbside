@@ -157,24 +157,27 @@ const DISPLAY_CAPS: [u32; 1] = [capabilities::DISPLAY_MONITORS_CONFIG
 const INPUTS_CAPS: [u32; 1] = [INPUTS_KEY_SCANCODE];
 
 /// Playback channel: `server/sound.cpp:1188` sets VOLUME, and
-/// `server/sound.cpp:1104-1109` (via `spice_server_set_playback_rate`,
-/// 1117-1120) sets OPUS when spice-server is built with Opus and the
-/// device runs at the Opus rate, which qemu requests.
+/// `snd_set_rate` (reached via `spice_server_set_playback_rate`) sets OPUS
+/// when spice-server is built with Opus and the device runs at the Opus
+/// rate, which qemu requests.
 const PLAYBACK_CAPS: [u32; 1] = [PLAYBACK_VOLUME | PLAYBACK_OPUS];
 
 /// Record channel: `RecordChannel`'s constructor sets VOLUME
 /// (`server/sound.cpp:1209`) and nothing else.
 ///
-/// OPUS is deliberately not offered, though `snd_set_rate`
-/// (`server/sound.cpp:1107-1117`) sets it on an Opus-capable build whose
-/// record device runs at the Opus rate. The client is the end that acts
+/// OPUS is deliberately not offered, though `snd_set_rate` sets it on an
+/// Opus-capable build whose record device runs at the Opus rate. The client is the end that acts
 /// on it: it announces a mode in `RECORD_MODE` and then encodes to it, so
 /// against a backend without the codec `RecordChannelClient`'s handler
 /// logs "unsupported mode" and returns `false`
 /// (`server/sound.cpp:355-357`), which disconnects the record channel
 /// client rather than falling back to RAW. A microphone that records RAW
-/// costs upstream bandwidth; one that disconnects costs the feature, and
-/// does so silently, half way through a session (kerbside#572).
+/// costs upstream bandwidth on every session (16-bit stereo at 44.1 kHz is
+/// about 1.4 Mbit/s against about 64 kbit/s for Opus); one that
+/// disconnects costs the feature, and does so silently, half way through a
+/// session (kerbside#572). Offering it safely needs the backend's
+/// capabilities before `RECORD_MODE` is sent, which is L3 rewriting
+/// (ARCHITECTURE.md, future work).
 const RECORD_CAPS: [u32; 1] = [RECORD_VOLUME];
 
 /// usbredir, port and webdav channels are all `RedVmcChannel`s
@@ -425,9 +428,9 @@ mod tests {
             (ChannelType::Record, &[1 << 1]),
             (ChannelType::Tunnel, &[]),
             (ChannelType::Smartcard, &[]),
-            // LZ4 is conditional and the client acts on it too, and it is
-            // the only capability these three channels have, so they now
-            // offer nothing at all.
+            // LZ4 is conditional and the client acts on it, and it is the
+            // only capability these three channels have, so they offer
+            // nothing.
             (ChannelType::Usbredir, &[]),
             (ChannelType::Port, &[]),
             (ChannelType::Webdav, &[]),
@@ -452,10 +455,11 @@ mod tests {
     /// so it also decides whether the bit may be offered at all, and each
     /// row below cites the spice-server handler that settles it.
     ///
-    /// Every conditional bit belongs in this table, and nowhere else does
-    /// the reason it is offered or withheld get checked rather than
-    /// asserted: re-adding record OPUS, or offering spicevmc LZ4 again,
-    /// fails here with the disconnect it would cause.
+    /// Every conditional bit that is offered, and the two withheld ones,
+    /// are listed here, which is the only place the reason is checked
+    /// rather than asserted: offering record OPUS or spicevmc LZ4 fails
+    /// here with the disconnect it would cause. A withheld bit is recorded
+    /// only in its constant's comment, since it leaves no trace in a table.
     #[test]
     fn a_conditional_cap_is_offered_only_where_the_backend_acts_on_it() {
         // (channel, bit, the backend is the end that acts on it, what).
@@ -500,6 +504,22 @@ mod tests {
                 "webdav LZ4",
             ),
         ];
+        let offered_rows = conditional.iter().filter(|row| row.2).count();
+        let optional_bits: usize = [
+            ChannelType::Display,
+            ChannelType::Playback,
+            ChannelType::Record,
+            ChannelType::Usbredir,
+            ChannelType::Port,
+            ChannelType::Webdav,
+        ]
+        .iter()
+        .map(|channel| cap_bits(optional_channel_caps(*channel)).len())
+        .sum();
+        assert_eq!(
+            offered_rows, optional_bits,
+            "the optional table carries a conditional bit this table does not list"
+        );
         for (channel, cap, backend_acts, what) in conditional {
             let offered = reply_channel_caps(*channel).first().copied().unwrap_or(0) & cap;
             assert_eq!(
@@ -892,11 +912,8 @@ mod tests {
     }
 
     /// A backend without Opus on record, or without LZ4 at all, is not
-    /// even a gap: those capabilities were never offered, so there is
-    /// nothing for the backend to be short of.
-    ///
-    /// This is what the fix for kerbside#572 bought. It used to be a
-    /// DEBUG line about a session that was already broken.
+    /// even a gap: those capabilities are not offered, so there is nothing
+    /// for the backend to be short of.
     #[test]
     fn an_unoffered_conditional_cap_is_no_gap_at_all() {
         let (expected, unexpected) = classify_missing_caps(ChannelType::Record, &[RECORD_VOLUME]);

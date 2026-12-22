@@ -265,7 +265,11 @@ and is torn down mid-session. So Kerbside offers a conditional capability
 only where the backend is the end that acts on it, which is why record
 offers VOLUME alone and the spicevmc channels offer nothing (issue #572).
 The cost is that the client does not compress what it sends on those
-channels. What the backend sends is unaffected, because spice-server tests
+channels: microphone input goes RAW on every session (about 1.4 Mbit/s
+against about 64 kbit/s for Opus), and usbredir, port and webdav
+client-to-server data is uncompressed. Recovering Opus and LZ4 safely
+needs L3 rewriting, which is future work; an opt-in setting for
+deployments whose backends all have them is not implemented. What the backend sends is unaffected, because spice-server tests
 the client's own forwarded capabilities, not Kerbside's reply.
 
 The backend leg then advertises the *client's* capabilities, verbatim and
