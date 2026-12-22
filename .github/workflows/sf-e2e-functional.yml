@@ -181,6 +181,17 @@ jobs:
               | ssh "${ssh_opts[@]}" "debian@${PRIMARY}" 'tar -C /tmp/sf-e2e -xf -'
           ssh "${ssh_opts[@]}" "debian@${PRIMARY}" 'bash /tmp/sf-e2e/kerbside/tools/sf-e2e/prepare-drivers.sh'
 
+      # systemd ignores a sandbox directive it does not recognise and
+      # starts the unit anyway, so the unit-text test cannot tell whether
+      # the confinement docs/deployment/manual.md promises is actually on.
+      # The host python is enough: the script is stdlib only.
+      - name: Check systemd applied the units' sandbox
+        run: |
+          ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \
+              -o UserKnownHostsFile=/dev/null \
+              debian@${{ steps.cluster.outputs.primary }} \
+              'python3 /tmp/sf-e2e/kerbside/tools/sf-e2e/check-unit-sandbox.py'
+
       - name: Import and boot the Sextant instance
         run: |
           ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \
