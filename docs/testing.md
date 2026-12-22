@@ -832,10 +832,12 @@ daemon via the standalone mock harness — see
 
 Ryll is the upstream Rust SPICE client at
 [shakenfist/ryll](https://github.com/shakenfist/ryll). The latency
-loadtest image builds the Ryll binary from source (stage 1 of
-`loadtests/latency/Dockerfile`) and ships it in the runtime stage. A
-Python orchestrator at `loadtests/latency/orchestrator.py` drives
-Ryll's control socket and writes a CSV of latency samples.
+loadtest image installs a pinned Ryll release from PyPI, whose wheel
+carries the binary, so the image needs no Rust toolchain and a run
+names the client version it measured. Move the pin in
+`loadtests/latency/Dockerfile` to adopt a newer release. A Python
+orchestrator at `loadtests/latency/orchestrator.py` drives Ryll's
+control socket and writes a CSV of latency samples.
 
 The metric measured is keypress-to-screen latency: the time between
 the orchestrator sending a `send_key down` and the first
@@ -1557,7 +1559,8 @@ can copy into a container image.
 
 This is the first load test that was implemented. It uses a UEFI
 binary as a test target and drives Ryll (the upstream Rust SPICE
-client) in headless mode against an OpenStack-provisioned instance. A
+client, installed from a pinned release) in headless mode against an
+OpenStack-provisioned instance. A
 Python orchestrator at `loadtests/latency/orchestrator.py` connects to
 Ryll via its control socket, sends spacebar keypresses every two
 seconds, and writes keypress-to-screen latency samples (each keypress
