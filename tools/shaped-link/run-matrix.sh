@@ -126,18 +126,16 @@
 #                  (default: the kernel's; "bbr" needs the tcp_bbr
 #                  module loaded on the host first, as root)
 #   QUALITY        1 takes screenshots for image quality after the key
-#                  presses (default 0, none). The guest gets kd.frames,
-#                  and once the latency samples are taken,
-#                  capture-quality.py saves mid.png while the activity
-#                  still runs, presses F12 to freeze the activity on its
-#                  final frame, and saves frozen.png once the display has
-#                  settled. quality.sh scores them against a reference.
-#                  Needs a guest built with kd.frames support
+#                  presses (default 0, none): capture-quality.py saves
+#                  mid.png with the activity running and frozen.png once
+#                  it has been frozen on its final frame and settled, and
+#                  quality.sh scores both against a reference. Needs a
+#                  guest built with kd.frames support. docs/testing.md
+#                  describes the sequence
 #   QUALITY_FREEZE_FRAME  the final activity frame, kd.frames (default
-#                  36000, 20 minutes at 30 fps). The activity freezes on
-#                  F12 or on reaching it, whichever comes first; a case
-#                  whose activity froze before its last key press is
-#                  marked froze-early and its latency samples discarded
+#                  36000, 20 minutes at 30 fps). It freezes on F12 or on
+#                  reaching that; a case that froze before its last key
+#                  press is marked froze-early, its samples discarded
 #   QUALITY_SETTLE_MIN  seconds after the freeze before looking for a
 #                  settled display (default 2); keep it longer than the
 #                  transcoder's --transcode-lossless-delay-ms
@@ -152,6 +150,8 @@
 # sampled with ss and on to the end of the case; a helper display adds
 # andris's, as its own line) and logs. A helper display also writes
 # andris.log, and an andris-died marker if andris exited during the case.
+# A repeat that took no samples says why in a marker file: probe-unanswered
+# or setup-failed (see docs/testing.md), neither of them pooled.
 # With QUALITY=1
 # it adds mid.png, frozen.png and screenshots.json (when each was taken,
 # and whether the display settled). summarise.py turns WORKDIR into
@@ -191,6 +191,12 @@ read -r -a ANDRIS_EXTRA <<< "${ANDRIS_ARGS:-}"
 GUEST_VGA="${GUEST_VGA:-virtio}"
 TC=/usr/sbin/tc
 ETHTOOL=/usr/sbin/ethtool
+
+# keydraw-latency.py's exit codes for the two probe failures, which mean
+# opposite things and so get different markers below. Its copy of these
+# numbers is the original; test_shaped_link_tools.py holds the two in step.
+KEYDRAW_RIG_FAULT=3
+KEYDRAW_PROBE_UNANSWERED=4
 
 SERVER_IP=10.77.0.1
 CLIENT_IP=10.77.0.2
@@ -666,8 +672,20 @@ run_case() {
     for pid in "${server_pids[@]}"; do
         stop_pid "${pid}"
     done
-    if [ "${rc}" -ne 0 ]; then
+    # A marker per outcome, because the repeat's directory is all the
+    # summary has. A missing rect patch is a rig fault and an unanswered
+    # probe on a slow link is usually a measurement of the link; the rig
+    # fault shares setup-failed with other failures, so what tells them apart
+    # is the log's last line, which each marker holds.
+    if [ "${rc}" -eq "${KEYDRAW_RIG_FAULT}" ]; then
+        log "keydraw-latency.py found no rect patch in ryll; the run is invalid"
+        tail -n 1 "${out}/keydraw.log" > "${out}/setup-failed"
+    elif [ "${rc}" -eq "${KEYDRAW_PROBE_UNANSWERED}" ]; then
+        log "the probe key press went unanswered; see ${out}/keydraw.log"
+        tail -n 1 "${out}/keydraw.log" > "${out}/probe-unanswered"
+    elif [ "${rc}" -ne 0 ]; then
         log "keydraw-latency.py failed (rc ${rc}); see ${out}/keydraw.log"
+        tail -n 1 "${out}/keydraw.log" > "${out}/setup-failed"
     fi
     sleep 1
 }

@@ -442,6 +442,15 @@ plain text. This matters for anything that parses the log — with colour on,
 `tracing` renders a structured field as `name<esc>[0m<esc>[2m=<esc>[0mvalue`,
 so a search for a literal `name=` finds nothing at all.
 
+Every relayed channel logs exactly one `relay ended` line when it finishes,
+carrying its `connection_ref`. A client that drops its TCP connection without
+a TLS `close_notify` ends routinely: the line stays at INFO and names the
+cause in a `reason=` field, because ryll's client does this on every channel
+of every session and a lane full of WARNs that mean nothing hides the one
+that does not. `relay ended with error`, at WARN with an `error=` field, is
+therefore a relay fault: a write that failed, a frame the policy refused, or
+a stream that broke in some other way.
+
 ## Security Considerations
 
 ### Token Validation

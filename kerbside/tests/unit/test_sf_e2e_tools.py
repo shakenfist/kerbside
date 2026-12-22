@@ -1,12 +1,16 @@
 import ast
+import importlib.util
 import os
 import re
 import subprocess
 import tempfile
 import uuid
 from pathlib import Path
+from unittest import mock
 
 import testtools
+
+from kerbside.tests.unit import test_systemd_units
 
 
 # The sf-e2e lane's helpers live in tools/sf-e2e/ (outside the importable
@@ -19,6 +23,14 @@ import testtools
 _TOOLS = Path(__file__).resolve().parents[3] / 'tools' / 'sf-e2e'
 
 _DRIVERS = ('drive-adversarial.py', 'drive-happy-path.py')
+
+# check-unit-sandbox.py is the exception to the rule above: it is stdlib
+# only, so it imports here, and its comparison of what a unit asks for with
+# what systemd applied is logic worth running rather than reading.
+_CHECK_SANDBOX = _TOOLS / 'check-unit-sandbox.py'
+_spec = importlib.util.spec_from_file_location('sf_e2e_check_sandbox', _CHECK_SANDBOX)
+check_sandbox = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_sandbox)
 
 
 def _source(filename):
@@ -250,3 +262,170 @@ class SfE2eGatherRedactionTestCase(testtools.TestCase):
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertNotIn('sf-daemons.journal', gathered)
         self.assertNoSecret(gathered)
+
+
+# What `systemctl show` prints for a unit whose sandbox systemd applied
+# whole, in the shapes systemd reports rather than the shapes the unit asks
+# in: capability names lowercased, address families reordered, and the
+# syscall set expanded. Taken from a real systemd 257.
+_APPLIED = {
+    'NoNewPrivileges': 'yes',
+    'CapabilityBoundingSet': '',
+    'ProtectSystem': 'strict',
+    'ProtectHome': 'yes',
+    'PrivateTmp': 'yes',
+    'PrivateDevices': 'yes',
+    'RestrictAddressFamilies': 'AF_INET AF_INET6 AF_NETLINK AF_UNIX',
+    'SystemCallFilter': '_llseek _newselect accept accept4 access brk',
+}
+
+
+def _asked():
+    """What the role's units ask for, as check-unit-sandbox.py reads them."""
+    return {directive: value for directive, _, value in
+            (line.partition('=') for line in test_systemd_units.SANDBOX)}
+
+
+class SfE2eSandboxCheckTestCase(testtools.TestCase):
+    def test_it_checks_the_directives_the_unit_text_test_holds(self):
+        """The two tests must cover the same set.
+
+        test_systemd_units.py proves the directives are in the unit text;
+        this script proves systemd applied them. A directive in one and not
+        the other is hardening that only half the project checks.
+        """
+        self.assertEqual(
+            {line.partition('=')[0] for line in test_systemd_units.SANDBOX},
+            set(check_sandbox.CHECKS))
+
+    def test_the_lane_runs_it(self):
+        # A check no workflow calls catches nothing.
+        workflow = (Path(__file__).resolve().parents[3] / '.github' / 'workflows'
+                    / 'sf-e2e-functional.yml').read_text()
+        self.assertIn('check-unit-sandbox.py', workflow)
+
+    def test_a_sandbox_systemd_applied_in_full_passes(self):
+        self.assertEqual([], check_sandbox.mismatches(_asked(), _APPLIED))
+
+    def test_a_directive_systemd_dropped_is_reported(self):
+        # The failure this exists for: systemd does not know the directive,
+        # so it reports no such property and starts the unit anyway.
+        applied = dict(_APPLIED)
+        del applied['NoNewPrivileges']
+        found = check_sandbox.mismatches(_asked(), applied)
+        self.assertEqual(1, len(found), found)
+        self.assertIn('no such property', found[0])
+
+    def test_a_directive_missing_from_the_unit_is_reported(self):
+        asked = _asked()
+        del asked['ProtectSystem']
+        found = check_sandbox.mismatches(asked, _APPLIED)
+        self.assertEqual(['ProtectSystem is not in the unit at all'], found)
+
+    def test_a_weakened_value_is_reported(self):
+        applied = dict(_APPLIED, ProtectSystem='full', PrivateDevices='no')
+        found = check_sandbox.mismatches(_asked(), applied)
+        self.assertEqual(2, len(found), found)
+
+    def test_an_inherited_capability_set_is_reported(self):
+        # CapabilityBoundingSet= asks for nothing; a dropped directive
+        # leaves the inherited set, which is not nothing.
+        applied = dict(_APPLIED, CapabilityBoundingSet='cap_chown cap_kill')
+        found = check_sandbox.mismatches(_asked(), applied)
+        self.assertEqual(1, len(found), found)
+        self.assertIn('CapabilityBoundingSet', found[0])
+
+    def test_an_unexpanded_syscall_filter_is_reported(self):
+        applied = dict(_APPLIED, SystemCallFilter='   ')
+        found = check_sandbox.mismatches(_asked(), applied)
+        self.assertEqual(1, len(found), found)
+        self.assertIn('applied nothing', found[0])
+
+    def test_systemd_reformatting_is_not_a_mismatch(self):
+        """systemd answers in its own shapes, which must not read as drift."""
+        applied = dict(
+            _APPLIED,
+            NoNewPrivileges='true',
+            RestrictAddressFamilies='AF_UNIX AF_NETLINK AF_INET6 AF_INET')
+        self.assertEqual([], check_sandbox.mismatches(_asked(), applied))
+
+    def test_the_last_assignment_wins_as_it_does_for_systemd(self):
+        # `systemctl cat` prints drop-ins after the fragment, in the order
+        # systemd applies them.
+        text = ('# /etc/systemd/system/kerbside-api.service\n'
+                '[Service]\n'
+                'ProtectSystem=strict\n'
+                '\n'
+                '# /etc/systemd/system/kerbside-api.service.d/local.conf\n'
+                '[Service]\n'
+                'ProtectSystem=no\n')
+        self.assertEqual('no',
+                         check_sandbox.unit_directives(text)['ProtectSystem'])
+
+    def test_a_drop_in_adds_to_a_list_directive_and_an_empty_one_resets_it(self):
+        text = ('[Service]\n'
+                'RestrictAddressFamilies=AF_UNIX AF_INET\n'
+                '[Service]\n'
+                'RestrictAddressFamilies=AF_PACKET\n')
+        self.assertEqual('AF_UNIX AF_INET AF_PACKET',
+                         check_sandbox.unit_directives(text)['RestrictAddressFamilies'])
+        text += '[Service]\nRestrictAddressFamilies=\nRestrictAddressFamilies=AF_UNIX\n'
+        self.assertEqual('AF_UNIX',
+                         check_sandbox.unit_directives(text)['RestrictAddressFamilies'])
+
+    def test_an_empty_capability_set_must_be_applied_empty(self):
+        asked = _asked()
+        asked['CapabilityBoundingSet'] = ''
+        applied = dict(_APPLIED)
+        applied['CapabilityBoundingSet'] = 'cap_net_admin'
+        self.assertEqual(1, len(check_sandbox.mismatches(asked, applied)))
+
+    def test_a_unit_that_is_not_installed_is_reported_not_raised(self):
+        error = subprocess.CalledProcessError(1, 'systemctl', stderr='No files found\n')
+        with mock.patch.object(check_sandbox, '_run', side_effect=error):
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual(1, len(found))
+        self.assertIn('not installed', found[0])
+
+    def test_check_unit_asks_systemd_for_exactly_the_checked_properties(self):
+        unit_text = '[Service]\n' + '\n'.join(test_systemd_units.SANDBOX) + '\n'
+        shown = '\n'.join(f'{k}={v}' for k, v in _APPLIED.items()) + '\n'
+        with mock.patch.object(check_sandbox, '_run', side_effect=[unit_text, shown]) as run:
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual([], found)
+        self.assertEqual(
+            [mock.call(['systemctl', 'cat', 'kerbside-api.service']),
+             mock.call(['systemctl', 'show', '--property=' + ','.join(check_sandbox.CHECKS),
+                        'kerbside-api.service'])],
+            run.call_args_list)
+
+    def test_a_systemctl_show_failure_is_reported_not_raised(self):
+        unit_text = '[Service]\n' + '\n'.join(test_systemd_units.SANDBOX) + '\n'
+        error = subprocess.CalledProcessError(1, 'systemctl', stderr='Unknown property\n')
+        with mock.patch.object(check_sandbox, '_run', side_effect=[unit_text, error]):
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual(1, len(found))
+        self.assertIn('systemctl show failed', found[0])
+
+    def test_directives_outside_the_service_section_are_ignored(self):
+        text = ('[Unit]\n'
+                'ProtectSystem=strict\n'
+                '[Service]\n'
+                'NoNewPrivileges=yes\n')
+        self.assertEqual({'NoNewPrivileges': 'yes'},
+                         check_sandbox.unit_directives(text))
+
+    def test_the_role_units_ask_for_every_checked_directive(self):
+        """Rendered from the role's defaults, as test_systemd_units does.
+
+        A check for a directive the units do not carry would fail the lane
+        on every run, which is the other way for this to be useless.
+        """
+        if (test_systemd_units._ROLE is None
+                or not os.path.isdir(test_systemd_units._ROLE)):
+            self.skipTest('the role is not in this tree')
+        for unit in test_systemd_units.UNITS:
+            text = test_systemd_units._render(unit, test_systemd_units.OVERRIDES)
+            asked = check_sandbox.unit_directives(text)
+            for directive in check_sandbox.CHECKS:
+                self.assertIn(directive, asked, f'{unit} does not set {directive}')

@@ -71,24 +71,28 @@ The workflow runs, in order:
 
 Then, over SSH on the primary:
 
-4. `import-instance.sh` — creates namespaces `vdie2e` and `vdie2e-other`,
+4. `check-unit-sandbox.py` — asks systemd what it applied to the two
+   units, rather than trusting their text, and fails the lane on a
+   sandbox directive systemd dropped. Runs with the host python, as
+   root is not needed to read unit properties. See docs/testing.md.
+5. `import-instance.sh` — creates namespaces `vdie2e` and `vdie2e-other`,
    uploads the Sextant qcow2 as a shared image, and boots a UEFI + SPICE
    instance from it in `vdie2e`. `vdie2e-other` stays empty: it is the
    namespace the adversarial cross-namespace case asks with. Both
    namespace fixtures live here because creating a namespace needs the
    cluster's deploy key from `/etc/sf/sfrc`, which the drivers are not
    given. Emits `/tmp/sf-e2e/instance.env`.
-5. `drive-happy-path.py` — waits for kerbside's scrape to pick up the
+6. `drive-happy-path.py` — waits for kerbside's scrape to pick up the
    console, mints + exchanges the token (one client call returns the
    `.vv`), drives a proxied SPICE session with `ryll --headless`, reuses
    `../direct-qemu/smoke-client.py` (surfaces + screenshot) and
    `../direct-qemu/wait-for-banner.sh` (Sextant boot banner via SF console
    data), asserts a session audit row exists, and that terminating the
    console removes the session.
-6. `drive-adversarial.py` — five asserted rejections against the live app:
+7. `drive-adversarial.py` — five asserted rejections against the live app:
    replay, expired, wrong audience, unknown kid, and a cross-namespace
    mint attempt. It authenticates to Shaken Fist only as the two
-   namespaces step 4 made, never with a system-namespace key: the
+   namespaces step 5 made, never with a system-namespace key: the
    `kerbside` scrape credential the deploy mints is read-only, so
    borrowing it for the cross-namespace fixture used to 403
    (kerbside#697).

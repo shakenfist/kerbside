@@ -20,6 +20,14 @@ with qemu's 30 ms display refresh timer.
 Outputs, under --output-prefix:
   <prefix>.csv   one latency per line, in seconds (the loadtest format)
   <prefix>.json  counts, timeouts, dropped events, draw event totals
+
+Exit codes, which run-matrix.sh turns into a marker in the repeat's
+directory, because the two probe failures below mean opposite things:
+  3  the rig is wrong: ryll has no rect patch, so every repeat in the
+     run is invalid
+  4  the probe key press went unanswered, which on a slow link is
+     usually a measurement of the link rather than a fault
+  1  anything else
 """
 
 # audit-allow-print: this is a measurement CLI -- run-matrix.sh captures
@@ -32,6 +40,18 @@ import socket
 import sys
 import threading
 import time
+
+
+# Exit codes run-matrix.sh reads; it carries its own copy of these numbers
+# and test_shaped_link_tools.py holds the two in step.
+EXIT_RIG_FAULT = 3
+EXIT_PROBE_UNANSWERED = 4
+
+
+def _die(code, message):
+    """Say why on stderr and exit with `code`, which run-matrix.sh reads."""
+    print(message, file=sys.stderr)
+    sys.exit(code)
 
 
 def _parse_args():
@@ -153,10 +173,13 @@ def main():
     probe_us = press(c, args.scancode)
     if c.wait_box_draw_after(probe_us, args.timeout) is None:
         if c.missing_rect:
-            sys.exit('surface_drawn has no rect field: ryll lacks '
-                     'ryll-surface-drawn-rect.patch (see build-ryll.sh)')
-        sys.exit(f'the probe key press drew nothing in the key box within '
-                 f'{args.timeout:.0f}s; is the keydraw guest running?')
+            _die(EXIT_RIG_FAULT,
+                 'surface_drawn has no rect field: ryll lacks '
+                 'ryll-surface-drawn-rect.patch (see build-ryll.sh)')
+        _die(EXIT_PROBE_UNANSWERED,
+             f'the probe key press drew nothing in the key box within '
+             f'{args.timeout:.0f}s; the link may be too slow to deliver its '
+             f'draw, or the keydraw guest is not running')
     time.sleep(random.uniform(args.interval_min, args.interval_max))
 
     samples = []
