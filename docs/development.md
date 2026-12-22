@@ -1184,6 +1184,29 @@ spelling either threshold out, or a pattern is added to either exclude
 file. It is a manual proof and no CI lane runs it. What
 CI enforces is the unit test.
 
+## Paths from one machine
+
+No tracked file names an absolute path that exists on one developer's
+workstation. A default like that works for its author and fails for
+every other checkout -- and fails silently where the path happens to
+exist and hold something else. Derive the path instead, usually from
+the script's own location, and let the validation name what it tried.
+
+Two things enforce it: the `developer-paths` pre-commit hook, which is
+the fast local signal, and
+`kerbside/tests/unit/test_developer_paths.py`, which reads the hook's
+own pattern and sweeps every tracked file, so `tox -e py3` gates the
+merge for a branch pushed with `--no-verify`.
+
+The hook matches the fleet's two workstation roots literally rather
+than a general `/home/<user>/`, because the CI images use
+`/home/debian/` for real -- `functional-tests.yml` reads an ansible
+inventory from there. `docs/plans/` is exempt: plans are dated records
+of the tree as it was, and several are retired and pinned by sha, so
+rewriting one falsifies the record. Widening the exemptions any
+further fails the test, which asserts that an ordinary file is still
+read.
+
 ## Dependency pinning
 
 Indirect (transitive) dependencies are pinned in `pyproject.toml`
