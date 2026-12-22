@@ -353,11 +353,6 @@ pub fn backend_channel_caps(client_channel_caps: &[u32]) -> Vec<u32> {
     client_channel_caps.to_vec()
 }
 
-/// Capability bit numbers set in `offered` but not in `granted`.
-///
-/// Used to spot a backend that lacks a capability Kerbside already
-/// offered the client: bit `n` of word `w` is reported as `32 * w + n`,
-/// the numbering spice-protocol's `SPICE_*_CAP_*` enums use.
 /// The bit numbers set in `words`, in [`missing_caps`]' numbering.
 ///
 /// A capability set with nothing granted against it is every bit it
@@ -366,6 +361,11 @@ pub fn cap_bits(words: &[u32]) -> Vec<u32> {
     missing_caps(words, &[])
 }
 
+/// Capability bit numbers set in `offered` but not in `granted`.
+///
+/// Used to spot a backend that lacks a capability Kerbside already
+/// offered the client: bit `n` of word `w` is reported as `32 * w + n`,
+/// the numbering spice-protocol's `SPICE_*_CAP_*` enums use.
 pub fn missing_caps(offered: &[u32], granted: &[u32]) -> Vec<u32> {
     let mut missing = Vec::new();
     for (word_index, word) in offered.iter().enumerate() {
