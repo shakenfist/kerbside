@@ -316,19 +316,11 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/files/kerbside-check-sources.py",
-      "author": "mikal"
-    },
-    {
       "path": "ansible/roles/kerbside/files/kerbside-host-subject.py",
       "author": "mikal"
     },
     {
       "path": "ansible/roles/kerbside/files/kerbside-ready.py",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/files",
       "author": "mikal"
     },
     {

@@ -93,10 +93,6 @@
       "sha": "654ab2fceff5b0d89e55b5c41cc8666e68fb344f",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/files/kerbside-check-sources.py": {
-      "sha": "231c26f175ef7a57da5b28949c52d1cf1c8b7680",
-      "date": "2026-11-24"
-    },
     "ansible/roles/kerbside/files/kerbside-host-subject.py": {
       "sha": "4cbdd9643cd51477cc4edf782be142c51dae92d5",
       "date": "2026-11-24"
