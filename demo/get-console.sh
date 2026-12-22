@@ -149,7 +149,7 @@ docker compose exec -T kerbside bash -c '
 # the TLS leg is broken: the console still appears, so it looks fine.
 #
 # Checking that the .vv merely *contains* tls-port= and ca= would not
-# catch that: kerbside emits both unconditionally (api.py:481,483),
+# catch that: kerbside emits both unconditionally (_vv_response in api.py),
 # working listener or not.
 #
 # Hence two halves, over two ports that are not the same number. The

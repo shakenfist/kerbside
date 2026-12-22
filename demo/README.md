@@ -48,7 +48,7 @@ docker compose down -v    # removes the containers, the database, the
 
 `docker compose logs -f kerbside` shows both kerbside processes.
 The web UI is on <http://127.0.0.1:13002>, unless you moved it (see "If
-port 5900 is already taken"). Log in as `admin`, with the password the
+a published port is already taken"). Log in as `admin`, with the password the
 stack generated on first start:
 
 ```bash
@@ -163,7 +163,7 @@ metadata in the build context, so it must be run from an ordinary
 clone rather than a `git worktree`. `demo/Dockerfile` explains why,
 and issue #326 tracks the underlying packaging fragility.
 
-## If port 5900 is already taken
+## If a published port is already taken
 
 The demo publishes `127.0.0.1:5900`, the conventional VNC port, so a
 desktop running a VNC server makes `docker compose up` fail with
