@@ -32,7 +32,7 @@ import subprocess
 import sys
 import time
 
-sys.path.insert(0, os.path.join(
+sys.path.append(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from ryll_client import RyllClient, RyllError  # noqa: E402
@@ -56,17 +56,23 @@ def _parse_args():
     return p.parse_args()
 
 
+# Generous: the socket is local to ryll, but the most heavily shaped matrix cell
+# can leave the guest slow to repaint.
+SCREENSHOT_TIMEOUT = 120.0
+KEY_TIMEOUT = 30.0
+
+
 def screenshot(client):
     """The surface as PNG bytes, from the shared client's screenshot verb."""
-    result = client.call('screenshot', {'format': 'png'}, timeout=30.0)
+    result = client.call('screenshot', {'format': 'png'}, timeout=SCREENSHOT_TIMEOUT)
     return base64.b64decode(result['data_base64'])
 
 
 def press(client, scancode):
     """Press and release one key, 50 ms apart as the guest expects."""
-    client.send_key(scancode, state='down')
+    client.send_key(scancode, state='down', timeout=KEY_TIMEOUT)
     time.sleep(0.05)
-    client.send_key(scancode, state='up')
+    client.send_key(scancode, state='up', timeout=KEY_TIMEOUT)
 
 
 def serial_has(path, text):
@@ -95,8 +101,12 @@ def main():
     try:
         client.connect()
         client.hello(client_name='kerbside-shaped-link-quality')
+        capture(client, args)
     except RyllError as exc:
-        sys.exit(f'hello failed: {exc}')
+        sys.exit(f'control socket failed: {exc}')
+
+
+def capture(client, args):
     record = {}
 
     record['mid_ts'] = time.time()

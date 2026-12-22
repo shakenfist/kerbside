@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-sys.path.insert(0, os.path.join(
+sys.path.append(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import launch_ryll  # noqa: E402
@@ -169,7 +169,8 @@ def main():
     pump = _ConsoleDataPump(client, instance_uuid, serial_log)
     pump.start()
     try:
-        run_smoke_client(smoke_client, sock_path, _log)
+        run_smoke_client(smoke_client, sock_path, _log,
+                         log_file=os.path.join(run_dir, 'smoke-client.log'))
         _assert_banner(wait_for_banner, serial_log)
 
         # 3. Assert a session audit row exists.

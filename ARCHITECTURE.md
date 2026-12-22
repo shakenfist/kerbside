@@ -412,13 +412,13 @@ demo/                  # Three-container compose demo: MariaDB, a
                        #   running both processes. The worked example
                        #   behind docs/installation.md
 tools/                 # Utility scripts (incl. run-tempest-tests)
-  lib/                 # Sourced and imported by the scripts above
-                       #   them, so one copy is the only copy
+  lib/                 # Sourced and imported by the scripts below,
+                       #   so one copy is the only copy
     proxy-version.sh   # Derive and stamp the proxy wheel's version
     ryll_client.py     # Import path to the one control-socket client
-    e2e.py             # What every lane driver does the same way: the
-                       #   env file, the JWT mint, the log tail, the
-                       #   ryll launch, the smoke-client run
+    e2e.py             # Lane-driver helpers every e2e driver shares: env
+                       #   file, JWT mint, log tail, ryll launch,
+                       #   smoke-client run
   direct-qemu/         # Direct-QEMU CI lane glue scripts
     generate-tls.sh    # Mint ephemeral self-signed CA + proxy cert
     start-qemu.sh      # Launch a QEMU guest with SPICE + OVMF

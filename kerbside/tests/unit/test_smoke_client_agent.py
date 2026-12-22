@@ -228,9 +228,11 @@ class HelloChecksTheMajorVersionTestCase(testtools.TestCase):
             self.skipTest('not running from a repository checkout')
         self.smoke = _load('tools', 'direct-qemu', 'smoke-client.py')
 
-    def _hello(self, protocol_version):
+    def _hello(self, protocol_version, error=None):
         class _Client:
             def hello(self, client_name=None, timeout=None):
+                if error is not None:
+                    raise error
                 return {'server_name': 'ryll',
                         'protocol_version': protocol_version}
 
@@ -253,6 +255,15 @@ class HelloChecksTheMajorVersionTestCase(testtools.TestCase):
         code, stderr = self._hello('2.0')
         self.assertEqual(1, code)
         self.assertIn('expected protocol major version 1', stderr)
+
+    def test_a_busy_socket_is_a_harness_fault(self):
+        """Exit 2, which the lane reads as the harness and not the product."""
+        error = self.smoke.RyllRpcError('busy', 'in use', 'hello')
+        self.assertEqual(2, self._hello('1.0', error=error)[0])
+
+    def test_a_refused_hello_is_an_assertion_failure(self):
+        error = self.smoke.RyllRpcError('protocol_version_mismatch', 'no', 'hello')
+        self.assertEqual(1, self._hello('1.0', error=error)[0])
 
     def test_a_malformed_version_is_refused(self):
         """And named as malformed, not as the wrong major version."""

@@ -16,7 +16,7 @@
 # tag -- so every caller checks for empty and says what to pass instead.
 proxy_version_from_scm() {
     local repo_root="$1"
-    { cd "${repo_root}" && python3 -m setuptools_scm; } 2>/dev/null || true
+    ( cd "${repo_root}" && python3 -m setuptools_scm ) 2>/dev/null || true
 }
 
 # The public version, with any PEP 440 local segment (`+g1234abcd`) removed.

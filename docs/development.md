@@ -868,9 +868,10 @@ Three things about it only matter while developing:
   release-stamped tree. All three scripts derive the version and read
   and write that marker through `tools/lib/proxy-version.sh`, so they
   cannot disagree about whether a tree is stamped. A unit test pins the
-  floor's dev-inclusive property. `find_proxy_bin()` still prefers `KERBSIDE_PROXY_BIN` and
-  the cargo build tree for local work, and the daemon compares the
-  binary's gRPC contract hash against its own at launch either way.
+  floor's dev-inclusive property. `find_proxy_bin()` still prefers
+  `KERBSIDE_PROXY_BIN` and the cargo build tree for local work, and the
+  daemon compares the binary's gRPC contract hash against its own at
+  launch either way.
   A change to `kerbside/rpc/kerbside.proto` therefore means the daemon
   and the proxy binary are upgraded together: a binary built from a
   different proto is refused at launch.

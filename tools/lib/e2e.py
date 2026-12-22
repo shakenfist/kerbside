@@ -14,7 +14,7 @@ redaction. This module holds only what every lane does the same way.
 
 Imported through a path shim, as ``tools/lib/ryll_client.py`` is::
 
-    sys.path.insert(0, os.path.join(
+    sys.path.append(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
     from e2e import load_env_file, make_logger
 
@@ -115,7 +115,8 @@ def launch_ryll(ryll_bin, vv_path, sock_path, stdout_path, stderr_path, log,
     """Launch ryll headless and wait for its control socket.
 
     Returns ``(proc, logs)``, where ``logs`` are the parent's copies of the
-    child's output files: the caller closes them when it reaps ryll.
+    child's output files. A driver that launches one ryll and exits may
+    ignore them; one that launches several closes them when it reaps ryll.
 
     ryll exits its event loop the moment the SPICE connection task
     finishes, which also unlinks the control socket, so a missing socket
@@ -185,6 +186,9 @@ def run_smoke_client(smoke_client, sock_path, log, require_agent=False,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     except subprocess.TimeoutExpired as exc:
         # text=True above, so partial output is already str.
+        if log_file is not None:
+            with open(log_file, 'w') as f:
+                f.write(exc.output or '')
         log('  smoke-client.py output:\n%s' % _shown(exc.output, transform))
         raise SystemExit(
             'smoke-client.py did not finish within %ds, which is longer '

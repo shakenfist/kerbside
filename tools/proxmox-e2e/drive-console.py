@@ -140,7 +140,7 @@ import sys
 import time
 import urllib.parse
 
-sys.path.insert(0, os.path.join(
+sys.path.append(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import launch_ryll  # noqa: E402
@@ -224,10 +224,6 @@ PIN_REJECTION_NEEDLE = 'TLS: rejecting certificate: pinned host_subject'
 # tracing's default format starts each line with an RFC 3339 UTC time.
 _LINE_TIME = re.compile(r'^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d+)?Z\s')
 _FIELD = r'(?:^|\s){}=(\S+)'
-
-# tracing renders a structured field with SGR escapes when colour is on.
-# The proxy disables colour unless its stdout is a terminal, but strip them
-# on read rather than trusting the writer (issue #272).
 
 # The daemon log's info line for a guest skipped for having no SMBIOS UUID.
 # Keep in step with ProxmoxSource.__call__ in kerbside/sources/proxmox.py.

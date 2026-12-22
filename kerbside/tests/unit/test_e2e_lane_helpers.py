@@ -364,6 +364,15 @@ class RunSmokeClientTestCase(testtools.TestCase):
         self.assertIn('did not finish within', str(error))
         self.assertIn('wedged', str(error))
 
+    def test_a_wedged_client_still_leaves_its_log_file(self):
+        log_file = os.path.join(self.workdir.name, 'smoke.log')
+        self.assertRaises(
+            SystemExit, self._call,
+            self._run(timeout_after=300, stdout='partial'),
+            timeout=300, log_file=log_file)
+        with open(log_file) as f:
+            self.assertEqual('partial', f.read())
+
     def test_the_output_is_written_where_asked(self):
         log_file = os.path.join(self.workdir.name, 'smoke.log')
         self._call(self._run(stdout='[smoke] all checks passed\n'),

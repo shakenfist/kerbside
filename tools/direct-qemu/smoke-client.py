@@ -39,7 +39,7 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(
+sys.path.append(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from ryll_client import (  # noqa: E402
@@ -68,7 +68,8 @@ def _check_hello(client: RyllClient) -> None:
         result = client.hello(client_name='kerbside-ci-smoke')
     except RyllRpcError as exc:
         print(f'[smoke] ERROR: hello failed: {exc}', file=sys.stderr)
-        sys.exit(1)
+        # A contended socket is a harness fault (2), not a refusal by the product (1).
+        sys.exit(2 if exc.code == 'busy' else 1)
     proto = result.get('protocol_version', '')
     try:
         major = parse_protocol_version(proto)[0]
