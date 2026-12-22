@@ -1198,14 +1198,24 @@ the fast local signal, and
 own pattern and sweeps every tracked file, so `tox -e py3` gates the
 merge for a branch pushed with `--no-verify`.
 
-The hook matches the fleet's two workstation roots literally rather
-than a general `/home/<user>/`, because the CI images use
+The hook matches this fleet's two Linux workstation roots literally
+rather than a general `/home/<user>/`, because the CI images use
 `/home/debian/` for real -- `functional-tests.yml` reads an ansible
-inventory from there. `docs/plans/` is exempt: plans are dated records
+inventory from there. The macOS home root needs no such care and is
+matched in general, since no image in the fleet has one. The gap that
+leaves is a contributor whose home is some third Linux path: the hook
+will not catch them, and the review that reads their patch is what
+does.
+
+The hook's own file is the only place the matched roots are spelled
+out. Naming one anywhere else -- in this file, or in a test fixture --
+is itself a workstation path in a tracked file, so
+`test_the_pattern_catches_each_workstation_root` assembles its samples
+from pieces rather than writing them. `docs/plans/` is exempt: plans are dated records
 of the tree as it was, and several are retired and pinned by sha, so
-rewriting one falsifies the record. Widening the exemptions any
-further fails the test, which asserts that an ordinary file is still
-read.
+rewriting one falsifies the record. A blanket widening of the
+exemptions fails the test, which asserts by behaviour that a handful
+of ordinary files are still read.
 
 ## Dependency pinning
 

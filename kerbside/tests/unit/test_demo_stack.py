@@ -165,6 +165,7 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                 compose, re.MULTILINE)
             self.assertIsNotNone(
                 match, '%s should advertise the published port' % setting)
+            self.assertIn(variable, published, 'the compose publish no longer reads ${%s}' % variable)
             self.assertEqual(
                 variable, match.group(1),
                 '%s advertises %s, but the publish reads %s'
@@ -193,6 +194,7 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                  ('KERBSIDE_DEMO_HOST_API_PORT',))):
             text = _require(*parts)
             for variable in variables:
+                self.assertIn(variable, published, 'the compose publish no longer reads ${%s}' % variable)
                 match = re.search(
                     r'\$\{%s:-([0-9]+)\}' % variable, text)
                 self.assertIsNotNone(
@@ -207,10 +209,8 @@ class DemoStackCouplingTestCase(testtools.TestCase):
     def test_the_readme_documents_every_port_setting(self):
         """A setting nobody is told about is not a setting.
 
-        The paragraph this replaced told the reader to write a compose
-        override with an `!override` tag and set two more variables by
-        hand, so the table is the whole of the fix as far as an
-        evaluator is concerned.
+        The README table is the only place an evaluator learns these
+        settings exist.
         """
         readme = _require('demo', 'README.md')
         published = _published_ports(_require('demo', 'docker-compose.yml'))

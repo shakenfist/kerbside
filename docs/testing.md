@@ -235,6 +235,18 @@ in this repository: the tier's target list does not carry the demo
 lane. Its own silence is covered by `nightly-watchdog.yml`, which is
 what notices a cron GitHub has disabled for repository inactivity.
 
+Both modes publish on moved host ports --
+`KERBSIDE_DEMO_HOST_API_PORT=23002`,
+`KERBSIDE_DEMO_HOST_SPICE_TLS_PORT=15900` and
+`KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT=15901`, set in the job's `env`.
+The defaults are what a developer gets locally and are covered there;
+what nothing else covers is a moved port, where a host-side port used
+in place of a container-side one stops working. Inside the container
+the proxy still binds 5900/5901 and gunicorn 13002 whatever those say,
+so the two numbers differ for the whole run and anything that confuses
+them fails the lane. `kerbside/tests/unit/test_demo_stack.py` asserts
+the same wiring textually; this is what exercises it.
+
 The demo's shell scripts are linted by `tox -e shellcheck` in
 `sanity_checks`, not in the demo lane. The lane's path filter would
 leave `tools/`, which holds most of the repository's shell, unchecked

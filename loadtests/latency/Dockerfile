@@ -2,8 +2,11 @@
 FROM debian:trixie AS runtime
 
 # Python 3 and the venv module, jq/wget for the makeconsole.sh
-# provisioning logic, and the shared libraries the released ryll binary
-# links against. Everything else arrives through pip, below.
+# provisioning logic, git because `pip install -e /srv/kerbside` derives
+# the version through setuptools_scm, which reads the .git that
+# .dockerignore deliberately keeps in the context, and the shared
+# libraries the released ryll binary links against. Everything else
+# arrives through pip, below.
 #
 # libasound2t64 is not optional and is not about audio: the published
 # binary is built with ryll's default features, so libasound.so.2 is a
@@ -23,8 +26,6 @@ RUN apt-get update && \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /srv
-
 # Everything python goes in a virtualenv, and the virtualenv goes first
 # on PATH. The alternative, pip --break-system-packages into Debian's
 # dist-packages, had stopped working: openstacksdk wants a newer
@@ -43,15 +44,12 @@ ENV PATH="/srv/venv/bin:${PATH}"
 # orchestrator needs control-socket protocol 1.1 or newer for
 # surface_drawn, which every release provides; bump this pin as
 # releases land, and see docs/testing.md under "Ryll".
-RUN pip install ryll==0.4.0
+RUN pip install ryll==0.4.0 && ryll --version
 
-# The OpenStack clients, from pinned releases rather than editable
-# installs of unpinned clones of both default branches, inherited from
-# the original single-stage Dockerfile. `openstack console url show
+# The OpenStack clients, from pinned releases. `openstack console url show
 # --spice-direct`, which makeconsole.sh needs and which is the whole
 # reason this loadtest talks to nova, has been in
-# python-openstackclient since 10.7.0, so neither clone was carrying
-# anything a release does not.
+# python-openstackclient since 10.7.0.
 RUN pip install \
     bindep \
     openstacksdk==4.27.0 \
@@ -62,8 +60,8 @@ RUN pip install \
 #
 # bindep.txt names what mysqlclient needs to compile, and it has to
 # compile: it ships no wheel. The apt-get update is not redundant --
-# the install above deletes the package lists -- and the step used to
-# end in `|| true`, which turned "the lists are gone, so none of these
+# the install above deletes the package lists -- and do not end this
+# step in `|| true`: it turns "the lists are gone, so none of these
 # build dependencies landed" into a silent pass and a failure two
 # layers later in the compile.
 ADD . /srv/kerbside

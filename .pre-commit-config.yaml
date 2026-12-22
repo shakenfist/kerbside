@@ -77,17 +77,18 @@ repos:
         exclude: (^|/)plans/
 
   # No path from one developer's workstation (issue #853): it works for
-  # its author and fails for every other checkout. The two roots are
+  # its author and fails for every other checkout. The Linux roots are
   # literal rather than a general /home/<user>/, which the CI images use
-  # for real. kerbside/tests/unit/test_developer_paths.py reads this
-  # pattern and is what gates the merge, since a hook is advisory. See
-  # "Paths from one machine" in docs/development.md.
+  # for real; /Users/ can be general because no image has one.
+  # kerbside/tests/unit/test_developer_paths.py reads this pattern and
+  # is what gates the merge, since a hook is advisory. See "Paths from
+  # one machine" in docs/development.md.
   - repo: local
     hooks:
       - id: developer-paths
         name: No path from one developer's workstation
         language: pygrep
-        entry: '/srv/kasm_profiles/|/home/mikal/'
+        entry: '/srv/kasm_profiles/|/home/mikal/|/Users/'
         types: [text]
         exclude: (^|/)docs/plans/|^\.pre-commit-config\.yaml$
 

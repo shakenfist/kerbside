@@ -78,8 +78,9 @@ it launches share a unix socket (`API_SOCKET_PATH`), and
 `docs/configuration.md` covers that constraint.
 
 **The TLS is genuine, and `get-console.sh` proves it rather than
-assuming it.** The proxy leg uses TLS on port 5900 with a self-signed
-CA generated into a volume at first start. You do not install that CA
+assuming it.** The proxy leg uses TLS on the published TLS port, 5900
+unless you move it, with a self-signed CA generated into a volume at
+first start. You do not install that CA
 anywhere: kerbside embeds it in the `.vv`, along with the certificate
 subject to expect, and `remote-viewer` verifies against it.
 
@@ -180,8 +181,11 @@ Each moves the host side of the mapping only; inside the container the
 ports are unchanged. The proxy writes its advertised port into the
 `.vv`, and that follows these, so the viewer is pointed at the port you
 actually published. The web UI's address moves with the API port;
-`get-console.sh` does not need telling, because it talks to the API
-from inside the container, where nothing moved.
+`get-console.sh` talks to the API from inside the container, where
+nothing moved, but it checks the `.vv` advertises the published TLS
+port, so give it the same `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` you
+started the stack with. `KERBSIDE_DEMO_API_PORT` is the container-side
+gunicorn bind, not a knob for this: leave it alone.
 
 Compose reads them at `up` time, so export them or put them in
 `demo/.env` if you would rather not repeat them.

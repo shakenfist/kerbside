@@ -39,6 +39,17 @@
         "(?<depName>ansible-core|galaxy-importer)==(?<currentValue>[0-9][0-9.]*)"
       ],
       "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "Pick up the pip pins in the latency loadtest Dockerfile. Renovate's dockerfile manager reads FROM lines only, so without this the pins would never move and the image would freeze on one Ryll release.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^loadtests/latency/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "(?<depName>ryll|openstacksdk|python-openstackclient)==(?<currentValue>[0-9][0-9.]*)"
+      ],
+      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [

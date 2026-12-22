@@ -63,6 +63,35 @@ class DeveloperPathTestCase(testtools.TestCase):
             'the %s hook has gone from %s; this test reads its pattern '
             'from there' % (_HOOK_ID, _CONFIG))
 
+    def test_the_pattern_catches_each_workstation_root(self):
+        """The documented rule is wider than any one root.
+
+        The sweep below only proves the tree is clean against whatever
+        pattern the hook carries, so a narrowing would leave it green.
+        These are the roots "Paths from one machine" in
+        docs/development.md promises, and debian's home is the one the
+        CI images use for real, which is why the general form of that
+        root is not matched.
+
+        Each root is spelled in pieces. A literal here would be a
+        workstation path in a tracked file, which is what the sweep
+        below exists to refuse -- it would fail on this file.
+        """
+        pattern = re.compile(_hook(self.root)['entry'])
+
+        for root in ('/srv/kasm' + '_profiles/mikal',
+                     '/home/' + 'mikal',
+                     '/Users' + '/alice'):
+            line = "    source: %s/src/kerbside/sources.yaml" % root
+            self.assertIsNotNone(
+                pattern.search(line),
+                'the hook no longer catches %r' % line)
+
+        self.assertIsNone(
+            pattern.search('    inventory: /home/%s/hosts' % 'debian'),
+            "the hook now catches debian's home directory, which the CI "
+            'images use for real')
+
     def test_the_exemptions_stay_narrow(self):
         """Only plans and the hook's own file are exempt.
 
@@ -105,12 +134,17 @@ class DeveloperPathTestCase(testtools.TestCase):
             if exclude.search(relative):
                 continue
             try:
-                with open(os.path.join(self.root, relative),
-                          encoding='utf-8') as f:
-                    lines = f.readlines()
-            except (UnicodeDecodeError, FileNotFoundError):
-                # Binary, or a submodule or broken symlink: the hook's
-                # `types: [text]` passes over the same files.
+                with open(os.path.join(self.root, relative), 'rb') as f:
+                    # A NUL in the first block is git's own test for a
+                    # binary file; the tree commits disk images.
+                    head = f.read(8192)
+                    if b'\0' in head:
+                        continue
+                    lines = (head + f.read()).decode(
+                        'utf-8').splitlines()
+            except (OSError, UnicodeDecodeError):
+                # Unreadable, or a submodule or broken symlink: the
+                # hook's `types: [text]` passes over the same files.
                 continue
 
             for number, line in enumerate(lines, start=1):
