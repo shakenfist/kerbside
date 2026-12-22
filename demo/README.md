@@ -189,8 +189,8 @@ ports are unchanged. The proxy writes its advertised port into the
 actually published. The web UI's address moves with the API port;
 `get-console.sh` talks to the API from inside the container, where
 nothing moved, but it checks the `.vv` advertises the published TLS
-port, so give it the same `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` you
-started the stack with. `KERBSIDE_DEMO_API_PORT` is the container-side
+ports, which it reads from `docker compose port`, so it follows however
+you set them. `KERBSIDE_DEMO_API_PORT` is the container-side
 gunicorn bind, not a knob for this: leave it alone.
 
 Compose reads them at `up` time, so export them or put them in

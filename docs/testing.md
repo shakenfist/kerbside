@@ -1589,4 +1589,6 @@ docker build . -f loadtests/latency/Dockerfile -t kerbside-latency:latest
 ```
 
 For your convenience, there is also a version of this image at
-https://images.shakenfist.com/testimages/kerbside-latency.tar.gz
+https://images.shakenfist.com/testimages/kerbside-latency.tar.gz, which
+predates the pinned-release build: it carries an unpinned ryll, so
+`docker build` above is what matches this tree.

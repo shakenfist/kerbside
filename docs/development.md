@@ -1196,7 +1196,8 @@ Two things enforce it: the `developer-paths` pre-commit hook, which is
 the fast local signal, and
 `kerbside/tests/unit/test_developer_paths.py`, which reads the hook's
 own pattern and sweeps every tracked file, so `tox -e py3` gates the
-merge for a branch pushed with `--no-verify`.
+merge of a code change pushed with `--no-verify`. A docs-only branch
+skips that job, so it relies on the hook alone.
 
 The hook matches this fleet's two Linux workstation roots literally
 rather than a general `/home/<user>/`, because the CI images use

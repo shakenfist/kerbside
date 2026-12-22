@@ -283,4 +283,4 @@ Claude skills for common tasks are in `.claude/skills/`:
 
 - **kerbside-patches** — upstream patches for OpenStack/Kolla integration
 - **shakenfist** — the Shaken Fist hypervisor platform
-- **shakenfist/ryll** — the Rust SPICE client (built into the loadtest image)
+- **shakenfist/ryll** — the Rust SPICE client (built from source by the functional lanes; the latency loadtest image installs a pinned release)

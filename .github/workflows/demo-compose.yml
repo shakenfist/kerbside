@@ -151,8 +151,8 @@ jobs:
       # -- get-console.sh's advertisement check, lane-assert.sh's /auth
       # call and its `ss` port census, probe-runner.sh's probes -- reads
       # these, and the defaults are what a developer gets locally, so
-      # running the lane off them is the configuration nothing else
-      # covers. It is also the one that catches a host port used where a
+      # running the lane on moved ports is the configuration nothing
+      # else covers. It is also the one that catches a host port used where a
       # container port is meant: inside the container the proxy still
       # binds 5900/5901 and gunicorn 13002, whatever these say.
       KERBSIDE_DEMO_HOST_API_PORT: '23002'

@@ -34,6 +34,11 @@ def _require(*parts):
     return text
 
 
+_NOTHING_PUBLISHED = (
+    'the compose publish lines are no longer 127.0.0.1:${VAR:-default}:'
+    'container, so this test reads nothing')
+
+
 def _published_ports(compose):
     """The host-side variable, its default and the container port.
 
@@ -216,21 +221,20 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                     % (os.path.join(*parts), published[variable][0]))
 
     def test_get_console_reads_the_published_tls_port(self):
-        """get-console.sh holds a host-side and a container-side copy.
+        """get-console.sh asks docker for the host port.
 
-        The host default must match the compose publish, and the port
-        the in-container handshake dials must be the container side of
-        it, which is not the setting.
+        The setting may live in demo/.env, which the script's shell never
+        sees. The port the in-container handshake dials must be the
+        container side of the publish, which is not the setting.
         """
         published = _published_ports(_require('demo', 'docker-compose.yml'))
-        host_default, container_port = published[
+        self.assertTrue(published, _NOTHING_PUBLISHED)
+        _host_default, container_port = published[
             'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT']
         text = _require('demo', 'get-console.sh')
 
-        match = re.search(
-            r'\$\{KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-([0-9]+)\}', text)
-        self.assertIsNotNone(match, 'get-console.sh should read the setting')
-        self.assertEqual(host_default, match.group(1))
+        self.assertIn(
+            'docker compose port kerbside %s' % container_port, text)
 
         match = re.search(r'-e PROBE_PORT=([0-9]+)', text)
         self.assertIsNotNone(match, 'get-console.sh should set PROBE_PORT')
@@ -244,6 +248,7 @@ class DemoStackCouplingTestCase(testtools.TestCase):
         """
         readme = _require('demo', 'README.md')
         published = _published_ports(_require('demo', 'docker-compose.yml'))
+        self.assertTrue(published, _NOTHING_PUBLISHED)
 
         for variable, (default, _container) in published.items():
             self.assertIn(

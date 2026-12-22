@@ -40,7 +40,8 @@ class DeveloperPathTestCase(testtools.TestCase):
     and failed for every other checkout. The pre-commit hook is the
     fast local signal, but a hook is skipped by --no-verify and this
     repository's CI runs its hooks one at a time rather than as a
-    suite. This test is what gates the merge, because tox -e py3 does.
+    suite. This test is what gates the merge of a code change, because tox -e
+    py3 does; a docs-only change skips that job and relies on the hook.
     """
 
     def _tracked_files(self):

@@ -161,12 +161,22 @@ docker compose exec -T kerbside bash -c '
 # host-subject, not by SAN -- ryll's verifier relaxes it too. CA
 # verification stays on.
 echo '[demo] Verifying the TLS leg...'
-want_port="${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}"
+# Ask docker what is published rather than reading the setting: compose
+# honours demo/.env and an override file, which this shell never sees.
+want_port="$(docker compose port kerbside 5900 | sed 's/.*://')"
+if [ -z "${want_port}" ]; then
+    echo '[demo] docker compose reports no published port for 5900.' >&2
+    exit 1
+fi
 advertised_port="$(sed -n 's/^tls-port=//p' "${OUTPUT}" | tr -d '\r')"
-if [ "${advertised_port}" != "${want_port}" ]; then
-    echo "[demo] The .vv advertises TLS port '${advertised_port}', but" \
-         "the published port is ${want_port}, so remote-viewer would" \
-         "be pointed at the wrong port on this host." >&2
+want_plain="$(docker compose port kerbside 5901 | sed 's/.*://')"
+advertised_plain="$(sed -n 's/^port=//p' "${OUTPUT}" | tr -d '\r')"
+if [ "${advertised_port}" != "${want_port}" ] \
+        || [ "${advertised_plain}" != "${want_plain}" ]; then
+    echo "[demo] The .vv advertises TLS port '${advertised_port}' and" \
+         "plaintext port '${advertised_plain}', but the published" \
+         "ports are ${want_port} and ${want_plain}, so remote-viewer" \
+         "would be pointed at the wrong port on this host." >&2
     exit 1
 fi
 docker compose exec -T -e PROBE_PORT=5900 kerbside python3 -c '
