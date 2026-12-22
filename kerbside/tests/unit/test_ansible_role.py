@@ -346,6 +346,7 @@ def _rendered_defaults():
 def _source_fields():
     """Every source field validate's check knows, checked or not."""
     fields = set(check_sources.COMMON_REQUIRED + check_sources.COMMON_TEXT
+                 + check_sources.COMMON_BOOL
                  + check_sources.DRIVER_OPTIONAL + ('consoles',))
     for required in check_sources.TYPE_REQUIRED.values():
         fields.update(required)
@@ -497,6 +498,12 @@ class CheckSourcesScriptTestCase(testtools.TestCase):
             ['source 0: password is not text'],
             self._check('- {source: a, type: shakenfist, url: u, '
                         'username: system, password: true, ca_cert: c}\n'))
+
+    def test_require_host_subject_must_be_a_boolean(self):
+        self.assertEqual(
+            ['source 0: require_host_subject is not true or false'],
+            self._check('- {source: a, type: shakenfist, url: u, username: system, '
+                        "password: p, ca_cert: c, require_host_subject: 'true'}\n"))
 
     def test_json_keeps_a_numeric_credential_a_number(self):
         # As YAML, the rendered 5349 would read back as text; as JSON, the

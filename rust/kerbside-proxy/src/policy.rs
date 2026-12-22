@@ -224,8 +224,16 @@ impl Action {
     }
 }
 
+/// Outcome of the pre-relay channel gate; see [`FirewallPolicy::channel_gate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelGate {
+    Allow,
+    Observe,
+    Deny,
+}
+
 /// Every known SPICE channel type (`ChannelType` discriminants 1..=11), so the
-/// "permit all" default can be built without depending on the crate exposing an
+/// full set can be built without depending on the crate exposing an
 /// iterator.
 const ALL_CHANNELS: [ChannelType; 11] = [
     ChannelType::Main,
@@ -241,18 +249,35 @@ const ALL_CHANNELS: [ChannelType; 11] = [
     ChannelType::Webdav,
 ];
 
+/// The channel types the ryll crate models no message grammar for, so that
+/// [`classify`](crate::allowlist::classify) returns
+/// [`MsgClass::ChannelUnmodeled`](crate::allowlist::MsgClass::ChannelUnmodeled)
+/// for every message on them and the engine can only observe.
+///
+/// They are excluded from the shipped default permitted set, because permitting
+/// a channel the firewall cannot police is a decision a deployment should make
+/// rather than inherit (issue #137). Tunnel is obsolete; Record and Smartcard
+/// are used only by deployments which have turned on audio capture or smartcard
+/// passthrough, and such a deployment names them in `FIREWALL_PERMITTED_CHANNELS`.
+const UNMODELED_CHANNELS: [ChannelType; 3] = [
+    ChannelType::Record,
+    ChannelType::Tunnel,
+    ChannelType::Smartcard,
+];
+
 /// The set of channel types a deployment permits the proxy to relay.
 ///
 /// Represented as a bitmask keyed by the `ChannelType` discriminant (1..=11). A
 /// forbidden channel is denied in `session.rs` before any relay is set up, not
-/// here; the default permits every channel, so that path only fires for a
-/// deployment that restricts `permitted_channels`.
+/// here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PermittedChannels(u16);
 
 impl PermittedChannels {
-    /// Permit every known channel type (the enforcing default; no regression
-    /// versus today's relay, which relays any channel `session.rs` accepts).
+    /// Permit every known channel type, the unmodeled ones included.
+    ///
+    /// This is not the shipped default -- see [`Self::shipped_default`]. It is
+    /// what a deployment gets by naming every channel explicitly.
     pub fn all() -> Self {
         let mut mask = 0u16;
         for ch in ALL_CHANNELS {
@@ -261,17 +286,31 @@ impl PermittedChannels {
         PermittedChannels(mask)
     }
 
+    /// Permit every modeled channel type, and none of the unmodeled ones.
+    ///
+    /// The default a deployment gets when it says nothing. The firewall models
+    /// no message grammar for [`UNMODELED_CHANNELS`], so those are out unless
+    /// a deployment names them.
+    pub fn shipped_default() -> Self {
+        let mut mask = Self::all().0;
+        for ch in UNMODELED_CHANNELS {
+            mask &= !(1u16 << (ch as u16));
+        }
+        PermittedChannels(mask)
+    }
+
     /// Build the permitted set from the `ChannelType` discriminants delivered in
     /// the gRPC `FirewallPolicy`.
     ///
-    /// An EMPTY slice means "permit all" — a deployment that restricts channels
-    /// lists the permitted ones, while permitting NONE is nonsensical (it would
-    /// block every connection). This mirrors the documented proto contract.
-    /// Discriminants outside the known 1..=11 range are ignored (they can never
-    /// be relayed: `session.rs` rejects unknown channel types before authz).
+    /// An EMPTY slice means "the shipped default" — a deployment that restricts
+    /// channels lists the permitted ones, while permitting NONE is nonsensical
+    /// (it would block every connection). This mirrors the documented proto
+    /// contract. Discriminants outside the known 1..=11 range are ignored (they
+    /// can never be relayed: `session.rs` rejects unknown channel types before
+    /// authz).
     pub fn from_discriminants(discriminants: &[u32]) -> Self {
         if discriminants.is_empty() {
-            return Self::all();
+            return Self::shipped_default();
         }
         let mut mask = 0u16;
         for &d in discriminants {
@@ -333,7 +372,8 @@ pub struct RateLimit {
 /// only the deployment-tunable knobs; the L1 allowlist tables themselves are a
 /// compiled-in fact about the SPICE protocol (`allowlist.rs`), not policy.
 ///
-/// `Default` is **enforcing** and permits ALL known channel types. The L0 size
+/// `Default` is **enforcing** and permits every channel type except
+/// [`UNMODELED_CHANNELS`]. The L0 size
 /// caps are conservative (generous everywhere except the tiny input-event
 /// client directions) and the rate limit is OFF, so the default does not
 /// false-positive on legitimate traffic.
@@ -367,7 +407,7 @@ impl Default for FirewallPolicy {
             size_cap_verdict: Verdict::Terminate,
             rate_verdict: Verdict::Terminate,
             rate_limit: None,
-            permitted_channels: PermittedChannels::all(),
+            permitted_channels: PermittedChannels::shipped_default(),
         }
     }
 }
@@ -380,7 +420,7 @@ impl FirewallPolicy {
     /// `mode` and the `permitted_channels` set — onto a policy whose OTHER
     /// fields (size caps, rate limit, per-verdict severities) stay at their
     /// enforcing compiled [`Default`]s (they have no gRPC config surface in v1).
-    /// An empty `permitted_channels` means "permit all" (see
+    /// An empty `permitted_channels` means the shipped default set (see
     /// [`PermittedChannels::from_discriminants`]).
     pub fn from_proto(proto: crate::pb::FirewallPolicy) -> Self {
         let mode = match proto.mode() {
@@ -397,10 +437,20 @@ impl FirewallPolicy {
     /// Whether `ch` may be relayed under this policy.
     ///
     /// Consulted by the pre-relay channel gate in `session.rs`: a forbidden
-    /// channel is denied (`PermissionDenied`) before any relay. The default
-    /// permits every channel, so with the default config this never fires.
+    /// channel is denied (`PermissionDenied`) before any relay. The shipped
+    /// default omits [`UNMODELED_CHANNELS`], so it fires for those on default config.
     pub fn channel_permitted(&self, ch: ChannelType) -> bool {
         self.permitted_channels.contains(ch)
+    }
+
+    /// What the pre-relay gate does with `ch`: warn mode downgrades a denial
+    /// to an observation, as it does every other blocking verdict.
+    pub fn channel_gate(&self, ch: ChannelType) -> ChannelGate {
+        match (self.channel_permitted(ch), self.mode) {
+            (true, _) => ChannelGate::Allow,
+            (false, EnforcementMode::WarnOnly) => ChannelGate::Observe,
+            (false, _) => ChannelGate::Deny,
+        }
     }
 
     /// The L0 policy size cap for one (channel, direction), in body bytes.
@@ -607,7 +657,10 @@ impl Policy for EnforcingPolicy {
                 self.policy.disallowed_type_verdict,
             ),
             // Unmodeled channel: L0-only + observe, never a type-based
-            // terminate — even in Enforce mode.
+            // terminate — even in Enforce mode. Reached only where a
+            // deployment named one of UNMODELED_CHANNELS in its permitted
+            // set, which is it accepting that the firewall cannot police
+            // the channel's message types (issue #137).
             MsgClass::ChannelUnmodeled => {
                 self.record(Rule::UnmodeledType, channel, Action::Observed);
                 Verdict::Forward
@@ -665,6 +718,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn channel_gate_denies_in_enforce_and_observes_in_warn() {
+        let mut fp = FirewallPolicy::default();
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Deny);
+        fp.mode = EnforcementMode::WarnOnly;
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Observe);
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
+    }
+
     /// Build an inputs client->server `EnforcingPolicy` in the given mode, plus
     /// a shared tally to assert against.
     fn inputs_policy(mode: EnforcementMode) -> (EnforcingPolicy, Arc<VerdictTally>) {
@@ -696,25 +759,76 @@ mod tests {
     }
 
     #[test]
-    fn from_proto_empty_permitted_channels_means_all() {
+    fn from_proto_empty_permitted_channels_means_the_shipped_default() {
         let fp = FirewallPolicy::from_proto(crate::pb::FirewallPolicy {
             mode: crate::pb::firewall_policy::Mode::Enforce as i32,
             permitted_channels: vec![],
         });
         assert_eq!(fp.mode, EnforcementMode::Enforce);
         for ch in ALL_CHANNELS {
-            assert!(fp.channel_permitted(ch), "empty list must permit {ch:?}");
+            let want = !UNMODELED_CHANNELS.contains(&ch);
+            assert_eq!(
+                want,
+                fp.channel_permitted(ch),
+                "empty list must {} {ch:?}",
+                if want { "permit" } else { "deny" }
+            );
         }
     }
 
     #[test]
-    fn default_policy_is_enforcing_and_permits_all_channels() {
+    fn default_policy_is_enforcing_and_denies_the_unmodeled_channels() {
+        // The firewall models no message grammar for these three, so the
+        // engine can only observe on them; permitting them by default was
+        // the absence of a grammar table read as permission (issue #137).
         let p = FirewallPolicy::default();
         assert_eq!(p.mode, EnforcementMode::Enforce);
         assert_eq!(p.disallowed_type_verdict, Verdict::Terminate);
         for ch in ALL_CHANNELS {
-            assert!(p.channel_permitted(ch), "default must permit {ch:?}");
+            let want = !UNMODELED_CHANNELS.contains(&ch);
+            assert_eq!(
+                want,
+                p.channel_permitted(ch),
+                "default must {} {ch:?}",
+                if want { "permit" } else { "deny" }
+            );
         }
+        // Not vacuous: the modeled channels a session actually needs are
+        // still permitted, so this is not "deny everything".
+        for ch in [ChannelType::Main, ChannelType::Display, ChannelType::Inputs] {
+            assert!(p.channel_permitted(ch), "{ch:?} must stay permitted");
+        }
+    }
+
+    #[test]
+    fn an_unmodeled_channel_is_permitted_when_a_deployment_names_it() {
+        // The opt-in: a deployment with smartcard passthrough lists it,
+        // along with every other channel it wants, and gets it relayed with
+        // L0 checks and observe-only type handling.
+        let fp = FirewallPolicy::from_proto(crate::pb::FirewallPolicy {
+            mode: crate::pb::firewall_policy::Mode::Enforce as i32,
+            permitted_channels: vec![
+                ChannelType::Main as u32,
+                ChannelType::Display as u32,
+                ChannelType::Smartcard as u32,
+            ],
+        });
+        assert!(fp.channel_permitted(ChannelType::Smartcard));
+        assert!(fp.channel_permitted(ChannelType::Main));
+        // Naming a set still denies what it leaves out.
+        assert!(!fp.channel_permitted(ChannelType::Record));
+        assert!(!fp.channel_permitted(ChannelType::Usbredir));
+    }
+
+    #[test]
+    fn all_still_permits_every_channel() {
+        // shipped_default() is all() minus the unmodeled set, so a bug which
+        // made them the same thing would hide the whole change.
+        let every = PermittedChannels::all();
+        for ch in ALL_CHANNELS {
+            assert!(every.contains(ch), "all() must permit {ch:?}");
+        }
+        assert_ne!(every, PermittedChannels::shipped_default());
     }
 
     // --- Enforce mode. ---

@@ -66,6 +66,12 @@ _SOURCE_REQUIRED_FIELDS = ('source', 'type')
 _SOURCE_OPTIONAL_FIELDS = ('url', 'username', 'password', 'project_name',
                            'user_domain_id', 'project_domain_id', 'ca_cert')
 
+# Optional too, but boolean rather than text, so normalised with
+# yaml_bool: yaml_string refuses a bool, and would refuse the value an
+# operator actually writes. Absent means False, which is what every
+# deployment did before the field existed (issue #677).
+_SOURCE_BOOL_FIELDS = ('require_host_subject',)
+
 
 def _load_sources():
     """Read and shape-check sources.yaml, or return None if it is unusable.
@@ -146,6 +152,17 @@ def _load_sources():
                           f'configuration which loaded')
                 return None
 
+        for field in _SOURCE_BOOL_FIELDS:
+            if source.get(field) is None:
+                continue
+            try:
+                source[field] = util.yaml_bool(source[field])
+            except util.YAMLScalarError as e:
+                LOG.error(f'Sources configuration at {path}: entry {index} '
+                          f'field {field} {e}; keeping the last '
+                          f'configuration which loaded')
+                return None
+
     return sources
 
 
@@ -195,7 +212,9 @@ def _parse_sources():
                 project_name=source.get('project_name'),
                 user_domain_id=source.get('user_domain_id'),
                 project_domain_id=source.get('project_domain_id'),
-                errored=False, ca_cert=source.get('ca_cert'))
+                errored=False, ca_cert=source.get('ca_cert'),
+                require_host_subject=bool(
+                    source.get('require_host_subject')))
 
         # Ensure that the sources.yaml configuration for the source has
         # not changed.
@@ -203,9 +222,14 @@ def _parse_sources():
             dirty = False
             for field in ['type', 'url', 'username', 'password', 'project_name',
                           'user_domain_id', 'project_domain_id',
-                          'deleted', 'ca_cert']:
+                          'deleted', 'ca_cert', 'require_host_subject']:
                 if field == 'deleted':
                     new_value = False
+                elif field in _SOURCE_BOOL_FIELDS:
+                    # The column is NOT NULL, so an absent key compares
+                    # against False rather than None and a source which
+                    # never set it is not dirty on every pass.
+                    new_value = bool(source.get(field))
                 else:
                     new_value = source.get(field)
 
@@ -246,7 +270,9 @@ def _parse_sources():
                     project_name=source.get('project_name'),
                     user_domain_id=source.get('user_domain_id'),
                     project_domain_id=source.get('project_domain_id'),
-                    errored=False, ca_cert=source.get('ca_cert'))
+                    errored=False, ca_cert=source.get('ca_cert'),
+                    require_host_subject=bool(
+                        source.get('require_host_subject')))
 
         # Now lookup consoles.
         try:

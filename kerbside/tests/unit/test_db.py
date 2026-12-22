@@ -263,8 +263,8 @@ class SourceSecretsDbTestCase(testtools.TestCase):
 
         self.assertEqual(
             ['ca_cert', 'deleted', 'errored', 'last_seen', 'name',
-             'project_domain_id', 'project_name', 'seen_by', 'type', 'url',
-             'user_domain_id'],
+             'project_domain_id', 'project_name', 'require_host_subject',
+             'seen_by', 'type', 'url', 'user_domain_id'],
             sorted(source.keys()))
 
     def test_every_exported_field_is_classified(self):

@@ -7,7 +7,7 @@ import unicodedata
 
 from sqlalchemy import create_engine, text
 from sqlalchemy import Boolean, Column, DateTime, Double, Integer, String, Text
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, false, or_
 from sqlalchemy import ForeignKeyConstraint
 from sqlalchemy.dialects.mysql import DATETIME
 from sqlalchemy.exc import IntegrityError
@@ -79,7 +79,8 @@ class UnknownSession(Exception):
 # Issue #132 was a forgotten step in the other direction.
 SOURCE_PUBLIC_FIELDS = [
     'name', 'type', 'last_seen', 'seen_by', 'errored', 'url', 'ca_cert',
-    'project_name', 'user_domain_id', 'project_domain_id', 'deleted'
+    'project_name', 'user_domain_id', 'project_domain_id', 'deleted',
+    'require_host_subject'
 ]
 
 # The source fields which are neither returned to API clients nor
@@ -110,6 +111,12 @@ class Source(Base):
     password = Column(String)
     deleted = Column(Boolean)
 
+    # Whether a console of this source may be relayed with no backend
+    # certificate-subject pin. False relays it; True makes
+    # AuthorizeConnection refuse it (issue #677).
+    require_host_subject = Column(Boolean, nullable=False, default=False,
+                                  server_default=false())
+
     # OpenStack source specific values
     project_name = Column(String)
     user_domain_id = Column(String)
@@ -117,7 +124,7 @@ class Source(Base):
 
     def __init__(self, name, type, last_seen, seen_by, errored, url, ca_cert,
                  username, password, project_name, user_domain_id,
-                 project_domain_id, deleted):
+                 project_domain_id, deleted, require_host_subject=False):
         self.name = name
         self.type = type
         self.last_seen = last_seen
@@ -131,6 +138,7 @@ class Source(Base):
         self.user_domain_id = user_domain_id
         self.project_domain_id = project_domain_id
         self.deleted = deleted
+        self.require_host_subject = require_host_subject
 
     def export(self) -> dict:
         """Export the source, secrets included.
@@ -153,7 +161,8 @@ class Source(Base):
             'project_name': self.project_name,
             'user_domain_id': self.user_domain_id,
             'project_domain_id': self.project_domain_id,
-            'deleted': self.deleted
+            'deleted': self.deleted,
+            'require_host_subject': bool(self.require_host_subject)
         }
 
     def export_public(self) -> dict:
@@ -172,7 +181,7 @@ class Source(Base):
 
 def add_source(name, type, url, username, password, project_name=None,
                user_domain_id=None, project_domain_id=None, errored=False,
-               ca_cert=None):
+               ca_cert=None, require_host_subject=False):
     with Session(ENGINE) as session:
         try:
             source = session.query(Source).\
@@ -190,10 +199,12 @@ def add_source(name, type, url, username, password, project_name=None,
             source.errored = errored
             source.deleted = False
             source.ca_cert = ca_cert
+            source.require_host_subject = require_host_subject
         except exc.NoResultFound:
             source = Source(name, type, datetime.datetime.now(), config.NODE_NAME,
                             errored, url, ca_cert, username, password,
-                            project_name, user_domain_id, project_domain_id, False)
+                            project_name, user_domain_id, project_domain_id, False,
+                            require_host_subject)
             session.add(source)
         finally:
             session.commit()

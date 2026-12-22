@@ -598,3 +598,123 @@ class ProxyVvCsrfTestCase(testtools.TestCase):
 
     def test_a_bearer_post_mints(self):
         self.assertEqual(200, self._request('POST', bearer=True).status_code)
+
+
+class DirectVvCsrfTestCase(testtools.TestCase):
+    """The direct .vv rotates a minting source's SPICE password, so a
+    cookie alone is not enough to fetch it (issue #865).
+
+    Same split as ProxyVvCsrfTestCase: a GET answers only a Bearer token,
+    a cookie session must POST with the CSRF header. The session is an
+    administrator's, because that is the only session the route answers
+    at all (issue #134), and the source mints tickets so that the mint is
+    reached and can be asserted not to have happened.
+    """
+
+    ROUTE = '/console/direct/src/u/console.vv'
+
+    def setUp(self):
+        super().setUp()
+        api.app.config['TESTING'] = True
+
+        console = {
+            'source': 'src', 'uuid': 'u', 'name': 'a console',
+            'hypervisor': 'hv', 'hypervisor_ip': '192.0.2.1',
+            'insecure_port': 5900, 'secure_port': 5901,
+            'host_subject': 'CN=hv', 'ticket': 'a-ticket',
+        }
+        for target, value in [
+                ('kerbside.api.db.get_source',
+                 {'name': 'src', 'type': 'ovirt'}),
+                ('kerbside.api.db.get_console', console),
+                ('kerbside.api.db.add_audit_event', None),
+                ('kerbside.api._vv_ca_cert', None)]:
+            patch = mock.patch(target, return_value=value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        # oVirt is the ticket-minting type, and minting is what this route
+        # does that a cross-site navigation must not be able to trigger.
+        driver = mock.MagicMock()
+        driver.DIRECT_CONSOLES = True
+        driver.MINTS_TICKETS = True
+        patch = mock.patch('kerbside.api.driver_class', return_value=driver)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        self.mint = mock.MagicMock(
+            return_value=mock.MagicMock(ticket='a-fresh-ticket'))
+        patch = mock.patch('kerbside.api.minting.mint_with_deadline', self.mint)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        with api.app.app_context():
+            self.token = api.create_access_token(
+                identity='alice',
+                additional_claims={'kerbside_admin': True})
+            self.csrf = flask_jwt_extended.get_csrf_token(self.token)
+
+    def _request(self, method, cookie=False, bearer=False, csrf=None,
+                 accept='application/json'):
+        headers = {'Accept': accept}
+        if bearer:
+            headers['Authorization'] = 'Bearer %s' % self.token
+        if csrf is not None:
+            headers['X-CSRF-TOKEN'] = csrf
+        client = api.app.test_client()
+        if cookie:
+            client.set_cookie('access_token_cookie', self.token)
+        return client.open(self.ROUTE, method=method, headers=headers)
+
+    def test_a_bearer_get_mints(self):
+        # How tools/proxmox-e2e/drive-console.py and any API client fetch it.
+        resp = self._request('GET', bearer=True)
+        self.assertEqual(200, resp.status_code)
+        self.assertIn('password=a-fresh-ticket', resp.get_data(as_text=True))
+
+    def test_a_cookie_get_does_not_mint(self):
+        # What a cross-site link or window.open carries under SameSite=Lax.
+        # Minting would replace the console's SPICE password and drop every
+        # live session on it.
+        for accept in ('application/json', 'text/html'):
+            resp = self._request('GET', cookie=True, accept=accept)
+            self.assertEqual(401, resp.status_code, accept)
+        self.mint.assert_not_called()
+
+    def test_a_cookie_get_does_not_log_the_operator_out(self):
+        # Sending it to the login page would clear the cookie, which would
+        # let another site log an operator out.
+        resp = self._request('GET', cookie=True, accept='text/html')
+        self.assertEqual([], resp.headers.getlist('Set-Cookie'))
+        self.assertNotIn('Location', resp.headers)
+
+    def test_a_cookie_post_without_csrf_does_not_mint(self):
+        resp = self._request('POST', cookie=True)
+        self.assertEqual(401, resp.status_code)
+        self.assertIn('CSRF', resp.get_data(as_text=True))
+        self.mint.assert_not_called()
+
+    def test_a_cookie_post_with_csrf_mints(self):
+        # What the consoles page's Direct button sends.
+        resp = self._request('POST', cookie=True, csrf=self.csrf)
+        self.assertEqual(200, resp.status_code)
+        self.assertIn('password=a-fresh-ticket', resp.get_data(as_text=True))
+        self.assertEqual(1, self.mint.call_count)
+
+    def test_a_bearer_post_mints(self):
+        self.assertEqual(200, self._request('POST', bearer=True).status_code)
+
+    def test_a_non_admin_cookie_post_is_refused(self):
+        # The administrator gate still applies on the new method, so the
+        # POST cannot become a way around issue #134.
+        with api.app.app_context():
+            token = api.create_access_token(
+                identity='bob', additional_claims={'kerbside_admin': False})
+            csrf = flask_jwt_extended.get_csrf_token(token)
+        client = api.app.test_client()
+        client.set_cookie('access_token_cookie', token)
+        resp = client.open(
+            self.ROUTE, method='POST',
+            headers={'Accept': 'application/json', 'X-CSRF-TOKEN': csrf})
+        self.assertEqual(403, resp.status_code)
+        self.mint.assert_not_called()

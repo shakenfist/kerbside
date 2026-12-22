@@ -75,12 +75,15 @@ def build_firewall_policy():
             'Unknown FIREWALL_MODE %r, defaulting to enforce' % config.FIREWALL_MODE)
         proto_mode = kerbside_pb2.FirewallPolicy.ENFORCE
 
-    # Empty config -> empty permitted_channels, which the proxy reads as
-    # "permit all". A named channel maps to its ChannelType discriminant. An
-    # UNKNOWN name is a hard error, not a skip: silently dropping a typo'd name
-    # would narrow the permitted set (or, if every name is invalid, leave it
-    # empty == permit-all) -- turning a policy meant to RESTRICT channels into
-    # a weaker or wide-open one. Fail closed and loud instead so the
+    # Empty config -> empty permitted_channels, which the proxy reads as its
+    # shipped default: every channel it models a grammar for, which excludes
+    # record, tunnel and smartcard (issue #137). A named channel maps to its
+    # ChannelType discriminant. An UNKNOWN name is a hard error, not a skip:
+    # silently dropping a typo'd name would narrow the permitted set (or, if
+    # every name is invalid, leave it empty == the default set) -- turning a
+    # policy meant to RESTRICT channels into a different one than was written,
+    # and in the all-invalid case re-permitting channels an operator had
+    # deliberately left out. Fail closed and loud instead so the
     # misconfiguration is caught rather than silently disabling the gate.
     permitted = []
     for name in (config.FIREWALL_PERMITTED_CHANNELS or '').split(','):
@@ -328,6 +331,37 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                         connect_host=backend.tunnel.connect_host)
                     secure_port = backend.tunnel.port
                     insecure_port = 0
+
+            # An empty subject makes the proxy's build_config pin against
+            # nothing: the backend TLS handshake then checks the CA chain
+            # and no identity, so any host holding a certificate from that
+            # CA satisfies it. A source which requires a pin refuses the
+            # connection instead (issue #677).
+            #
+            # Checked here rather than before the mint because the mint is
+            # one of the places a subject comes from: a Proxmox VM which
+            # has migrated mints on its new node and reports that node's
+            # subject, where the console row still names the old one. A
+            # source which mints has therefore already minted by the time
+            # this refuses, so the ticket it minted goes unused -- the
+            # alternative, refusing on the console row alone, would refuse
+            # the migrated VM whose mint was about to supply the subject.
+            if source.get('require_host_subject') and not host_subject:
+                LOG.with_fields({
+                    'source': console['source'],
+                    'uuid': console['uuid'],
+                    'channel_type': request.channel_type
+                    }).warning('Backend has no certificate subject to pin '
+                               'against, denying connection')
+                db.add_audit_event(
+                    console['source'], console['uuid'], token['session_id'],
+                    request.channel_type, config.NODE_NAME,
+                    request.connection_ref,
+                    'Refused a backend with no certificate subject to pin '
+                    'against')
+                return kerbside_pb2.AuthorizeConnectionReply(
+                    denied=kerbside_pb2.Denied(
+                        reason='backend is not certificate-subject pinned'))
 
             db.record_channel_info_by_ref(
                 config.NODE_NAME, request.connection_ref,

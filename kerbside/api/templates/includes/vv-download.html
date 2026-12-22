@@ -1,24 +1,27 @@
 {# Needs includes/csrf-token.html included before it. #}
 <script nonce="{{ csp_nonce }}">
-    // Fetching a proxied .vv mints a console token, so the server
-    // answers a cookie session only on a POST carrying the CSRF header
-    // (issue #319), which a link cannot send. The file is fetched here
+    // Fetching either .vv changes state -- the proxied one mints a
+    // console token (issue #319), the direct one replaces the console's
+    // SPICE password for a source which mints tickets (issue #865) -- so
+    // the server answers a cookie session only on a POST carrying the
+    // CSRF header, which a link cannot send. The file is fetched here
     // and handed to the browser as a download instead. Delegated from
     // document because the poll morphs the rows in place.
     document.addEventListener('click', function (event) {
-        var button = event.target.closest('[data-kb-proxy-vv-url]');
+        var button = event.target.closest('[data-kb-vv-url]');
         if (!button) {
             return;
         }
 
-        // Each POST mints a console token, so ignore clicks until the
-        // last one settles. The flag lives on the button the poll repaints.
+        // Each POST mints a token or a ticket, so ignore clicks until
+        // the last one settles. The flag lives on the button the poll
+        // repaints.
         if (button.dataset.kbBusy) {
             return;
         }
         button.dataset.kbBusy = '1';
 
-        fetch(button.dataset.kbProxyVvUrl, {
+        fetch(button.dataset.kbVvUrl, {
             method: 'POST',
             headers: {
                 'Accept': 'application/x-virt-viewer',

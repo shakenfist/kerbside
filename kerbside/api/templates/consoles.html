@@ -135,25 +135,24 @@
                     </details>
                 </td>
 
-                {# Proxy is a button, not a link: fetching it mints a
-                   console token, so a cookie session must POST it
-                   with the CSRF header (issue #319), which
-                   includes/proxy-vv-download.html does. Direct is
-                   deliberately left a GET: for a source that mints
-                   tickets it does replace the console's SPICE
-                   password, so a cross-site navigation can still
-                   rotate it (issue #865). Direct bypasses the proxy
-                   and is refused to anyone but an administrator, so
-                   only they are offered it. A source whose consoles
-                   are reachable only through the proxy refuses it
-                   too, so its consoles are not offered it either. #}
+                {# Both are buttons, not links: fetching either changes
+                   state, so a cookie session must POST it with the CSRF
+                   header, which includes/vv-download.html does. Proxy
+                   mints a console token (issue #319); Direct, for a
+                   source that mints tickets, replaces the console's
+                   SPICE password and drops live sessions (issue #865).
+                   Direct bypasses the proxy and is refused to anyone
+                   but an administrator, so only they are offered it. A
+                   source whose consoles are reachable only through the
+                   proxy refuses it too, so its consoles are not offered
+                   it either. #}
                 <td>
                     <div class="sf-btn-group">
                         <button type="button" class="sf-btn sf-btn--sm"
-                                data-kb-proxy-vv-url="/console/proxy/{{ console.source }}/{{ console.uuid }}/console.vv">Proxy</button>
+                                data-kb-vv-url="/console/proxy/{{ console.source }}/{{ console.uuid }}/console.vv">Proxy</button>
                         {% if is_admin and console.source not in proxied_only_sources %}
-                        <a class="sf-btn sf-btn--sm"
-                           href="/console/direct/{{ console.source }}/{{ console.uuid }}/console.vv">Direct</a>
+                        <button type="button" class="sf-btn sf-btn--sm"
+                                data-kb-vv-url="/console/direct/{{ console.source }}/{{ console.uuid }}/console.vv">Direct</button>
                         {% endif %}
                     </div>
                 </td>
@@ -229,5 +228,5 @@
 {% block scripts %}
 {% include 'includes/csrf-token.html' %}
 {% include 'includes/two-step-terminate.html' %}
-{% include 'includes/proxy-vv-download.html' %}
+{% include 'includes/vv-download.html' %}
 {% endblock %}

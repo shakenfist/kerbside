@@ -87,7 +87,7 @@ LOG = logging.getLogger('mock-grpc-server')
 # kerbside/rpc/servicer.py's CHANNEL_NAME_TO_DISCRIMINANT so this mock stays
 # standalone (importing only the generated kerbside_pb2). Matches ryll's
 # ChannelType and the FirewallPolicy.permitted_channels contract in
-# kerbside.proto: an empty permitted set means "permit all channels".
+# kerbside.proto: an empty permitted set means the shipped default set.
 CHANNEL_NAME_TO_DISCRIMINANT = {
     'main': 1,
     'display': 2,
@@ -142,7 +142,7 @@ class MockKerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                 proxy_uri=tunnel_proxy_uri, connect_host=tunnel_connect_host)
         # Firewall / denial behaviour. firewall_mode is 'enforce' or
         # 'warn'; permitted_channels is a list of ChannelType discriminants
-        # (empty => permit all); deny_tokens is a set of decrypted plaintext
+        # (empty => shipped default set); deny_tokens is a set of decrypted plaintext
         # tokens to reject; deny_all rejects every token.
         self.firewall_mode = firewall_mode
         self.permitted_channels = list(permitted_channels)
@@ -164,7 +164,7 @@ class MockKerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         Mirrors kerbside/rpc/servicer.py's build_firewall_policy: the mode maps
         to the FirewallPolicy.Mode enum and the (already-resolved) permitted
         channel discriminants are carried as-is. An empty list is sent as-is
-        and the proxy reads it as "permit all".
+        and the proxy reads it as the shipped default.
         """
         if self.firewall_mode == 'warn':
             proto_mode = kerbside_pb2.FirewallPolicy.WARN_ONLY
@@ -214,7 +214,7 @@ class MockKerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             'permitted_channels=%s)',
             'tunnelled via %s' % self.tunnel.proxy_uri if self.tunnel else 'direct',
             'WARN_ONLY' if self.firewall_mode == 'warn' else 'ENFORCE',
-            self.permitted_channels or '<permit all>')
+            self.permitted_channels or '<default>')
         return kerbside_pb2.AuthorizeConnectionReply(
             target=target, firewall_policy=policy)
 
@@ -343,8 +343,9 @@ def _parse_args():
         '--permitted-channels', default=os.environ.get('MOCK_GRPC_PERMITTED_CHANNELS', ''),
         help='Comma-separated SPICE channel NAMES (main,display,inputs,cursor,playback,'
              'record,tunnel,smartcard,usbredir,port,webdav) permitted by the FirewallPolicy. '
-             'Empty (default) => empty permitted_channels, which the proxy reads as "permit '
-             'all". May also be set via MOCK_GRPC_PERMITTED_CHANNELS.')
+             'Empty (default) => empty permitted_channels, which the proxy reads as its '
+             'shipped default set (every channel except record, tunnel and smartcard). '
+             'May also be set via MOCK_GRPC_PERMITTED_CHANNELS.')
     parser.add_argument(
         '--deny-token', action='append', default=None, dest='deny_tokens', metavar='TOKEN',
         help='Decrypted plaintext token to DENY (return Denied instead of a Target). '
@@ -522,7 +523,7 @@ def main():
         'mock KerbsideProxy gRPC server listening on unix:%s (%s; firewall_mode=%s '
         'permitted_channels=%s; target %s)',
         args.socket, auth_desc, args.firewall_mode,
-        args.permitted_channel_ids or '<permit all>', target_desc)
+        args.permitted_channel_ids or '<default>', target_desc)
 
     stop_event = threading.Event()
 

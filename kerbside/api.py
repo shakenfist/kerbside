@@ -912,8 +912,20 @@ def _proxy_vv_response(token_row, display_name, ca_cert):
 
 
 class ConsolesDirectVirtViewer(sf_api.Resource):
-    @verify_token
+    # A source which mints tickets has its console's SPICE password
+    # replaced here, dropping live sessions, so a GET answers only a
+    # Bearer token and the web UI posts with its cookie and the CSRF
+    # header instead (issue #865). The proxied .vv is split the same way
+    # for the same reason (issue #319).
+    @verify_bearer_token
     def get(self, source=None, uuid=None):
+        return self._issue(source, uuid)
+
+    @verify_token
+    def post(self, source=None, uuid=None):
+        return self._issue(source, uuid)
+
+    def _issue(self, source, uuid):
         # get_console keys on uuid alone (issue #468), so a row is only
         # this console if its source matches the one in the URL. Without
         # this check the audit events below would be filed under whatever
