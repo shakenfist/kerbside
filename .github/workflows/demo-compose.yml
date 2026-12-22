@@ -197,8 +197,8 @@ jobs:
         run: tools/demo/install-docker.sh
 
       # Answers "can this runner build containers at all" before
-      # anything slow. Also names whatever holds 5900, which the Docker
-      # daemon's own bind error never does.
+      # anything slow. Also names whatever holds the ports this lane
+      # publishes, which the Docker daemon's own bind error never does.
       - name: Probe the runner
         run: tools/demo/probe-runner.sh
 

@@ -165,7 +165,9 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                 compose, re.MULTILINE)
             self.assertIsNotNone(
                 match, '%s should advertise the published port' % setting)
-            self.assertIn(variable, published, 'the compose publish no longer reads ${%s}' % variable)
+            self.assertIn(
+                variable, published,
+                'the compose publish no longer reads ${%s}' % variable)
             self.assertEqual(
                 variable, match.group(1),
                 '%s advertises %s, but the publish reads %s'
@@ -194,7 +196,9 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                  ('KERBSIDE_DEMO_HOST_API_PORT',))):
             text = _require(*parts)
             for variable in variables:
-                self.assertIn(variable, published, 'the compose publish no longer reads ${%s}' % variable)
+                self.assertIn(
+                    variable, published,
+                    'the compose publish no longer reads ${%s}' % variable)
                 match = re.search(
                     r'\$\{%s:-([0-9]+)\}' % variable, text)
                 self.assertIsNotNone(
@@ -205,6 +209,32 @@ class DemoStackCouplingTestCase(testtools.TestCase):
                     '%s defaults %s to %s, the compose publish to %s'
                     % (os.path.join(*parts), variable, match.group(1),
                        published[variable][0]))
+                self.assertIsNone(
+                    re.search(r'127\.0\.0\.1:%s\b' % published[variable][0],
+                              text),
+                    '%s still names 127.0.0.1:%s as a literal'
+                    % (os.path.join(*parts), published[variable][0]))
+
+    def test_get_console_reads_the_published_tls_port(self):
+        """get-console.sh holds a host-side and a container-side copy.
+
+        The host default must match the compose publish, and the port
+        the in-container handshake dials must be the container side of
+        it, which is not the setting.
+        """
+        published = _published_ports(_require('demo', 'docker-compose.yml'))
+        host_default, container_port = published[
+            'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT']
+        text = _require('demo', 'get-console.sh')
+
+        match = re.search(
+            r'\$\{KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-([0-9]+)\}', text)
+        self.assertIsNotNone(match, 'get-console.sh should read the setting')
+        self.assertEqual(host_default, match.group(1))
+
+        match = re.search(r'-e PROBE_PORT=([0-9]+)', text)
+        self.assertIsNotNone(match, 'get-console.sh should set PROBE_PORT')
+        self.assertEqual(container_port, match.group(1))
 
     def test_the_readme_documents_every_port_setting(self):
         """A setting nobody is told about is not a setting.

@@ -32,12 +32,6 @@ def _hook(root):
     return None
 
 
-def _tracked_files(root):
-    out = subprocess.check_output(
-        ['git', 'ls-files', '-z'], cwd=root).decode('utf-8')
-    return [p for p in out.split('\0') if p]
-
-
 class DeveloperPathTestCase(testtools.TestCase):
     """No committed file names a path from one developer's workstation.
 
@@ -48,6 +42,14 @@ class DeveloperPathTestCase(testtools.TestCase):
     repository's CI runs its hooks one at a time rather than as a
     suite. This test is what gates the merge, because tox -e py3 does.
     """
+
+    def _tracked_files(self):
+        try:
+            out = subprocess.check_output(
+                ['git', 'ls-files', '-z'], cwd=self.root, text=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            raise self.skipException('cannot list tracked files: %s' % e)
+        return [p for p in out.split('\0') if p]
 
     def setUp(self):
         super().setUp()
@@ -130,7 +132,7 @@ class DeveloperPathTestCase(testtools.TestCase):
         exclude = re.compile(hook['exclude'])
 
         found = []
-        for relative in _tracked_files(self.root):
+        for relative in self._tracked_files():
             if exclude.search(relative):
                 continue
             try:

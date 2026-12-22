@@ -162,10 +162,11 @@ docker compose exec -T kerbside bash -c '
 # verification stays on.
 echo '[demo] Verifying the TLS leg...'
 want_port="${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}"
-if ! grep -qx "tls-port=${want_port}" "${OUTPUT}"; then
-    echo "[demo] The .vv advertises a TLS port other than the published" \
-         "${want_port}, so remote-viewer would be pointed at the wrong" \
-         "port on this host." >&2
+advertised_port="$(sed -n 's/^tls-port=//p' "${OUTPUT}" | tr -d '\r')"
+if [ "${advertised_port}" != "${want_port}" ]; then
+    echo "[demo] The .vv advertises TLS port '${advertised_port}', but" \
+         "the published port is ${want_port}, so remote-viewer would" \
+         "be pointed at the wrong port on this host." >&2
     exit 1
 fi
 docker compose exec -T -e PROBE_PORT=5900 kerbside python3 -c '

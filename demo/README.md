@@ -84,15 +84,21 @@ first start. You do not install that CA
 anywhere: kerbside embeds it in the `.vv`, along with the certificate
 subject to expect, and `remote-viewer` verifies against it.
 
-Before printing the `remote-viewer` command, the script connects to
-the port the `.vv` advertises, verifies the presented certificate
-against the CA embedded in that same `.vv`, and checks the subject
-matches. That is deliberately stronger than checking the `.vv` has the
-right fields in it: kerbside writes `tls-port=` and `ca=`
-unconditionally, so their presence says nothing about whether the TLS
-listener works. A session quietly running over the plaintext port
-while the TLS leg is broken looks identical to one that works, which
-is the failure worth catching.
+Before printing the `remote-viewer` command, the script checks two
+things, over two ports that are not the same number when you have moved
+the publish. The `.vv`'s advertised `tls-port=` must equal the host
+port you published, since that is what the viewer will dial. The TLS
+handshake itself -- the certificate verified against the CA embedded in
+that same `.vv`, and the subject matched -- runs inside the container
+against the container-side port, because the only thing this needs on
+your machine is docker. So the host leg is checked by advertisement
+only; nothing here proves the host-side publish accepts TLS.
+That is deliberately stronger than checking the `.vv` has the right
+fields in it: kerbside writes `tls-port=` and `ca=` unconditionally, so
+their presence says nothing about whether the TLS listener works. A
+session quietly running over the plaintext port while the TLS leg is
+broken looks identical to one that works, which is the failure worth
+catching.
 
 **The backend leg is not TLS**, deliberately. Kerbside talks plaintext
 SPICE to the qemu container on the compose network. A second TLS leg

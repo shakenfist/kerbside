@@ -1572,7 +1572,9 @@ can copy into a container image.
 This is the first load test that was implemented. It uses a UEFI
 binary as a test target and drives Ryll (the upstream Rust SPICE
 client, installed from a pinned release) in headless mode against an
-OpenStack-provisioned instance. A
+OpenStack-provisioned instance. No CI lane builds this image, so a bump
+of the ryll, openstacksdk or python-openstackclient pin is validated by
+building it and running a latency test by hand. A
 Python orchestrator at `loadtests/latency/orchestrator.py` connects to
 Ryll via its control socket, sends spacebar keypresses every two
 seconds, and writes keypress-to-screen latency samples (each keypress
