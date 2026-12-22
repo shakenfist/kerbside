@@ -624,13 +624,14 @@ For every framed message the relay's `pump` runs:
    `FIREWALL_PERMITTED_CHANNELS`. spice-gtk clients normally open a
    `record` channel when the server offers one, so on default
    configuration expect a permission-denied, a
-   `kerbside_proxy_denied_total` increment and a "Channel type not
-   permitted by firewall policy" audit event per session until `record`
+   `kerbside_proxy_denied_total` increment and an audit event beginning
+   "Channel type not permitted by firewall policy" per session until `record`
    is named or client audio is disabled. An operator who sees that event
    for `record`, `tunnel` or `smartcard` without ever having set
    `FIREWALL_PERMITTED_CHANNELS` is seeing the shipped default, not a
    policy of their own. `FIREWALL_MODE=warn` forwards and logs them
-   (`rule=channel_not_permitted`, `action=observed`) instead.
+   (`rule=channel_not_permitted`, `action=observed`) instead; warn mode is
+   visible in that metric and the log but writes no audit event.
 4. **Verdict.** `Forward` (write the original framed bytes unchanged) or
    `Terminate` (flush and end the whole relay — a single SPICE channel is
    one duplex TCP connection, so either direction ending ends the

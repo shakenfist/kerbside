@@ -111,8 +111,16 @@ Two things an operator should know before setting it:
 - **For a source which mints tickets, the refusal lands after the
   mint.** The subject can come from the mint rather than the console
   row -- a Proxmox VM which has migrated mints on its new node -- so it
-  is only final once minting has happened. The minted ticket then goes
-  unused.
+  is only final once minting has happened. The mint has already
+  replaced the console's SPICE password by then, so repeated attempts
+  against an unpinned console of a minting source churn that password.
+
+The flag requires a subject to exist; it does not require the backend
+leg to be TLS. Pinning applies only to the secure leg, which the proxy
+uses when the hypervisor has no plaintext port or refuses plaintext, so
+a console with both ports and a subject passes the gate and may still
+be relayed over a plaintext backend leg. Refusing a plaintext-dialable
+target under this flag is not implemented.
 
 The flag governs proxied relays only: an administrator's direct `.vv`
 download bypasses `AuthorizeConnection` and is outside it.
@@ -200,6 +208,7 @@ The following options are used to configure a Shaken Fist console source
 | username | The Shaken Fist namespace to authenticate to; must be `system`, which scrapes the whole cluster |
 | password | The API key/password to authenticate with |
 | ca_cert | Required: the SSL CA public key certificate to validate API and VDI connections against |
+| require_host_subject | Optional (default false): refuse any console of this source with no certificate subject to pin the backend leg against. See [Requiring a backend certificate subject](#requiring-a-backend-certificate-subject). |
 | synthesize_host_subject | Optional (default false): when a node publishes no `spice_server_cert_subject`, synthesize `CN=<node>` so the proxy still enforces the backend host subject. Only correct on a stock `cn=hostname` PKI — a mismatch would wrongly reject the backend — so it is off by default. |
 
 **Note**: The CA certificate is verified against the cluster's advertised
@@ -244,6 +253,7 @@ The following options are used to configure an oVirt console source
 | username | The username to authenticate to the source as. oVirt 4.4.7 and later name the built-in administrator `admin@ovirt@internalsso`; older deployments use `admin@internal` |
 | password | The password to authenticate with |
 | ca_cert | Required: the SSL CA public key certificate to validate API and VDI connections against. Inline PEM text, not a path |
+| require_host_subject | Optional (default false): refuse any console of this source with no certificate subject to pin the backend leg against. See [Requiring a backend certificate subject](#requiring-a-backend-certificate-subject). |
 
 **Note**: The CA certificate is verified against the engine's PKI certificate
 during initialization. If they don't match, the source will be marked as
@@ -312,6 +322,7 @@ The following options are used to configure a Proxmox VE console source
 | username | The ID of an API token, in the form `user@realm!tokenid` (e.g., `kerbside@pve!console`). A password login is not supported |
 | password | The token's secret |
 | ca_cert | Required: the cluster's CA certificate, inline PEM text, not a path. It is `/etc/pve/pve-root-ca.pem` on any node. Kerbside uses it to validate the API, and as the CA for the TLS connection to each VM's SPICE server, which the same CA signed |
+| require_host_subject | Optional (default false): refuse any console of this source with no certificate subject to pin the backend leg against. See [Requiring a backend certificate subject](#requiring-a-backend-certificate-subject). |
 
 The URL must use a name the node's certificate was issued for, and that name
 must resolve from the Kerbside host.
@@ -459,6 +470,7 @@ The following options are used to configure an OpenStack console source
 | user_domain_id | The OpenStack user domain ID (typically "default") |
 | project_domain_id | The OpenStack project domain ID (typically "default") |
 | ca_cert | Optional: inline PEM text for the CA which validates the hypervisor's VDI TLS port, used by the proxy on the backend leg. This is not the Keystone CA -- see `verify` above |
+| require_host_subject | Optional (default false): refuse any console of this source with no certificate subject to pin the backend leg against. See [Requiring a backend certificate subject](#requiring-a-backend-certificate-subject). |
 
 **Note**: OpenStack integration requires Nova 2025.1+ with SPICE direct console
 support enabled. See the
@@ -499,6 +511,7 @@ The following options are used to configure a static console source
 | source | The name of the source (used as an identifier) |
 | type | The type of the source: `static` |
 | ca_cert | PEM CA certificate used to verify the target's TLS certificate when the proxy escalates to the secure port.  Required for any console in this source which declares a `secure_port`; without it the target is verified against the public web trust store, which an internal certificate will not satisfy |
+| require_host_subject | Optional (default false): refuse any console of this source with no certificate subject to pin the backend leg against. See [Requiring a backend certificate subject](#requiring-a-backend-certificate-subject). |
 | consoles | A list of console entry dicts (see fields below). Required: a source with no `consoles` key, or a misspelled one, is marked errored and keeps the consoles it had published. Write `consoles: []` for a source with no consoles, which deletes any it had |
 
 Each entry in the `consoles` list requires the following fields:

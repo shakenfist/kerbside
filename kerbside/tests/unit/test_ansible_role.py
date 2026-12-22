@@ -499,6 +499,12 @@ class CheckSourcesScriptTestCase(testtools.TestCase):
             self._check('- {source: a, type: shakenfist, url: u, '
                         'username: system, password: true, ca_cert: c}\n'))
 
+    def test_require_host_subject_must_be_a_boolean(self):
+        self.assertEqual(
+            ['source 0: require_host_subject is not true or false'],
+            self._check('- {source: a, type: shakenfist, url: u, username: system, '
+                        "password: p, ca_cert: c, require_host_subject: 'true'}\n"))
+
     def test_json_keeps_a_numeric_credential_a_number(self):
         # As YAML, the rendered 5349 would read back as text; as JSON, the
         # variable's own type, it is refused.

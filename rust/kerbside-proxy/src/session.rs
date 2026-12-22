@@ -371,6 +371,12 @@ async fn serve(
                 );
             } else if gate == crate::policy::ChannelGate::Deny {
                 metrics::record_denied();
+                metrics::record_firewall_verdict(
+                    channel_type.name(),
+                    crate::policy::Direction::ClientToServer,
+                    "channel_not_permitted",
+                    "enforced",
+                );
                 warn!(
                     %peer, %connection_ref,
                     channel = channel_type.name(),

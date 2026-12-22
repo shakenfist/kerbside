@@ -343,8 +343,9 @@ def _parse_args():
         '--permitted-channels', default=os.environ.get('MOCK_GRPC_PERMITTED_CHANNELS', ''),
         help='Comma-separated SPICE channel NAMES (main,display,inputs,cursor,playback,'
              'record,tunnel,smartcard,usbredir,port,webdav) permitted by the FirewallPolicy. '
-             'Empty (default) => empty permitted_channels, which the proxy reads as "permit '
-             'all". May also be set via MOCK_GRPC_PERMITTED_CHANNELS.')
+             'Empty (default) => empty permitted_channels, which the proxy reads as its '
+             'shipped default set (every channel except record, tunnel and smartcard). '
+             'May also be set via MOCK_GRPC_PERMITTED_CHANNELS.')
     parser.add_argument(
         '--deny-token', action='append', default=None, dest='deny_tokens', metavar='TOKEN',
         help='Decrypted plaintext token to DENY (return Denied instead of a Target). '

@@ -7,7 +7,7 @@ import unicodedata
 
 from sqlalchemy import create_engine, text
 from sqlalchemy import Boolean, Column, DateTime, Double, Integer, String, Text
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, false, or_
 from sqlalchemy import ForeignKeyConstraint
 from sqlalchemy.dialects.mysql import DATETIME
 from sqlalchemy.exc import IntegrityError
@@ -115,7 +115,8 @@ class Source(Base):
     # certificate-subject pin. False relays it, which is what the proxy
     # has always done with an empty subject; True makes
     # AuthorizeConnection refuse it (issue #677).
-    require_host_subject = Column(Boolean, nullable=False, default=False)
+    require_host_subject = Column(Boolean, nullable=False, default=False,
+                                  server_default=false())
 
     # OpenStack source specific values
     project_name = Column(String)

@@ -701,16 +701,6 @@ impl Policy for EnforcingPolicy {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn channel_gate_denies_in_enforce_and_observes_in_warn() {
-        let mut fp = FirewallPolicy::default();
-        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
-        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Deny);
-        fp.mode = EnforcementMode::WarnOnly;
-        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Observe);
-        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
-    }
-
     use super::*;
     use shakenfist_spice_protocol::constants::inputs_client;
 
@@ -726,6 +716,16 @@ mod tests {
             message_type,
             message_size: 0,
         }
+    }
+
+    #[test]
+    fn channel_gate_denies_in_enforce_and_observes_in_warn() {
+        let mut fp = FirewallPolicy::default();
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Deny);
+        fp.mode = EnforcementMode::WarnOnly;
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Observe);
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
     }
 
     /// Build an inputs client->server `EnforcingPolicy` in the given mode, plus
