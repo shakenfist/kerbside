@@ -17,10 +17,6 @@
       "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
       "date": "2026-12-11"
     },
-    ".github/workflows/demo-compose.yml": {
-      "sha": "5def8f8fcbbd4f6672ef29cc49c973dee3a04def",
-      "date": "2026-12-11"
-    },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "01fd24dfe056ca917dde4ab12e33a7bcc1a5cac8",
       "date": "2026-12-11"
@@ -384,10 +380,6 @@
     "tools/direct-qemu/probe-runner.sh": {
       "sha": "67882b8dba7a1e0229bb9b4ffe042fc4a6717f64",
       "date": "2026-08-15"
-    },
-    "tools/direct-qemu/rebuild-sextant-qcow2.sh": {
-      "sha": "4cfa3daff656b6df494d362d2b09ccd39ab00079",
-      "date": "2026-08-09"
     },
     "tools/direct-qemu/run-scenario.sh": {
       "sha": "6b989adb040d27dc9ba49f765c0ae7881ac65f80",

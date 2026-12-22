@@ -84,10 +84,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/rebuild-sextant-qcow2.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/wait-for-banner.sh",
       "author": "mikal"
     },
@@ -457,10 +453,6 @@
     },
     {
       "path": ".github/workflows/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/demo-compose.yml",
       "author": "mikal"
     },
     {
