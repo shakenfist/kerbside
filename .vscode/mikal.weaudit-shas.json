@@ -161,9 +161,21 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
+    "docs/configuration.md": {
+      "sha": "9c7872a94b1af1e50c16ac973cb1e7251525c78f",
+      "date": "2026-12-23"
+    },
+    "docs/console-sources.md": {
+      "sha": "87ca3584618437e96af54847bd542d54224d07f4",
+      "date": "2026-12-23"
+    },
     "docs/deployment/ansible.md": {
       "sha": "4c51f996239d71c1e7cd4008336ba30da43609a9",
       "date": "2026-12-20"
+    },
+    "docs/deployment/containers.md": {
+      "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
+      "date": "2026-12-23"
     },
     "docs/deployment/kolla-ansible.md": {
       "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
@@ -177,9 +189,101 @@
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
     },
+    "docs/development.md": {
+      "sha": "aa94e3154ae57bc244cb4ed9d45c47ee27bb3084",
+      "date": "2026-12-23"
+    },
+    "docs/direct-qemu-harness.md": {
+      "sha": "9bbb9ce94ec4672afa8f8a25fdab7541eb069fc5",
+      "date": "2026-12-23"
+    },
+    "docs/index.md": {
+      "sha": "ad491b71be55808eee847dde5d0b259bcd10c459",
+      "date": "2026-12-23"
+    },
+    "docs/installation.md": {
+      "sha": "0842d57425fddedb16a8fd72a3966dead76e9733",
+      "date": "2026-12-23"
+    },
+    "docs/network-ports.md": {
+      "sha": "372bcdb092b829bef5b2f772428d9dbae9fa3a83",
+      "date": "2026-12-23"
+    },
+    "docs/performance/ack-window.md": {
+      "sha": "0716ff0957edb3dee87dd6764679b3aed646bafd",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-display-spike.md": {
+      "sha": "fed786ebb2b45f1287bd4feb53c9456ba3c7d098",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper-measurements.md": {
+      "sha": "7fdaf8abc68f7be58a1a960a3cf5bbdb60fed521",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper/andris-sessions.txt": {
+      "sha": "f672f56fddf4199129c777ea0d4cd8e9e6fa3752",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper/summary.md": {
+      "sha": "529dd8e84354a4fb566737461c1e7aaa08ca7819",
+      "date": "2026-12-23"
+    },
+    "docs/performance/proxy-backpressure.md": {
+      "sha": "6b6549b24a941c6c72e2de134701ee380105da7f",
+      "date": "2026-12-23"
+    },
+    "docs/performance/quic-experiment.md": {
+      "sha": "c5e13b03cbe991402b00b41d0c6dbe343409fc63",
+      "date": "2026-12-23"
+    },
+    "docs/performance/quic-transport-bench.md": {
+      "sha": "db652181946d92a60599a2d384a5f52d904bcb17",
+      "date": "2026-12-23"
+    },
+    "docs/performance/spice-server-patches.md": {
+      "sha": "54e487ae39369c6c82fe23b21f6abf76603d93b8",
+      "date": "2026-12-23"
+    },
+    "docs/performance/streaming-rebaseline.md": {
+      "sha": "98c3b50162fd9ff2b0541a2188293bc53a87faea",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-measurements.md": {
+      "sha": "406c6b47d7a36d5a8293d7799300612965b3ab89",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-spike.md": {
+      "sha": "f5b9492ab383f2dcd7e9b683953bf1d851bdbd28",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-switching.md": {
+      "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
+      "date": "2026-12-23"
+    },
+    "docs/proxy-architecture.md": {
+      "sha": "f6714b98948e30d45bdd9892a753fdd1d4a9e8dc",
+      "date": "2026-12-23"
+    },
+    "docs/schema.md": {
+      "sha": "de80444db5a9dffec9f36434e4aa367ecb06b84d",
+      "date": "2026-12-23"
+    },
+    "docs/spice/capabilities.md": {
+      "sha": "3d902b23dbb6d1eb78d998d21422ba55ed7916fb",
+      "date": "2026-12-23"
+    },
+    "docs/spice/channel-protocols.md": {
+      "sha": "592945aa18e70caf7c3076b2923559c61bb48b6e",
+      "date": "2026-12-23"
+    },
     "docs/spice/compression-protocols.md": {
       "sha": "31f502b7d486ba55d92d5acc0e2e4ae8bd4297dd",
       "date": "2026-09-18"
+    },
+    "docs/spice/console-vv-extensions.md": {
+      "sha": "9c0b14267da21b588a0e161e2c8a9bbc30fae834",
+      "date": "2026-12-23"
     },
     "docs/spice/order.yml": {
       "sha": "6e75369f35887b6c3338f24e00781e2d371a63b5",
@@ -193,6 +297,10 @@
       "sha": "0bcdfd3b59f71bfddfbdd6eeb78738ced94dce39",
       "date": "2026-09-18"
     },
+    "docs/spice/spice-link-protocol.md": {
+      "sha": "ab55d735a172ae3a4ed84aa916837b7fb9ce1616",
+      "date": "2026-12-23"
+    },
     "docs/spice/usb-redirection.md": {
       "sha": "fb19b4f045b178cd38da346940a25f6f29a64c0e",
       "date": "2026-09-18"
@@ -200,6 +308,42 @@
     "docs/spice/vd-agent-protocol.md": {
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
+    },
+    "docs/testing.md": {
+      "sha": "8357394fd19e55ba986daa9a0e39b7f56db61321",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/multi-cloud.md": {
+      "sha": "d66de82d74c3c7b482206e3b811ca2fdb57210cc",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/openstack.md": {
+      "sha": "afcb3d58568935d8dacfbbb3dce84f25feb8d2b3",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/order.yml": {
+      "sha": "9dfac0f1345e0622ab8af48b2035efa67ff83606",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/ovirt.md": {
+      "sha": "e5d69eebd61204ace1e147c6163fe52673d64a46",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/placement.md": {
+      "sha": "661515a55bcd7c3c601d1e38c2e36d2d0650c9e6",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/proxmox.md": {
+      "sha": "06ea3617840c57766059e670c4e80e76c997545f",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/shakenfist.md": {
+      "sha": "d3787989af30a9c911306963ca08baf199fc8a13",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/standalone.md": {
+      "sha": "a16f4af0c35754d82f172da8d8f2321b7907200d",
+      "date": "2026-12-23"
     },
     "etc/example-static-sources.yaml": {
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
