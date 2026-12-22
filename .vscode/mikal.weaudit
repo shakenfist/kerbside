@@ -356,10 +356,6 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/tasks/main.yml",
-      "author": "mikal"
-    },
-    {
       "path": "ansible/roles/kerbside/tasks/register.yml",
       "author": "mikal"
     },

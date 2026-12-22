@@ -129,10 +129,6 @@
       "sha": "3e6d53eb7547f4aa939ae2b5b898ae7ae4a06f00",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/tasks/main.yml": {
-      "sha": "49da8453eb1212a865f0025d72809ba6a0ab380c",
-      "date": "2026-11-24"
-    },
     "ansible/roles/kerbside/tasks/register.yml": {
       "sha": "27c8a352ef4a109cc605f42aa84f90976f51fec5",
       "date": "2026-11-24"
