@@ -160,8 +160,11 @@ def check_unit(unit):
     except subprocess.CalledProcessError as e:
         return [f'{unit} is not installed on this host: {e.stderr.strip()}']
     asked = unit_directives(text)
-    applied = shown_properties(_run(
-        ['systemctl', 'show', '--property=' + ','.join(CHECKS), unit]))
+    try:
+        shown = _run(['systemctl', 'show', '--property=' + ','.join(CHECKS), unit])
+    except subprocess.CalledProcessError as e:
+        return [f'{unit}: systemctl show failed: {e.stderr.strip()}']
+    applied = shown_properties(shown)
     return mismatches(asked, applied)
 
 

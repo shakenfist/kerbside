@@ -61,9 +61,9 @@ pub(crate) const RELAY_ENDED: &str = "relay ended";
 /// `Ok(())` for a zero-length read, so this kind arriving means the stream
 /// ended inside the TLS layer.
 ///
-/// Only an `io::Error` converted straight from a `read` or `flush` is
-/// classified. An error carrying context is left a fault, so the default is
-/// still WARN.
+/// `downcast_ref` looks through any context layers, so an `UnexpectedEof`
+/// anywhere in the chain counts, however much context wraps it. Every other
+/// error, including every non-`io::Error`, stays a fault: the default is WARN.
 fn is_routine_end(e: &anyhow::Error) -> bool {
     e.downcast_ref::<std::io::Error>()
         .is_some_and(|io| io.kind() == std::io::ErrorKind::UnexpectedEof)
@@ -864,6 +864,13 @@ mod tests {
             io::ErrorKind::UnexpectedEof,
             "peer closed connection without sending TLS close_notify",
         ));
+        assert!(is_routine_end(&e));
+    }
+
+    #[test]
+    fn a_truncation_wrapped_in_context_is_still_routine() {
+        let e = anyhow::Error::from(io::Error::new(io::ErrorKind::UnexpectedEof, "peer closed"))
+            .context("writing to the client");
         assert!(is_routine_end(&e));
     }
 

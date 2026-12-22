@@ -387,6 +387,26 @@ class SfE2eSandboxCheckTestCase(testtools.TestCase):
         self.assertEqual(1, len(found))
         self.assertIn('not installed', found[0])
 
+    def test_check_unit_asks_systemd_for_exactly_the_checked_properties(self):
+        unit_text = '[Service]\n' + '\n'.join(test_systemd_units.SANDBOX) + '\n'
+        shown = '\n'.join(f'{k}={v}' for k, v in _APPLIED.items()) + '\n'
+        with mock.patch.object(check_sandbox, '_run', side_effect=[unit_text, shown]) as run:
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual([], found)
+        self.assertEqual(
+            [mock.call(['systemctl', 'cat', 'kerbside-api.service']),
+             mock.call(['systemctl', 'show', '--property=' + ','.join(check_sandbox.CHECKS),
+                        'kerbside-api.service'])],
+            run.call_args_list)
+
+    def test_a_systemctl_show_failure_is_reported_not_raised(self):
+        unit_text = '[Service]\n' + '\n'.join(test_systemd_units.SANDBOX) + '\n'
+        error = subprocess.CalledProcessError(1, 'systemctl', stderr='Unknown property\n')
+        with mock.patch.object(check_sandbox, '_run', side_effect=[unit_text, error]):
+            found = check_sandbox.check_unit('kerbside-api.service')
+        self.assertEqual(1, len(found))
+        self.assertIn('systemctl show failed', found[0])
+
     def test_directives_outside_the_service_section_are_ignored(self):
         text = ('[Unit]\n'
                 'ProtectSystem=strict\n'

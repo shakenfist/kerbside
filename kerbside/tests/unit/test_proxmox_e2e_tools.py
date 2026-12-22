@@ -612,11 +612,14 @@ def _leg(sessions):
     return '\n'.join(lines) + '\n'
 
 
-def _ended(seconds, ref, error=True):
-    """A relay ended line, with an error as qemu closing the connection gives, or without."""
-    if error:
+def _ended(seconds, ref, error=True, fault=False):
+    """A relay ended line: a close_notify-less disconnect as the proxy logs it, a fault, or a clean end."""
+    if fault:
         return ('%s  WARN kerbside_proxy::relay: relay ended with error connection_ref=%s channel_type="main" '
-                'error=peer closed connection without sending TLS close_notify: '
+                'error=write failed: Broken pipe (os error 32)' % (_stamp(seconds), ref))
+    if error:
+        return ('%s  INFO kerbside_proxy::relay: relay ended connection_ref=%s channel_type="main" '
+                'reason=peer closed connection without sending TLS close_notify: '
                 'https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eof'
                 % (_stamp(seconds), ref))
     return '%s  INFO kerbside_proxy::relay: relay ended connection_ref=%s channel_type="main"' % (_stamp(seconds), ref)
@@ -661,6 +664,9 @@ class ProxyLogTestCase(testtools.TestCase):
         self.assertEqual(['r1'], facts['terminated'])
         self.assertEqual([], facts['ended'])
         self.assertEqual([], facts['unparseable'])
+
+    def test_a_faulted_relay_end_is_still_an_ended_relay(self):
+        self.assertEqual(['r1'], drive_console.proxy_log_facts(_ended(0, 'r1', fault=True))['ended'])
 
     def test_a_relay_ended_line_without_a_ref_does_not_parse(self):
         for broken in (_ended(0, 'r1').replace('connection_ref=', 'ref='),

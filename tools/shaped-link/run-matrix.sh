@@ -673,10 +673,10 @@ run_case() {
         stop_pid "${pid}"
     done
     # A marker per outcome, because the repeat's directory is all the
-    # summary has: a missing rect patch is a rig fault that invalidates the
-    # whole run, while an unanswered probe on a slow link is usually a
-    # measurement of the link. Each marker holds the log's last line, which
-    # says which.
+    # summary has. A missing rect patch is a rig fault and an unanswered
+    # probe on a slow link is usually a measurement of the link; the rig
+    # fault shares setup-failed with other failures, so what tells them apart
+    # is the log's last line, which each marker holds.
     if [ "${rc}" -eq "${KEYDRAW_RIG_FAULT}" ]; then
         log "keydraw-latency.py found no rect patch in ryll; the run is invalid"
         tail -n 1 "${out}/keydraw.log" > "${out}/setup-failed"
