@@ -28,10 +28,14 @@ import argparse
 import base64
 import json
 import os
-import socket
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+
+from ryll_client import RyllClient, RyllError  # noqa: E402
 
 
 def _parse_args():
@@ -52,35 +56,17 @@ def _parse_args():
     return p.parse_args()
 
 
-class Control:
-    def __init__(self, path):
-        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.connect(path)
-        self.rfile = self.sock.makefile('rb', buffering=1 << 20)
-        self.next_id = 0
+def screenshot(client):
+    """The surface as PNG bytes, from the shared client's screenshot verb."""
+    result = client.call('screenshot', {'format': 'png'}, timeout=30.0)
+    return base64.b64decode(result['data_base64'])
 
-    def request(self, method, params):
-        self.next_id += 1
-        line = json.dumps({'id': self.next_id, 'method': method, 'params': params}) + '\n'
-        self.sock.sendall(line.encode())
-        while True:
-            raw = self.rfile.readline()
-            if not raw:
-                raise RuntimeError('the control socket closed')
-            msg = json.loads(raw)
-            if msg.get('id') == self.next_id:
-                return msg
 
-    def screenshot(self):
-        resp = self.request('screenshot', {'format': 'png'})
-        if not resp.get('ok'):
-            raise RuntimeError(f'screenshot failed: {resp}')
-        return base64.b64decode(resp['result']['data_base64'])
-
-    def press(self, scancode):
-        self.request('send_key', {'scancode': scancode, 'state': 'down'})
-        time.sleep(0.05)
-        self.request('send_key', {'scancode': scancode, 'state': 'up'})
+def press(client, scancode):
+    """Press and release one key, 50 ms apart as the guest expects."""
+    client.send_key(scancode, state='down')
+    time.sleep(0.05)
+    client.send_key(scancode, state='up')
 
 
 def serial_has(path, text):
@@ -105,19 +91,20 @@ def client_sendq(port):
 
 def main():
     args = _parse_args()
-    c = Control(args.socket)
-    resp = c.request('hello', {'client_name': 'kerbside-shaped-link-quality',
-                               'protocol_version': '1.1'})
-    if not resp.get('ok'):
-        sys.exit(f'hello failed: {resp}')
+    client = RyllClient(args.socket)
+    try:
+        client.connect()
+        client.hello(client_name='kerbside-shaped-link-quality')
+    except RyllError as exc:
+        sys.exit(f'hello failed: {exc}')
     record = {}
 
     record['mid_ts'] = time.time()
     with open(os.path.join(args.out_dir, 'mid.png'), 'wb') as f:
-        f.write(c.screenshot())
+        f.write(screenshot(client))
 
     record['freeze_key_ts'] = time.time()
-    c.press(args.freeze_scancode)
+    press(client, args.freeze_scancode)
     frozen_at = time.time()
     if args.wait_frozen:
         deadline = time.monotonic() + args.frozen_timeout
@@ -132,7 +119,7 @@ def main():
     prev, prev_q = None, None
     settled = False
     while True:
-        shot = c.screenshot()
+        shot = screenshot(client)
         sendq = client_sendq(args.client_port)
         if shot == prev and sendq == 0 and prev_q == 0:
             settled = True

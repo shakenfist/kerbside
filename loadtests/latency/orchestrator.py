@@ -15,14 +15,30 @@ silently reporting a different metric under the same column name.
 import argparse
 import collections
 import json
+import os
 import signal
 import socket
 import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools', 'lib'))
+
+from ryll_client import (  # noqa: E402
+    RyllConnectionClosed,
+    frame_request,
+    hello_params,
+    read_frame,
+)
+
 
 # ── Protocol helpers ──────────────────────────────────────────────────────────
+#
+# The framing is the shared client's (#679). What stays here is this
+# driver's own threading: RyllClient keeps one unsynchronised receive
+# buffer and is single-threaded by contract, while the cadence thread
+# sends key presses alongside the main thread's reads.
 
 _next_id = 0
 _id_lock = threading.Lock()
@@ -37,24 +53,10 @@ def _new_id() -> int:
 
 
 def _send(sock: socket.socket, method: str, params: dict) -> int:
-    """Serialise and write one NDJSON request; return the request id."""
+    """Write one NDJSON request; return the request id."""
     req_id = _new_id()
-    line = json.dumps({'id': req_id, 'method': method, 'params': params}) + '\n'
-    sock.sendall(line.encode('utf-8'))
+    sock.sendall(frame_request(req_id, method, params))
     return req_id
-
-
-def _recv_line(buf: bytearray, sock: socket.socket) -> dict:
-    """Read bytes from sock until a newline arrives, then parse and return the JSON object."""
-    while b'\n' not in buf:
-        chunk = sock.recv(4096)
-        if not chunk:
-            raise EOFError('server closed the connection')
-        buf.extend(chunk)
-    nl = buf.index(b'\n')
-    line = buf[:nl].decode('utf-8')
-    del buf[:nl + 1]
-    return json.loads(line)
 
 
 # ── Shutdown coordination ─────────────────────────────────────────────────────
@@ -126,7 +128,7 @@ def _request(sock: socket.socket, buf: bytearray, method: str, params: dict,
     req_id = _send(sock, method, params)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        msg = _recv_line(buf, sock)
+        msg = read_frame(sock, buf)
         if msg.get('id') == req_id:
             return msg
         # Non-matching id or pure event: discard during setup phase.
@@ -209,14 +211,13 @@ def main() -> None:
 
     try:
         # ── Hello ─────────────────────────────────────────────────────────────
-        # Hello at v1.1: the protocol-version negotiation is at the
-        # major level (1.x); the server replies with whatever minor
-        # it speaks, and we hard-fail downstream if `surface_drawn`
-        # is missing from `supported_events`.
-        resp = _request(sock, buf, 'hello', {
-            'client_name': 'kerbside-latency-loadtest',
-            'protocol_version': '1.1',
-        })
+        # The shared CLIENT_PROTOCOL_VERSION, which must stay at or
+        # above 1.1 for `surface_drawn`. Negotiation is at the major
+        # level (1.x); the server replies with whatever minor it speaks,
+        # and we hard-fail downstream if `surface_drawn` is missing from
+        # `supported_events`.
+        resp = _request(sock, buf, 'hello',
+                        hello_params('kerbside-latency-loadtest'))
         if not resp.get('ok'):
             print(f'ERROR: hello failed: {resp.get("error", resp)}', file=sys.stderr)
             sys.exit(1)
@@ -278,8 +279,8 @@ def main() -> None:
                     break
 
                 try:
-                    msg = _recv_line(buf, sock)
-                except EOFError:
+                    msg = read_frame(sock, buf)
+                except RyllConnectionClosed:
                     print('ERROR: server closed the connection before sample count reached',
                           file=sys.stderr)
                     sys.exit(1)
@@ -335,7 +336,7 @@ def main() -> None:
 
     finally:
         _shutdown.set()
-        # Closing the socket unblocks any recv() in _recv_line and also
+        # Closing the socket unblocks any recv() in read_frame and also
         # causes the cadence thread's sendall() to raise OSError, ending it.
         sock.close()
 

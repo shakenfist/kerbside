@@ -1,22 +1,24 @@
 """Stdlib-only NDJSON client for ryll's control socket (protocol v1.x).
 
-This module is the tempest plugin's own implementation of the ryll
-control-socket protocol. The protocol is specified end-to-end in
+This module is the one implementation of the ryll control-socket
+protocol in this tree. The protocol is specified end-to-end in
 ``ryll/docs/control-socket-protocol.md``; read that document before
-touching this client. Two sibling implementations already live in the
-kerbside tree (``loadtests/latency/orchestrator.py`` and
-``tools/direct-qemu/smoke-client.py``); the framing and handshake here
-are lifted from them rather than reinvented. They are not reused
-directly because the tempest plugin is an installable package and
-cannot import from ``loadtests/`` or ``tools/``. Consolidating the
-three copies is future work.
+touching this client.
+
+It lives here, under an installable package, because that is the
+direction imports can run: the tempest plugin cannot import from
+``tools/`` or ``loadtests/``, which are not packaged, while a script in
+either can import this file from a checkout. ``tools/lib/ryll_client.py``
+is the path shim that lets it, and the lane drivers and rigs use it
+rather than framing their own requests (#679).
 
 Design notes:
 
 - **Stdlib only.** This module imports nothing beyond ``socket``,
   ``json``, ``time``, ``os``, ``base64``, and ``collections`` so that it
   stays reusable outside tempest (no tempest, oslo, or third-party
-  imports). A future shared client can lift this file unchanged.
+  imports). That is what lets the rigs under ``tools/`` import it with
+  no tempest installed.
 - **Single-threaded demux.** There is exactly one buffered reader.
   Every received NDJSON line is a JSON object; a frame carrying ``id``
   resolves the matching pending request, and a frame carrying ``event``
@@ -118,6 +120,54 @@ class RyllRpcError(RyllError):
         super().__init__('%s%s (%s)' % (prefix, message, code))
 
 
+def frame_request(req_id, method, params):
+    """Serialise one NDJSON request as the bytes to write to the socket.
+
+    Module level, not a method, because the rigs that drive the socket
+    from more than one thread cannot use :class:`RyllClient` -- it keeps
+    one unsynchronised receive buffer -- and must still frame their
+    requests exactly as it does.
+    """
+    return (json.dumps(
+        {'id': req_id, 'method': method, 'params': params}) + '\n').encode('utf-8')
+
+
+def read_frame(sock, buf):
+    """Read and parse exactly one NDJSON frame, buffering in ``buf``.
+
+    Buffers across ``recv()`` boundaries: a single ``recv()`` may deliver
+    a partial line, several lines, or part of a multi-chunk screenshot
+    response, so the loop accumulates into ``buf`` and consumes only up
+    to the first newline. ``buf`` is a ``bytearray`` the caller owns and
+    passes back on every call; what is left in it is the start of the
+    next frame.
+
+    :raises RyllConnectionClosed: end of stream, as a zero-length recv.
+    """
+    while b'\n' not in buf:
+        chunk = sock.recv(_RECV_CHUNK)
+        if not chunk:
+            raise RyllConnectionClosed('server closed the connection')
+        buf.extend(chunk)
+    nl = buf.index(b'\n')
+    line = buf[:nl].decode('utf-8')
+    del buf[:nl + 1]
+    return json.loads(line)
+
+
+def hello_params(client_name):
+    """The params of the mandatory hello handshake.
+
+    One place declares the protocol version every client in this tree
+    requests, so a client that lagged behind the others cannot ask for a
+    feature set it does not implement.
+    """
+    return {
+        'client_name': client_name,
+        'protocol_version': CLIENT_PROTOCOL_VERSION,
+    }
+
+
 def parse_protocol_version(version):
     """Parse a dotted ``major.minor`` protocol version into an int tuple.
 
@@ -215,35 +265,22 @@ class RyllClient:
         if self._sock is None:
             raise RyllError('not connected')
         req_id = self._new_id()
-        line = json.dumps({'id': req_id, 'method': method, 'params': params}) + '\n'
         try:
-            self._sock.sendall(line.encode('utf-8'))
+            self._sock.sendall(frame_request(req_id, method, params))
         except OSError as exc:
             raise RyllConnectionClosed('write failed: %s' % exc) from exc
         return req_id
 
     def _read_line(self):
-        """Read and parse exactly one NDJSON object from the socket.
+        """Read one NDJSON frame off this connection's buffer.
 
-        Buffers across ``recv()`` boundaries: a single ``recv()`` may
-        deliver a partial line, several lines, or part of a multi-chunk
-        screenshot response, so the loop accumulates into ``self._buf``
-        and only consumes up to the first newline. EOF (a zero-length
-        ``recv``) raises :class:`RyllConnectionClosed`. A socket timeout
-        propagates as ``socket.timeout`` for the caller's deadline logic
-        to handle.
+        A socket timeout propagates as ``socket.timeout`` for the
+        caller's deadline logic to handle; see :func:`read_frame` for
+        the buffering and for EOF.
         """
         if self._sock is None:
             raise RyllConnectionClosed('not connected')
-        while b'\n' not in self._buf:
-            chunk = self._sock.recv(_RECV_CHUNK)
-            if not chunk:
-                raise RyllConnectionClosed('server closed the connection')
-            self._buf.extend(chunk)
-        nl = self._buf.index(b'\n')
-        line = self._buf[:nl].decode('utf-8')
-        del self._buf[:nl + 1]
-        return json.loads(line)
+        return read_frame(self._sock, self._buf)
 
     def _stash_event(self, msg):
         """Append an event frame to the internal deque."""
@@ -266,10 +303,8 @@ class RyllClient:
         ``id``, so :meth:`call` matches it as the response to this first
         request and raises accordingly.
         """
-        return self.call('hello', {
-            'client_name': client_name,
-            'protocol_version': CLIENT_PROTOCOL_VERSION,
-        }, timeout=timeout)
+        return self.call(
+            'hello', hello_params(client_name), timeout=timeout)
 
     # ── Request / response ────────────────────────────────────────────────
 

@@ -27,8 +27,12 @@ def _load(*parts):
 
 
 def _status(surfaces, agent):
-    return {'ok': True,
-            'result': {'surfaces': surfaces, 'agent_connected': agent}}
+    """One status result, as the shared client returns it.
+
+    RyllClient.call unwraps `result` and raises on `ok: false`, so a
+    scripted failure is the exception it would raise, not a frame.
+    """
+    return {'surfaces': surfaces, 'agent_connected': agent}
 
 
 class RequireAgentTestCase(testtools.TestCase):
@@ -61,17 +65,22 @@ class RequireAgentTestCase(testtools.TestCase):
         clock = clock if clock is not None else [0.0]
         replies = list(responses)
 
-        def request(sock, buf, method, params, timeout=10.0):
-            return replies.pop(0) if len(replies) > 1 else replies[0]
+        class _ScriptedClient:
+            """Stands in for RyllClient: one scripted reply per call."""
 
-        with mock.patch.object(self.smoke, '_request', request), \
-                mock.patch.object(self.smoke.time, 'monotonic',
-                                  lambda: clock[0]), \
+            def call(self, method, params=None, timeout=None):
+                reply = replies.pop(0) if len(replies) > 1 else replies[0]
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+        with mock.patch.object(self.smoke.time, 'monotonic',
+                               lambda: clock[0]), \
                 mock.patch.object(self.smoke.time, 'sleep',
                                   lambda seconds: clock.__setitem__(
                                       0, clock[0] + seconds)):
             return self.smoke._check_status(
-                None, bytearray(), require_agent=require_agent,
+                _ScriptedClient(), require_agent=require_agent,
                 agent_budget=agent_budget)
 
     def _verdict(self, responses, **kwargs):
@@ -199,7 +208,57 @@ class RequireAgentTestCase(testtools.TestCase):
         a failed assertion.
         """
         self.assertEqual(2, self._exit_code(
-            [{'ok': False, 'error': 'nope'}], require_agent=True))
+            [self.smoke.RyllRpcError('nope', 'no status', 'status')],
+            require_agent=True))
+
+
+class HelloChecksTheMajorVersionTestCase(testtools.TestCase):
+    """Only the major version is asserted, and it is asserted.
+
+    The lane builds ryll from its default branch, so the minor version
+    moves without warning and a check on it failed every run the day
+    the protocol went from 1.0 to 1.1. The major version is the one
+    that means the verbs are different, so a v2 server has to fail
+    rather than be polled for surfaces it will never report.
+    """
+
+    def setUp(self):
+        super().setUp()
+        if _ROOT is None:
+            self.skipTest('not running from a repository checkout')
+        self.smoke = _load('tools', 'direct-qemu', 'smoke-client.py')
+
+    def _hello(self, protocol_version):
+        class _Client:
+            def hello(self, client_name=None, timeout=None):
+                return {'server_name': 'ryll',
+                        'protocol_version': protocol_version}
+
+        captured = io.StringIO()
+        code = None
+        try:
+            with contextlib.redirect_stderr(captured):
+                self.smoke._check_hello(_Client())
+        except SystemExit as exit_:
+            code = exit_.code
+        return code, captured.getvalue()
+
+    def test_a_newer_minor_version_is_accepted(self):
+        self.assertEqual((None, ''), (self._hello('1.7')[0], ''))
+
+    def test_an_older_minor_version_is_accepted(self):
+        self.assertIsNone(self._hello('1.0')[0])
+
+    def test_a_different_major_version_is_refused(self):
+        code, stderr = self._hello('2.0')
+        self.assertEqual(1, code)
+        self.assertIn('expected protocol major version 1', stderr)
+
+    def test_a_malformed_version_is_refused(self):
+        """And named as malformed, not as the wrong major version."""
+        code, stderr = self._hello('banana')
+        self.assertEqual(1, code)
+        self.assertIn('malformed protocol version', stderr)
 
 
 class OvirtDriverPassesTheFlagTestCase(testtools.TestCase):

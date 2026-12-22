@@ -71,8 +71,10 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 RUN cd /srv/kerbside && pip install -e .
 
-# Orchestrator and shell scripts.
-COPY loadtests/latency/orchestrator.py /srv/orchestrator.py
+# Shell scripts. The orchestrator is NOT copied in beside them: it
+# imports the shared ryll client through tools/lib/, which it resolves
+# relative to itself, so it runs from the tree ADDed above as
+# /srv/kerbside and makeconsole.sh calls it there (#679).
 ADD loadtests/latency/makeconsole.sh /srv/makeconsole.sh
 ADD loadtests/latency/cleanupconsoles.sh /srv/cleanupconsoles.sh
 

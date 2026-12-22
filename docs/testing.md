@@ -1056,7 +1056,14 @@ check boots.
 Ryll is built from its default branch on every run, so the lane's
 clients check only the control socket's major protocol version: a
 check on the exact minor version failed every run the day ryll's
-protocol moved from 1.0 to 1.1. The [Sextant scenario
+protocol moved from 1.0 to 1.1. There is one client to change when
+the protocol moves:
+`tempest-plugin/kerbside_tempest_plugin/ryll_client.py`, which the
+scripts under `tools/` and `loadtests/` reach through
+`tools/lib/ryll_client.py`. The rigs that drive the socket from more
+than one thread -- the latency orchestrator and the shaped-link keydraw
+probe -- keep their own locking and share the framing rather than the
+client object, which holds one unsynchronised receive buffer. The [Sextant scenario
 test](#sextant-scenario-test-direct-qemu-lane) provisions nothing
 itself: the lane boots the guest and starts Kerbside and ryll, and the
 test only reads the control socket and serial log paths it is given,
@@ -1601,7 +1608,9 @@ client, installed from a pinned release) in headless mode against an
 OpenStack-provisioned instance. No CI lane builds this image, so a bump
 of the ryll, openstacksdk or python-openstackclient pin is validated by
 building it and running a latency test by hand. A
-Python orchestrator at `loadtests/latency/orchestrator.py` connects to
+Python orchestrator at `loadtests/latency/orchestrator.py` -- run from
+the checkout the image carries at `/srv/kerbside`, because it imports
+the shared ryll client relative to itself -- connects to
 Ryll via its control socket, sends spacebar keypresses every two
 seconds, and writes keypress-to-screen latency samples (each keypress
 timed against the first `surface_drawn` event after it) to a CSV, one

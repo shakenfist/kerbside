@@ -109,7 +109,7 @@ if [ ! -S "${RYLL_SOCK}" ]; then
 fi
 
 set +e
-python3 /srv/orchestrator.py \
+python3 /srv/kerbside/loadtests/latency/orchestrator.py \
     --socket "${RYLL_SOCK}" \
     --output "/tmp/results/latency-${test_identifier}.csv"
 ORCH_EXIT=$?
