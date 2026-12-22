@@ -272,8 +272,9 @@ public_fqdn = kerbside.example.com
 
 # Comma-separated SPICE channel names the proxy may relay: main,
 # display, inputs, cursor, playback, record, tunnel, smartcard,
-# usbredir, port, webdav. Empty permits all channels; a channel not
-# listed is denied before relay.
+# usbredir, port, webdav. Empty permits every channel except
+# record, tunnel and smartcard; a channel not listed is denied before
+# relay.
 # firewall_permitted_channels =
 
 ####################################################################

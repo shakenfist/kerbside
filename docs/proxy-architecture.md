@@ -303,7 +303,8 @@ direction from the ryll `shakenfist-spice-protocol` message-type tables.
 
 ## Transcoding the display channel (experimental)
 
-By default the proxy relays every channel. An experimental alternative
+By default the proxy relays every channel except `record`, `tunnel` and
+`smartcard`, which the channel gate denies unless a deployment names them. An experimental alternative
 terminates the display channel instead: the proxy decodes what the
 hypervisor sends and re-encodes it for the client, sending only what changed,
 as JPEG where the picture is photographic and losslessly otherwise, at the
@@ -616,6 +617,20 @@ For every framed message the relay's `pump` runs:
    channel gate below fences them unless a deployment names them in
    `FIREWALL_PERMITTED_CHANNELS` (issue #137). A deployment which does
    name one is accepting observe-only handling for it.
+
+   **Upgrading.** Releases before this one permitted all eleven channels
+   by default. A deployment using audio capture or smartcard passthrough
+   must now name the channel, and every other channel it wants, in
+   `FIREWALL_PERMITTED_CHANNELS`. spice-gtk clients normally open a
+   `record` channel when the server offers one, so on default
+   configuration expect a permission-denied, a
+   `kerbside_proxy_denied_total` increment and a "Channel type not
+   permitted by firewall policy" audit event per session until `record`
+   is named or client audio is disabled. An operator who sees that event
+   for `record`, `tunnel` or `smartcard` without ever having set
+   `FIREWALL_PERMITTED_CHANNELS` is seeing the shipped default, not a
+   policy of their own. `FIREWALL_MODE=warn` forwards and logs them
+   (`rule=channel_not_permitted`, `action=observed`) instead.
 4. **Verdict.** `Forward` (write the original framed bytes unchanged) or
    `Terminate` (flush and end the whole relay — a single SPICE channel is
    one duplex TCP connection, so either direction ending ends the

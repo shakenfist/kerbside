@@ -224,8 +224,16 @@ impl Action {
     }
 }
 
+/// Outcome of the pre-relay channel gate; see [`FirewallPolicy::channel_gate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelGate {
+    Allow,
+    Observe,
+    Deny,
+}
+
 /// Every known SPICE channel type (`ChannelType` discriminants 1..=11), so the
-/// "permit all" default can be built without depending on the crate exposing an
+/// full set can be built without depending on the crate exposing an
 /// iterator.
 const ALL_CHANNELS: [ChannelType; 11] = [
     ChannelType::Main,
@@ -281,10 +289,8 @@ impl PermittedChannels {
     /// Permit every modeled channel type, and none of the unmodeled ones.
     ///
     /// The default a deployment gets when it says nothing. The firewall models
-    /// no message grammar for [`UNMODELED_CHANNELS`], so permitting them by
-    /// default meant relaying any message type on them with enforcement
-    /// hardcoded to observe-only -- the absence of a grammar table read as
-    /// permission. A deployment which needs one names it.
+    /// no message grammar for [`UNMODELED_CHANNELS`], so those are out unless
+    /// a deployment names them.
     pub fn shipped_default() -> Self {
         let mut mask = Self::all().0;
         for ch in UNMODELED_CHANNELS {
@@ -366,7 +372,8 @@ pub struct RateLimit {
 /// only the deployment-tunable knobs; the L1 allowlist tables themselves are a
 /// compiled-in fact about the SPICE protocol (`allowlist.rs`), not policy.
 ///
-/// `Default` is **enforcing** and permits ALL known channel types. The L0 size
+/// `Default` is **enforcing** and permits every channel type except
+/// [`UNMODELED_CHANNELS`]. The L0 size
 /// caps are conservative (generous everywhere except the tiny input-event
 /// client directions) and the rate limit is OFF, so the default does not
 /// false-positive on legitimate traffic.
@@ -430,10 +437,20 @@ impl FirewallPolicy {
     /// Whether `ch` may be relayed under this policy.
     ///
     /// Consulted by the pre-relay channel gate in `session.rs`: a forbidden
-    /// channel is denied (`PermissionDenied`) before any relay. The default
-    /// permits every channel, so with the default config this never fires.
+    /// channel is denied (`PermissionDenied`) before any relay. The shipped
+    /// default omits [`UNMODELED_CHANNELS`], so it fires for those on default config.
     pub fn channel_permitted(&self, ch: ChannelType) -> bool {
         self.permitted_channels.contains(ch)
+    }
+
+    /// What the pre-relay gate does with `ch`: warn mode downgrades a denial
+    /// to an observation, as it does every other blocking verdict.
+    pub fn channel_gate(&self, ch: ChannelType) -> ChannelGate {
+        match (self.channel_permitted(ch), self.mode) {
+            (true, _) => ChannelGate::Allow,
+            (false, EnforcementMode::WarnOnly) => ChannelGate::Observe,
+            (false, _) => ChannelGate::Deny,
+        }
     }
 
     /// The L0 policy size cap for one (channel, direction), in body bytes.
@@ -684,6 +701,16 @@ impl Policy for EnforcingPolicy {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn channel_gate_denies_in_enforce_and_observes_in_warn() {
+        let mut fp = FirewallPolicy::default();
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Deny);
+        fp.mode = EnforcementMode::WarnOnly;
+        assert_eq!(fp.channel_gate(ChannelType::Record), ChannelGate::Observe);
+        assert_eq!(fp.channel_gate(ChannelType::Main), ChannelGate::Allow);
+    }
+
     use super::*;
     use shakenfist_spice_protocol::constants::inputs_client;
 

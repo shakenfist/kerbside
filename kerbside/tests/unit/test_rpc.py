@@ -94,7 +94,7 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
 
         # A success reply carries the firewall policy the proxy enforces. With
         # the default config that is enforce mode and an empty permitted list
-        # (which the proxy reads as "permit all").
+        # (which the proxy reads as "shipped default").
         self.assertTrue(reply.HasField('firewall_policy'))
         self.assertEqual(
             kerbside_pb2.FirewallPolicy.ENFORCE, reply.firewall_policy.mode)
@@ -1200,7 +1200,7 @@ class BuildFirewallPolicyTestCase(testtools.TestCase):
                                'FIREWALL_PERMITTED_CHANNELS', ''):
             fp = servicer_module.build_firewall_policy()
         self.assertEqual(kerbside_pb2.FirewallPolicy.ENFORCE, fp.mode)
-        # Empty config -> empty list, which the proxy reads as "permit all".
+        # Empty config -> empty list, which the proxy reads as "shipped default".
         self.assertEqual([], list(fp.permitted_channels))
 
     def test_warn_mode_and_named_channels_map_to_discriminants(self):

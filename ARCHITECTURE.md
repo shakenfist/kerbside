@@ -203,7 +203,8 @@ single local administrator account for deployments without Keystone
 | `POST /auth` | Authentication (the local administrator, or Keystone) |
 | `GET /source` | List configured sources |
 | `GET /console` | List all discovered consoles |
-| `GET /console/direct/<source>/<uuid>/console.vv` | Generate a direct-connection virt-viewer config, bypassing the proxy; administrators only (`KEYSTONE_ADMIN_GROUP`, or the local administrator) |
+| `GET /console/direct/<source>/<uuid>/console.vv` | Generate a direct-connection virt-viewer config, bypassing the proxy; administrators only (`KEYSTONE_ADMIN_GROUP`, or the local administrator); Bearer token only |
+| `POST /console/direct/<source>/<uuid>/console.vv` | The same, for the web UI's cookie session with its CSRF header |
 | `GET /console/proxy/<source>/<uuid>/console.vv` | Generate a proxied virt-viewer config, minting a console token; Bearer token only |
 | `POST /console/proxy/<source>/<uuid>/console.vv` | The same, for the web UI's cookie session with its CSRF header |
 | `POST /console/<source>/<uuid>/terminate` | Terminate every session for a console |

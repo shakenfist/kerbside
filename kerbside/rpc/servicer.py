@@ -346,7 +346,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             # this refuses, so the ticket it minted goes unused -- the
             # alternative, refusing on the console row alone, would refuse
             # the migrated VM whose mint was about to supply the subject.
-            if source['require_host_subject'] and not host_subject:
+            if source.get('require_host_subject') and not host_subject:
                 LOG.with_fields({
                     'source': console['source'],
                     'uuid': console['uuid'],

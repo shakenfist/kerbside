@@ -351,14 +351,25 @@ async fn serve(
             Ok(())
         }
         Ok(AuthzOutcome::Target { target, policy }) => {
-            // Channel-level firewall gate: even with a valid token, a channel
-            // type the deployment forbids must not be relayed. Deny before the
-            // relay -- protocol-correctly (PermissionDenied) -- and audit it.
-            // The default policy permits every channel the firewall models,
-            // so this fires for a deployment that restricts
-            // `permitted_channels` and for the record, tunnel and smartcard
-            // channels it does not model (issue #137).
-            if !policy.channel_permitted(channel_type) {
+            // Channel-level firewall gate: a channel type the policy does not
+            // permit is denied before the relay (PermissionDenied) and audited.
+            // In WarnOnly mode it is forwarded and logged instead, so an
+            // operator can see what enforcement would deny. The shipped default
+            // omits the record, tunnel and smartcard channels (issue #137).
+            let gate = policy.channel_gate(channel_type);
+            if gate == crate::policy::ChannelGate::Observe {
+                metrics::record_firewall_verdict(
+                    channel_type.name(),
+                    crate::policy::Direction::ClientToServer,
+                    "channel_not_permitted",
+                    "observed",
+                );
+                warn!(
+                    %peer, %connection_ref,
+                    channel = channel_type.name(),
+                    "channel type not permitted by firewall policy; warn mode, forwarding"
+                );
+            } else if gate == crate::policy::ChannelGate::Deny {
                 metrics::record_denied();
                 warn!(
                     %peer, %connection_ref,
@@ -374,7 +385,7 @@ async fn serve(
                         channel_type.name(),
                         &state.node_name,
                         connection_ref,
-                        "Channel type not permitted by firewall policy",
+                        "Channel type not permitted by firewall policy (not in FIREWALL_PERMITTED_CHANNELS; the shipped default omits record, tunnel and smartcard)",
                     )
                     .await
                 {

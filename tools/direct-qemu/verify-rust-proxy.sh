@@ -109,7 +109,7 @@
 # PROXY_HOST_SUBJECT, CONSOLE_SOURCE, CONSOLE_UUID, SESSION_ID,
 # RUST_PROXY_BINARY, and the firewall/denial knobs threaded into the mock:
 # FIREWALL_MODE (enforce|warn, default enforce), PERMITTED_CHANNELS (CSV of
-# channel names, empty = permit all), DENY_TOKEN (CSV of plaintext tokens to
+# channel names, empty = shipped default), DENY_TOKEN (CSV of plaintext tokens to
 # deny), DENY_ALL (non-empty to deny every token), FIREWALL_EXPECT
 # (clean|deny, for assert-firewall), plus the backend-TLS knobs: BACKEND_TLS
 # (1 to enable the qemu TLS listener + host_subject pinning), QEMU_TLS_PORT,
@@ -205,13 +205,13 @@ SESSION_ID="${SESSION_ID:-rust-proxy-verify-session}"
 MOCK_GRPC_PYTHON="${MOCK_GRPC_PYTHON:-python3}"
 
 # Firewall / denial behaviour, threaded into mock-grpc-server.py. Defaults
-# are enforce mode, permit all channels, deny nothing.
+# are enforce mode, the default channel set, deny nothing.
 #   FIREWALL_MODE      -- enforce | warn. "warn" runs the safe capture session
 #                         (blocking verdicts downgraded to forward+log,
 #                         action=observed) so a full legitimate session can be
 #                         observed without breaking it.
 #   PERMITTED_CHANNELS -- CSV of channel names (main,display,...); empty means
-#                         permit all.
+#                         the default channel set.
 #   DENY_TOKEN         -- CSV of decrypted plaintext tokens to deny.
 #   DENY_ALL           -- non-empty to deny every AuthorizeConnection.
 FIREWALL_MODE="${FIREWALL_MODE:-enforce}"
@@ -640,7 +640,7 @@ echo "[verify-rust-proxy] qemu SPICE server up on port ${SPICE_PORT}"
 # ── Step 3: start the mock KerbsideProxy gRPC server ─────────────────────────
 
 echo "[verify-rust-proxy] Starting mock-grpc-server.py (firewall_mode=${FIREWALL_MODE}" \
-     "permitted_channels=${PERMITTED_CHANNELS:-<all>} deny_all=${DENY_ALL:-0}" \
+     "permitted_channels=${PERMITTED_CHANNELS:-<default>} deny_all=${DENY_ALL:-0}" \
      "deny_token=${DENY_TOKEN:+<set>})"
 MOCK_ARGS=(
     --socket "${GRPC_SOCKET}"

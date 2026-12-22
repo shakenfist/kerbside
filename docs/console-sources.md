@@ -114,6 +114,9 @@ Two things an operator should know before setting it:
   is only final once minting has happened. The minted ticket then goes
   unused.
 
+The flag governs proxied relays only: an administrator's direct `.vv`
+download bypasses `AuthorizeConnection` and is outside it.
+
 OpenStack consoles are never pinned, so this option refuses all of them.
 
 ## Shaken Fist
