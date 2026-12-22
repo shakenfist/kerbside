@@ -41,6 +41,66 @@ use crate::session::SharedState;
 /// `terminate_message_is_the_ci_oracle_text` pins the exact string.
 pub const TERMINATED_BY_CONTROL_PLANE: &str = "session terminated by control plane; ending relay";
 
+/// The message prefix every finished relay logs, whatever ended it.
+///
+/// CI-ORACLE: `tools/proxmox-e2e/drive-console.py` finds a relay's end by
+/// this text and reads the `connection_ref` field printed after it, so each
+/// arm of the match in `relay` has to start its message with this and log at
+/// a level the lanes record. `relay_end_messages_are_the_ci_oracle_text`
+/// pins the string.
+pub(crate) const RELAY_ENDED: &str = "relay ended";
+
+/// Whether the error that ended a relay is a routine disconnect rather than
+/// a fault.
+///
+/// A client that drops its TCP connection without first sending a TLS
+/// `close_notify` is the ordinary case, not a defect: rustls reports the
+/// truncation as `io::ErrorKind::UnexpectedEof`, and ryll's client does it on
+/// every channel of every session, so whole lanes once ended in WARNs that
+/// meant nothing. A clean EOF never reaches here, because the pump returns
+/// `Ok(())` for a zero-length read, so this kind arriving means the stream
+/// ended inside the TLS layer.
+///
+/// Only an `io::Error` converted straight from a `read` or `flush` is
+/// classified. An error carrying context is left a fault, so the default is
+/// still WARN.
+fn is_routine_end(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<std::io::Error>()
+        .is_some_and(|io| io.kind() == std::io::ErrorKind::UnexpectedEof)
+}
+
+/// Report a finished relay: one line per channel, however it ended.
+///
+/// CI-ORACLE: every arm starts with [`RELAY_ENDED`], and that text and the
+/// `connection_ref` field are load-bearing for
+/// `tools/proxmox-e2e/drive-console.py`, which follows a displaced session's
+/// relays by them. A routine end has to stay at INFO for the same reason: the
+/// lanes do not record DEBUG, and the oracle needs the line.
+fn log_relay_end(connection_ref: &str, channel_type: ChannelType, result: &Result<()>) {
+    match result {
+        Ok(()) => info!(
+            %connection_ref,
+            channel_type = channel_type.name(),
+            "{RELAY_ENDED}"
+        ),
+        // A routine disconnect reports as a clean end does, with the cause in
+        // a field of its own: `error=` then means a relay fault and nothing
+        // else.
+        Err(e) if is_routine_end(e) => info!(
+            %connection_ref,
+            channel_type = channel_type.name(),
+            reason = %e,
+            "{RELAY_ENDED}"
+        ),
+        Err(e) => warn!(
+            %connection_ref,
+            channel_type = channel_type.name(),
+            error = %e,
+            "{RELAY_ENDED} with error"
+        ),
+    }
+}
+
 /// Sanity cap on a single framed SPICE message's declared body size.
 ///
 /// An unconditional backstop underneath the policy's own L0 caps: a peer that
@@ -186,23 +246,7 @@ where
         observer.finish(connection_ref);
     }
 
-    // CI-ORACLE: both messages start "relay ended", and that text and the
-    // connection_ref field are load-bearing for
-    // tools/proxmox-e2e/drive-console.py, which follows a displaced
-    // session's relays by them; update it if either changes.
-    match &result {
-        Ok(()) => info!(
-            %connection_ref,
-            channel_type = channel_type.name(),
-            "relay ended"
-        ),
-        Err(e) => warn!(
-            %connection_ref,
-            channel_type = channel_type.name(),
-            error = %e,
-            "relay ended with error"
-        ),
-    }
+    log_relay_end(connection_ref, channel_type, &result);
 
     record_verdict_summary(state, &tally, channel_type, connection_ref, target).await;
 
@@ -708,6 +752,139 @@ mod tests {
                  proxy's log message have diverged"
             );
         }
+    }
+
+    #[test]
+    fn relay_end_messages_are_the_ci_oracle_text() {
+        assert_eq!(
+            RELAY_ENDED, "relay ended",
+            "the relay-end message no longer reads as the lanes grep for"
+        );
+        // Only the proxmox lane follows relay ends; the ovirt lane greps the
+        // terminate oracle above and not this one.
+        const TOOL: &str = "tools/proxmox-e2e/drive-console.py";
+        assert!(
+            include_str!("../../../tools/proxmox-e2e/drive-console.py").contains(RELAY_ENDED),
+            "{TOOL} does not search for {RELAY_ENDED:?}; the CI oracle and the \
+             proxy's log message have diverged"
+        );
+    }
+
+    /// A `tracing` sink that keeps what was written, so a test can read the
+    /// level and the message a log site actually emitted rather than assert
+    /// that the code around it looks right.
+    #[derive(Clone, Default)]
+    struct Capture(Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl io::Write for Capture {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            self.0
+                .lock()
+                .expect("capture poisoned")
+                .extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Capture {
+        type Writer = Capture;
+
+        fn make_writer(&'a self) -> Self::Writer {
+            self.clone()
+        }
+    }
+
+    /// Run `log_relay_end` over `result` and return what it logged.
+    fn logged_end(result: Result<()>) -> String {
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            log_relay_end("conn-1", ChannelType::Main, &result);
+        });
+        let bytes = capture.0.lock().expect("capture poisoned").clone();
+        String::from_utf8(bytes).expect("log output is not utf-8")
+    }
+
+    #[test]
+    fn a_clean_end_logs_one_info_line() {
+        let line = logged_end(Ok(()));
+        assert!(line.contains("INFO"), "a clean end logged {line:?}");
+        assert!(line.contains(RELAY_ENDED), "a clean end logged {line:?}");
+        assert!(!line.contains("with error"), "a clean end logged {line:?}");
+    }
+
+    #[test]
+    fn a_missing_close_notify_logs_as_a_normal_end() {
+        // Not WARN, and not DEBUG either: the lanes record INFO and the
+        // proxmox oracle needs one "relay ended" line for this connection.
+        let line = logged_end(Err(anyhow::Error::from(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "peer closed connection without sending TLS close_notify",
+        ))));
+        assert!(line.contains("INFO"), "a routine end logged {line:?}");
+        assert!(line.contains(RELAY_ENDED), "a routine end logged {line:?}");
+        assert!(
+            !line.contains("with error"),
+            "a routine end logged {line:?}"
+        );
+        assert!(
+            line.contains("reason=") && !line.contains("error="),
+            "a routine end must carry its cause as reason=, not error=: {line:?}"
+        );
+    }
+
+    #[test]
+    fn a_relay_fault_still_warns() {
+        let line = logged_end(Err(anyhow::Error::from(io::Error::new(
+            io::ErrorKind::BrokenPipe,
+            "write failed",
+        ))));
+        assert!(line.contains("WARN"), "a fault logged {line:?}");
+        assert!(
+            line.contains("relay ended with error"),
+            "a fault logged {line:?}"
+        );
+        assert!(line.contains("error="), "a fault logged {line:?}");
+    }
+
+    #[test]
+    fn a_client_that_skips_close_notify_ends_routinely() {
+        // What rustls hands back when a peer closes the TCP connection
+        // without the TLS shutdown: every channel of every oVirt-lane
+        // session ended this way.
+        let e = anyhow::Error::from(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "peer closed connection without sending TLS close_notify",
+        ));
+        assert!(is_routine_end(&e));
+    }
+
+    #[test]
+    fn other_io_failures_are_still_faults() {
+        for kind in [
+            io::ErrorKind::BrokenPipe,
+            io::ErrorKind::ConnectionReset,
+            io::ErrorKind::WriteZero,
+        ] {
+            let e = anyhow::Error::from(io::Error::new(kind, "write failed"));
+            assert!(!is_routine_end(&e), "{kind:?} must stay a fault");
+        }
+    }
+
+    #[test]
+    fn a_firewall_verdict_is_a_fault() {
+        // The oversized-message error below is not an io::Error at all, so a
+        // classifier that stopped looking at the kind would call it routine.
+        let e = anyhow!("SPICE message size 99 exceeds cap 1 (ClientToServer, channel main)");
+        assert!(!is_routine_end(&e));
     }
 
     #[tokio::test]
