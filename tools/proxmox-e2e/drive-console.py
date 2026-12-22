@@ -140,7 +140,7 @@ import sys
 import time
 import urllib.parse
 
-sys.path.append(os.path.join(
+sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import launch_ryll  # noqa: E402
@@ -1110,8 +1110,8 @@ class Ryll:
         # so the empty list here is what stop() and diagnose() must find.
         self.proc = None
         self._logs = []
-        # The child has its own copies of these descriptors. The parent's
-        # are kept only to be closed once ryll is reaped or stopped.
+        # launch_ryll returns the parent's copies of the child's log
+        # handles; they are kept only so stop() can close them.
         self.proc, self._logs = launch_ryll(
             lane.ryll_bin, vv_path, self.sock,
             self.stdout_path, self.stderr_path, _log,

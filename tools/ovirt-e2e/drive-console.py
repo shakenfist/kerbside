@@ -67,7 +67,7 @@ import subprocess
 import sys
 import time
 
-sys.path.append(os.path.join(
+sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import launch_ryll  # noqa: E402
@@ -243,9 +243,11 @@ def _launch_ryll(ryll_bin, vv_path, sock_path, run_dir, log_path):
     and the guest is a Debian 12 GNOME image, not Uncalibrated Sextant.
     """
     def diagnose(proc, reason):
-        _dump_ryll_diagnostics(proc, run_dir, log_path)
+        # Stop a timed-out ryll first: a running process is still writing
+        # to the files the dump tails.
         if reason == 'timeout':
             proc.terminate()
+        _dump_ryll_diagnostics(proc, run_dir, log_path)
 
     proc, _ = launch_ryll(
         ryll_bin, vv_path, sock_path,

@@ -25,6 +25,7 @@ on:
       - 'tools/stamp-proxy-version.sh'
       - 'tools/stamp-dev-proxy-version.sh'
       - 'tools/verify-wheel-stamping.sh'
+      - 'tools/lib/proxy-version.sh'
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [develop]
@@ -36,6 +37,7 @@ on:
       - 'tools/stamp-proxy-version.sh'
       - 'tools/stamp-dev-proxy-version.sh'
       - 'tools/verify-wheel-stamping.sh'
+      - 'tools/lib/proxy-version.sh'
       - '.github/workflows/rust.yml'
   workflow_dispatch:
 

@@ -246,7 +246,10 @@ class HelloChecksTheMajorVersionTestCase(testtools.TestCase):
         return code, captured.getvalue()
 
     def test_a_newer_minor_version_is_accepted(self):
-        self.assertEqual((None, ''), (self._hello('1.7')[0], ''))
+        code, stderr = self._hello('1.7')
+        self.assertIsNone(code)
+        self.assertNotIn('ERROR', stderr)
+        self.assertNotIn('ASSERT FAIL', stderr)
 
     def test_an_older_minor_version_is_accepted(self):
         self.assertIsNone(self._hello('1.0')[0])

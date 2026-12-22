@@ -15,7 +15,7 @@ the package's ``__init__.py`` is empty and the client is stdlib-only.
 Usage from a script two directories down, for example
 ``tools/direct-qemu/smoke-client.py``::
 
-    sys.path.append(os.path.join(
+    sys.path.insert(0, os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
     from ryll_client import RyllClient, RyllError
 """
@@ -39,7 +39,7 @@ def _plugin_root():
     return root
 
 
-sys.path.append(_plugin_root())
+sys.path.insert(0, _plugin_root())
 
 from kerbside_tempest_plugin.ryll_client import (  # noqa: E402
     CLIENT_PROTOCOL_VERSION,

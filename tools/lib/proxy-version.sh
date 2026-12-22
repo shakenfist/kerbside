@@ -39,6 +39,10 @@ proxy_pyproject_is_dynamic() {
 proxy_pyproject_stamp() {
     local py_toml="$1"
     local version="$2"
+    if ! [[ "${version}" =~ ^[0-9][0-9A-Za-z.+-]*$ ]]; then
+        echo "refusing to stamp odd version: ${version}" >&2
+        return 1
+    fi
     sed -i "s/^dynamic = \[\"version\"\]\$/version = \"${version}\"/" \
         "${py_toml}"
 }

@@ -75,6 +75,7 @@ on:
       - 'kerbside/rpc/kerbside.proto'
       - 'tools/build-proxy-wheel.sh'
       - 'tools/stamp-dev-proxy-version.sh'
+      - 'tools/lib/proxy-version.sh'
       - 'tools/gen-protos.sh'
       - '.github/workflows/dev-proxy-wheel.yml'
 

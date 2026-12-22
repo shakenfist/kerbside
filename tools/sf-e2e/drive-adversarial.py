@@ -43,7 +43,7 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from shakenfist_client import apiclient
 
-sys.path.append(os.path.join(
+sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import load_env_file as _load_env_file  # noqa: E402

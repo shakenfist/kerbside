@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 
-sys.path.append(os.path.join(
+sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from e2e import launch_ryll  # noqa: E402

@@ -48,6 +48,8 @@ on:
       - 'docs/console-sources.md'
       - '.github/workflows/proxmox-functional.yml'
       - 'tools/proxmox-e2e/**'
+      - 'tools/lib/**'
+      - 'tempest-plugin/kerbside_tempest_plugin/ryll_client.py'
       - 'tools/direct-qemu/start-kerbside.sh'
       - 'tools/direct-qemu/smoke-client.py'
       - 'tools/direct-qemu/setup-mariadb.sh'

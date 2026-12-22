@@ -14,7 +14,7 @@ redaction. This module holds only what every lane does the same way.
 
 Imported through a path shim, as ``tools/lib/ryll_client.py`` is::
 
-    sys.path.append(os.path.join(
+    sys.path.insert(0, os.path.join(
         os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
     from e2e import load_env_file, make_logger
 

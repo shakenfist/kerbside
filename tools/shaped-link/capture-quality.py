@@ -32,7 +32,7 @@ import subprocess
 import sys
 import time
 
-sys.path.append(os.path.join(
+sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
 from ryll_client import RyllClient, RyllError  # noqa: E402
@@ -101,9 +101,14 @@ def main():
     try:
         client.connect()
         client.hello(client_name='kerbside-shaped-link-quality')
-        capture(client, args)
     except RyllError as exc:
         sys.exit(f'control socket failed: {exc}')
+    try:
+        capture(client, args)
+    except RyllError as exc:
+        sys.exit(f'capture failed: {exc}')
+    finally:
+        client.close()
 
 
 def capture(client, args):
