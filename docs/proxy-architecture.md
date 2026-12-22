@@ -519,10 +519,10 @@ is:
 
 The maintenance loop clears a stored ticket once it or its token has expired.
 A replacement ticket leaves a session's established channels connected;
-QEMU's `set_password` keeps connected clients. Separately, a SPICE server
-serves one client at a time and drops its connected client when another
-links, so a second session on the same VM disconnects the first regardless of
-tickets.
+QEMU's `set_password` keeps connected clients. Separately, the hypervisor's
+SPICE server serves one client at a time and drops its connected client when
+another links, so a second session on the same VM disconnects the first
+regardless of tickets.
 
 **Worst case for the gRPC worker pool.** Every channel waiting on the row lock
 occupies one of the `API_GRPC_WORKERS` threads (default 8) serving
