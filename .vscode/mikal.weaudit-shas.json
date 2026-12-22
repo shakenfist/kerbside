@@ -61,10 +61,6 @@
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
     },
-    ".github/workflows/sf-e2e-functional.yml": {
-      "sha": "81b99c7f7e79a18586ac51fd5d7f5b2baf51714d",
-      "date": "2026-12-11"
-    },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"

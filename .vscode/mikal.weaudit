@@ -448,10 +448,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/sf-e2e-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/codeql-analysis.yml",
       "author": "mikal"
     },
