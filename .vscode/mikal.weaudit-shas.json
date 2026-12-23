@@ -297,12 +297,40 @@
       "sha": "b1da250996f6b6a00f8e81503e1a8ae0e4146745",
       "date": "2026-12-23"
     },
+    "kerbside/api/templates/consoles.html": {
+      "sha": "253023b0b7ea046accd3d37049af23e5436c372c",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
       "date": "2026-11-28"
     },
+    "kerbside/api/templates/includes/csrf-token.html": {
+      "sha": "280fa433861dd0c8ffc5dd659e274dbfb7796c46",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/includes/poll.html": {
       "sha": "4eb39291170087c3e410b148fe94de871984d461",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/includes/two-step-terminate.html": {
+      "sha": "c8ba36e4ee1ab30b4d1732edfbed66dcadc68ace",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/includes/vv-download.html": {
+      "sha": "ae30ae2ad6438e8f775e54cff87a944507f13934",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/login.html": {
+      "sha": "323bc69e17f641d1c1259d8e6618c157c1e83110",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/sessions.html": {
+      "sha": "338ab905e42b8c099f1edb1b9f00d03168eb01b3",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/sources.html": {
+      "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
     },
     "kerbside/migrations/alembic.ini": {
@@ -332,6 +360,10 @@
     "kerbside/migrations/versions/9a3f1c7b2e40_proxychannels_surrogate_id.py": {
       "sha": "bf0e6343896a937f9eba2ecc6eb6a82740b6e545",
       "date": "2026-08-18"
+    },
+    "kerbside/migrations/versions/a7e3d9f41b62_sources_require_host_subject.py": {
+      "sha": "bad878df5f917047d6a7d0b8f2ade96b00b3d474",
+      "date": "2026-12-23"
     },
     "kerbside/migrations/versions/a8d3f6e1c9b2_timestamps_as_double.py": {
       "sha": "d32b1c1fe6730b20d6b58bd04070caf752a35c23",
@@ -381,9 +413,25 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-07"
     },
+    "kerbside/rpc/contract.py": {
+      "sha": "30508857e8a600c43d91802a0267d79111faa38d",
+      "date": "2026-12-23"
+    },
+    "kerbside/rpc/kerbside.proto": {
+      "sha": "e1558d6b27e4c911a915563c47c0df9e2e95e23c",
+      "date": "2026-12-23"
+    },
     "kerbside/rpc/server.py": {
       "sha": "d6af35e9ff278f5672884ac2d340c40053aaf3ad",
       "date": "2026-08-07"
+    },
+    "kerbside/rpc/servicer.py": {
+      "sha": "8165e9a9ac9a20aa690f9813ce4595912202ae02",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/__init__.py": {
+      "sha": "97f5b1499cb3dc5671289aec846b88debf1811f9",
+      "date": "2026-12-23"
     },
     "kerbside/tests/functional/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",

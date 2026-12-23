@@ -598,6 +598,66 @@
     {
       "path": "kerbside/migrations/versions/b5c81f2e7a04_session_backend_host_subject.py",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/vv-download.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/consoles.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/login.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/sources.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/two-step-terminate.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/sessions.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/csrf-token.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/a7e3d9f41b62_sources_require_host_subject.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/contract.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/kerbside.proto",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/servicer.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/__init__.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
