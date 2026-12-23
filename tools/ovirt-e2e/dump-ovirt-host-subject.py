@@ -2,7 +2,7 @@
 
 """Dump oVirt host certificate subjects for host_subject grammar diagnostics.
 
-Connects to the oVirt engine API the same way tools/test-ovirt-console.py
+Connects to the oVirt engine API the same way tools/ovirt-e2e/test-ovirt-console.py
 does, lists every host, and prints each host's raw
 `host.certificate.subject` string -- the same value kerbside's oVirt
 source scraper reads (kerbside/sources/ovirt.py:99-116) into a console's

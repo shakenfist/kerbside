@@ -3,7 +3,7 @@
 """Notice when a nightly lane has stopped running at all.
 
 Every nightly lane in this repository reports its own failures: a red
-run calls tools/file-nightly-failure-issue.sh, which files or updates a
+run calls tools/nightly/file-nightly-failure-issue.sh, which files or updates a
 `Nightly <lane> lane failing` issue, and docs/development.md makes an
 open one a release blocker. That covers a lane that runs and breaks. It
 does not cover a lane that stops running, and since #792 retired the
@@ -56,7 +56,7 @@ target list, and `RECOVERED_LANES=` is the lanes whose newest run both
 happened recently and succeeded. The second exists because the triage
 advice differs and sending a demo-compose triager to a target list that
 does not carry the lane is worse than saying nothing; see
-tools/file-nightly-failure-issue.sh's --dispatch.
+tools/nightly/file-nightly-failure-issue.sh's --dispatch.
 
 A lane is recovered only when its run is both fresh and a success, so
 it is never stale and recovered in the same report. That half exists
@@ -64,10 +64,10 @@ because nothing else closes a tracking issue once the lane is green,
 and the release gate in docs/development.md greps for those titles.
 
 Usage:
-    tools/check-nightly-staleness.py [--max-age-hours N]
+    tools/nightly/check-nightly-staleness.py [--max-age-hours N]
         [--input-file PATH] [--now ISO8601]
 
-Exit codes follow tools/check-pypi-storage.py, and the distinction
+Exit codes follow tools/release/check-pypi-storage.py, and the distinction
 matters to the workflow running this: 0 when every lane is fresh, 1 when
 at least one is genuinely stale, and 2 when the report could not be
 produced at all (gh missing, unauthenticated, a JSON surprise).
@@ -97,7 +97,7 @@ import sys
 # docs/development.md -- which greps for these exact titles -- would
 # only know about one of them. kerbside/tests/unit/tools/test_nightly_watchdog.py
 # holds every name here against the arguments the workflows really pass
-# to tools/file-nightly-failure-issue.sh.
+# to tools/nightly/file-nightly-failure-issue.sh.
 #
 # One workflow carries two lanes: functional-tests.yml runs both cloud
 # matrices from one dispatch, so if the dispatch stops, both stop, and
@@ -115,7 +115,7 @@ import sys
 #
 # `dispatch` is what the stale issue's triage advice is derived from, and
 # it is per entry because the lanes stopped sharing a dispatcher: see
-# tools/file-nightly-failure-issue.sh's --dispatch. Telling a reader to
+# tools/nightly/file-nightly-failure-issue.sh's --dispatch. Telling a reader to
 # check a target list that does not carry their lane is worse than
 # saying nothing.
 LANES = [
@@ -179,7 +179,7 @@ LANES = [
     },
 ]
 
-# The dispatch mechanisms tools/file-nightly-failure-issue.sh --dispatch
+# The dispatch mechanisms tools/nightly/file-nightly-failure-issue.sh --dispatch
 # accepts. An entry naming anything else is a broken table rather than a
 # verdict about a lane, so it exits 2.
 DISPATCH_MECHANISMS = ('conductor', 'cron')
@@ -407,7 +407,7 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
         if entry.get('dispatch') not in DISPATCH_MECHANISMS:
             raise RuntimeError(
                 '%s names dispatch %r, which '
-                'tools/file-nightly-failure-issue.sh does not accept'
+                'tools/nightly/file-nightly-failure-issue.sh does not accept'
                 % (entry['workflow'], entry.get('dispatch')))
 
     lines = ['Nightly lane staleness, measured at %s'

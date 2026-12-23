@@ -8,7 +8,7 @@
 # manual web-UI action (see RELEASE-SETUP.md) -- nothing will do it until
 # someone is asked. A red entry in the Actions tab alerts nobody, so file
 # or update a tracking issue instead. This mirrors
-# tools/file-nightly-failure-issue.sh, including its dedupe by exact
+# tools/nightly/file-nightly-failure-issue.sh, including its dedupe by exact
 # issue title so a recurring alarm comments on one issue rather than
 # filing a new one every week.
 #
@@ -28,7 +28,7 @@
 set -e
 
 # shellcheck source=tools/lib/github-issues.sh
-. "$(dirname "$0")/lib/github-issues.sh"
+. "$(dirname "$0")/../lib/github-issues.sh"
 
 mode="$1"
 
@@ -91,7 +91,7 @@ This is not a report that a threshold was crossed -- it is a report that
 no threshold can currently be checked. The likely causes are a PyPI
 outage (transient, and the next weekly run will clear it) or a change to
 the PyPI JSON API's \`releases\` key, which
-\`tools/check-pypi-storage.py\` depends on and which is the least
+\`tools/release/check-pypi-storage.py\` depends on and which is the least
 committed part of that API. If it is the latter, the PEP 691/700 Simple
 API JSON view carries the same per-file size and upload-time fields.
 

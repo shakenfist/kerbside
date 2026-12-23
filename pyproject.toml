@@ -25,7 +25,7 @@ dependencies = [
     # resolution, so git/dev installs resolve the newest proxy wheel on
     # PyPI -- a release or a rolling dev wheel published by
     # .github/workflows/dev-proxy-wheel.yml when the binary's inputs
-    # change. At release time tools/stamp-proxy-version.sh REPLACES this
+    # change. At release time tools/release/stamp-proxy-version.sh REPLACES this
     # line with the exact kerbside-proxy==X.Y.Z lockstep pin (the
     # KERBSIDE_PROXY_PIN marker below anchors that and marks the line for
     # readers). A dev checkout can still override resolution entirely via
@@ -153,7 +153,7 @@ kerbside = "kerbside.main:cli"
 # them by discovery rather than a list, and name the data files by pattern,
 # so the wheel's contents do not depend on setuptools_scm's git file finder:
 # a build from a tree without git metadata used to install cleanly and then
-# fail at import (issue #326). tools/check-wheel.py builds both ways and
+# fail at import (issue #326). tools/release/check-wheel.py builds both ways and
 # requires the two wheels to match. The tests are excluded: they run from
 # the checkout, never from an install.
 [tool.setuptools.packages.find]

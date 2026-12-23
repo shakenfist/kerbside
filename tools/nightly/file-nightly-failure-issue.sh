@@ -34,9 +34,9 @@
 # .github/workflows/, which is where demo-compose.yml's schedule lives.
 # Telling a demo-compose triager to check the conductor's target list
 # would be wrong twice over, since that list does not carry the lane.
-# The caller knows which is which: tools/check-nightly-staleness.py's
+# The caller knows which is which: tools/nightly/check-nightly-staleness.py's
 # LANES table carries it, and reports the cron-dispatched subset on its
-# own STALE_CRON_LANES line for tools/file-stale-nightly-issues.sh to
+# own STALE_CRON_LANES line for tools/nightly/file-stale-nightly-issues.sh to
 # pass through.
 #
 # --broken is not about a lane at all. It is the watchdog reporting
@@ -64,7 +64,7 @@
 set -e
 
 # shellcheck source=tools/lib/github-issues.sh
-. "$(dirname "$0")/lib/github-issues.sh"
+. "$(dirname "$0")/../lib/github-issues.sh"
 
 usage() {
     echo "usage: $0 [--stale [--dispatch conductor|cron] | --broken]" \
@@ -102,8 +102,8 @@ fi
 # name carrying a quote would produce a malformed filter rather than an
 # error -- and the lookup failing to match is how a duplicate issue gets
 # created. Every caller passes a literal from a workflow or from
-# tools/check-nightly-staleness.py's LANES table, but the callers are no
-# longer all literals in YAML: tools/file-stale-nightly-issues.sh
+# tools/nightly/check-nightly-staleness.py's LANES table, but the callers are no
+# longer all literals in YAML: tools/nightly/file-stale-nightly-issues.sh
 # reaches this through a word-split environment variable, and that
 # loop's own `shellcheck disable` is justified by lane names carrying no
 # whitespace. Asserting the property here is what makes that true rather
@@ -112,7 +112,7 @@ case "${lane}" in
     *[!A-Za-z0-9._-]*)
         echo "ERROR: implausible lane name '${lane}'; lane names are" >&2
         echo '       the literals in the workflows and in' >&2
-        echo "       tools/check-nightly-staleness.py's LANES table." >&2
+        echo "       tools/nightly/check-nightly-staleness.py's LANES table." >&2
         exit 1 ;;
 esac
 
@@ -129,7 +129,7 @@ if [ "${mode}" = 'broken' ]; then
     body="A ${lane} run could not produce its report: ${run_url}
 
 This is not news about the lanes it watches. \
-tools/check-nightly-staleness.py exited with neither 0 nor 1 -- gh \
+tools/nightly/check-nightly-staleness.py exited with neither 0 nor 1 -- gh \
 missing or unauthenticated, a JSON surprise, a schema change -- so it \
 reached no verdict, and no issue has been filed about any lane on the \
 strength of this run. The lanes may all be running fine.
@@ -164,7 +164,7 @@ dispatches are being served, then dispatch it on develop by hand to \
 confirm it is green."
     fi
     body="A ${lane} run against develop has not happened recently, which \
-tools/check-nightly-staleness.py noticed: ${run_url}
+tools/nightly/check-nightly-staleness.py noticed: ${run_url}
 
 ${cause} Close this issue when a run against develop has completed; the \
 watchdog will reopen the question if it stops again."

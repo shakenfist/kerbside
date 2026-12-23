@@ -16,14 +16,14 @@
 # compares. If they match, nothing is built and the image installs the
 # published wheel as before. If they differ, or the published wheel
 # cannot be fetched or asked, the proxy is built from this checkout with
-# tools/build-proxy-wheel.sh --native and the image is pointed at it via
+# tools/release/build-proxy-wheel.sh --native and the image is pointed at it via
 # KERBSIDE_PROXY. Building is the safe answer to "cannot tell", because it
 # costs minutes where the wrong guess costs a red lane.
 #
 # The native wheel is built on the runner and installed in the image,
 # which is only sound while both share a glibc: the runner is debian-13
 # and python:3.13-slim is trixie. If either moves, build the manylinux
-# wheel instead (tools/build-proxy-wheel.sh x86_64, which needs rustup and
+# wheel instead (tools/release/build-proxy-wheel.sh x86_64, which needs rustup and
 # ziglang).
 #
 # Needs cargo on PATH and full git history (the wheel's dev version comes
@@ -88,7 +88,7 @@ echo "[pair-proxy] They differ: building the proxy from this checkout"
 "${PIP}" install --quiet maturin setuptools_scm
 rm -rf "${REPO_ROOT:?}/${WHEEL_DIR}"
 PATH="${WORK}/venv/bin:${PATH}" WHEEL_OUT="${REPO_ROOT}/${WHEEL_DIR}" \
-    "${REPO_ROOT}/tools/build-proxy-wheel.sh" --native
+    "${REPO_ROOT}/tools/release/build-proxy-wheel.sh" --native
 
 built="$(find "${REPO_ROOT}/${WHEEL_DIR}" -name 'kerbside_proxy-*.whl' | head -1)"
 KERBSIDE_PROXY="/src/${WHEEL_DIR}/$(basename "${built}")"

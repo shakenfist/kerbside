@@ -53,14 +53,14 @@
 #
 # Run from anywhere, with ansible-playbook, openssl and python3 on PATH:
 #
-#     tools/ci-test-ansible-role.sh
+#     tools/ansible/ci-test-ansible-role.sh
 #
 # Set KEEP_WORK=1 to keep the temporary directory, and every run's log in
 # it, for debugging.
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COLLECTION_DIR="${REPO_ROOT}/ansible"
 
 CURRENT_CASE='setup'

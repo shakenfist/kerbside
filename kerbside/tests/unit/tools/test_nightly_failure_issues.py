@@ -19,7 +19,7 @@ _WORKFLOW = os.path.join(
     _ROOT, '.github', 'workflows', 'functional-tests.yml') if _ROOT else None
 
 _JOB = 'nightly_failure_issue'
-_SCRIPT = 'tools/file-nightly-failure-issue.sh'
+_SCRIPT = 'tools/nightly/file-nightly-failure-issue.sh'
 
 # One clause of a step's if:, which is all this job's guards use.
 _CLAUSE = re.compile(

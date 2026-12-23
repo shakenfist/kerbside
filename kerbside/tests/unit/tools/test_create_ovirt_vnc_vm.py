@@ -15,7 +15,7 @@ import testtools
 # touches the SDK -- _resolve_vnic_profile only walks the services it is
 # handed.
 _CREATE_VNC_VM_PATH = (
-    Path(__file__).resolve().parents[4] / 'tools' / 'create-ovirt-vnc-vm.py')
+    Path(__file__).resolve().parents[4] / 'tools' / 'ovirt-e2e' / 'create-ovirt-vnc-vm.py')
 
 
 def _load_tool():

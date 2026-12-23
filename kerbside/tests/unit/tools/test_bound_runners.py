@@ -9,7 +9,7 @@ import testtools
 # check-bound-runners.py lives in tools/ (outside the importable package) and
 # its filename contains a hyphen, so load it as a module by path.
 _ROOT = Path(__file__).resolve().parents[4]
-_CHECK_BOUND_RUNNERS_PATH = _ROOT / 'tools' / 'check-bound-runners.py'
+_CHECK_BOUND_RUNNERS_PATH = _ROOT / 'tools' / 'ci' / 'check-bound-runners.py'
 _spec = importlib.util.spec_from_file_location(
     'check_bound_runners', _CHECK_BOUND_RUNNERS_PATH)
 check_bound_runners = importlib.util.module_from_spec(_spec)

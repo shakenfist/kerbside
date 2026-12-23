@@ -54,7 +54,7 @@ class ThresholdInStepTestCase(testtools.TestCase):
 
     This is the counterpart of test_gitleaks_config.py, which holds
     .gitleaks.toml's allowlist and the role test's fixtures together,
-    and of tools/shellcheck-wrap.sh, which fails tox when the hook rev
+    and of tools/lint/shellcheck-wrap.sh, which fails tox when the hook rev
     and the tox pin disagree. The same class of drift, and the same
     answer: a test rather than a habit.
     """

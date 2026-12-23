@@ -98,7 +98,7 @@ The `KerbsideProxy` control-plane service is defined in
 checked-in Python stubs (they are committed alongside the `.proto`):
 
 ```bash
-tox -egenprotos   # runs tools/gen-protos.sh (grpc_tools.protoc + import fixups)
+tox -egenprotos   # runs tools/dev/gen-protos.sh (grpc_tools.protoc + import fixups)
 ```
 
 Implement RPC handlers in `kerbside/rpc/servicer.py`; the server is
@@ -223,7 +223,7 @@ https://www.spice-space.org/spice-protocol.html.
   on a real key. Do not silence one by widening `.gitleaks.toml`;
   suppression has two mechanisms and picking the wrong one blinds the
   scanner to future leaks. Its allowlist holds nothing but the
-  invented secrets `tools/ci-test-ansible-role.sh` plants, and
+  invented secrets `tools/ansible/ci-test-ansible-role.sh` plants, and
   `kerbside/tests/unit/tools/test_gitleaks_config.py` holds the two in step:
   a new fixture needs an allowlist entry in the same commit. See "The
   credential scan" in [`docs/testing.md`](docs/testing.md).

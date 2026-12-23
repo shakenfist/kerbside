@@ -29,7 +29,7 @@ import sys
 from unittest import mock
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.dirname(TOOLS_DIR)
+REPO_ROOT = os.path.dirname(os.path.dirname(TOOLS_DIR))
 sys.path.insert(0, REPO_ROOT)
 
 try:

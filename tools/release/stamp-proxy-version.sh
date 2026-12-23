@@ -12,7 +12,7 @@
 #   2. rust/kerbside-proxy/pyproject.toml -- `dynamic = ["version"]` is
 #      REPLACED with a static `version = "X.Y.Z"`. maturin prefers the
 #      static [project] version, and removing the dynamic declaration is
-#      also what tells tools/build-proxy-wheel.sh the tree is
+#      also what tells tools/release/build-proxy-wheel.sh the tree is
 #      release-stamped, so its dev auto-stamp cannot fire on a release
 #      build.
 #   3. pyproject.toml                   -- the "kerbside-proxy==X.Y.Z" pin,
@@ -31,8 +31,8 @@
 # time, before the kerbside wheel is built.
 #
 # Usage:
-#   tools/stamp-proxy-version.sh 0.2.6        # explicit version
-#   tools/stamp-proxy-version.sh              # derive from the tag via
+#   tools/release/stamp-proxy-version.sh 0.2.6        # explicit version
+#   tools/release/stamp-proxy-version.sh              # derive from the tag via
 #                                             # setuptools_scm
 #
 # This script is meant to run at RELEASE time on a clean `v*` tag, so it
@@ -42,7 +42,7 @@
 
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=tools/lib/proxy-version.sh
 . "${repo_root}/tools/lib/proxy-version.sh"
 cargo_toml="${repo_root}/rust/kerbside-proxy/Cargo.toml"

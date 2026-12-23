@@ -63,7 +63,7 @@ Both packages are built and published from one `v*` tag:
 - `setuptools_scm` derives the `kerbside` version from the tag.
 - The committed `pyproject.toml` carries a dev-inclusive FLOOR
   (`kerbside-proxy>=0.4.0.dev0`), not a pin — see "Dev releases" below.
-  `tools/stamp-proxy-version.sh` stamps that same tag version into the
+  `tools/release/stamp-proxy-version.sh` stamps that same tag version into the
   crate's `Cargo.toml` (which maturin reads for the wheel) and REPLACES
   the floor line in `kerbside`'s dependency list with the exact
   `kerbside-proxy==<version>` pin, so `pip install kerbside==X.Y.Z`
@@ -219,8 +219,8 @@ publishes unreleased `kerbside-proxy` dev wheels to PyPI:
 
 - **Trigger**: pushes to `develop` that change the proxy binary's inputs
   (path-filtered on `rust/**`, `kerbside/rpc/kerbside.proto`,
-  `tools/build-proxy-wheel.sh`, `tools/stamp-dev-proxy-version.sh`,
-  `tools/gen-protos.sh`, and the workflow file itself) — an unrelated change on `develop` does not trigger
+  `tools/release/build-proxy-wheel.sh`, `tools/release/stamp-dev-proxy-version.sh`,
+  `tools/dev/gen-protos.sh`, and the workflow file itself) — an unrelated change on `develop` does not trigger
   a new dev release. `rust/kerbside-proxy/Cargo.lock` is excluded from
   the `rust/**` filter, so a merge that only bumps the lockfile does not
   publish; a merge that also touches `Cargo.toml` or any other matching
@@ -233,7 +233,7 @@ publishes unreleased `kerbside-proxy` dev wheels to PyPI:
   (`MAJOR.MINOR.PATCH.devN`, e.g. `0.4.1.dev159`, monotonically increasing
   with commits since the last tag) and is stamped as a static
   `[project] version` into `rust/kerbside-proxy/pyproject.toml` by
-  `tools/stamp-dev-proxy-version.sh`. `Cargo.toml` is left untouched — dev
+  `tools/release/stamp-dev-proxy-version.sh`. `Cargo.toml` is left untouched — dev
   versions are not valid Cargo semver.
 - **Manual dispatch**: the workflow also accepts `workflow_dispatch`, with
   a `dry_run` input that defaults to `true`. `dry_run: true` builds the
@@ -303,19 +303,19 @@ either.
 
 **What tells you pruning is due.** The weekly
 `.github/workflows/pypi-storage-check.yml` workflow runs
-`tools/check-pypi-storage.py` against the public PyPI JSON API (no
+`tools/release/check-pypi-storage.py` against the public PyPI JSON API (no
 credential needed) and files or updates a tracking GitHub issue when
 the `kerbside-proxy` project reaches 50% of its 10 GB storage limit, or
 300 dev releases, whichever comes first. The same script can be run by
 hand at any time, with no credentials, to check current usage:
 
 ```bash
-tools/check-pypi-storage.py
+tools/release/check-pypi-storage.py
 ```
 
 **Procedure.**
 
-1. Run `tools/check-pypi-storage.py` (or read the report attached to
+1. Run `tools/release/check-pypi-storage.py` (or read the report attached to
    the tracking issue) to see current totals and the oldest/newest dev
    versions.
 2. Go to `https://pypi.org/manage/project/kerbside-proxy/releases/`.
@@ -324,7 +324,7 @@ tools/check-pypi-storage.py
 5. Delete older dev releases one at a time, **oldest first**, checking
    as you go that you are not touching anything a running or scheduled
    CI job might still need.
-6. Re-run `tools/check-pypi-storage.py` and confirm the project is back
+6. Re-run `tools/release/check-pypi-storage.py` and confirm the project is back
    under both thresholds.
 
 **Why this is not automated.** The only maintained tool that can

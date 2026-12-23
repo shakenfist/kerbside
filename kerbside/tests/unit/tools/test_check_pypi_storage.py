@@ -13,7 +13,7 @@ import testtools
 # check-pypi-storage.py lives in tools/ (outside the importable package) and
 # its filename contains a hyphen, so load it as a module by path.
 _CHECK_PYPI_STORAGE_PATH = (
-    Path(__file__).resolve().parents[4] / 'tools' / 'check-pypi-storage.py')
+    Path(__file__).resolve().parents[4] / 'tools' / 'release' / 'check-pypi-storage.py')
 _spec = importlib.util.spec_from_file_location(
     'check_pypi_storage', _CHECK_PYPI_STORAGE_PATH)
 check_pypi_storage = importlib.util.module_from_spec(_spec)

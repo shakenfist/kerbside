@@ -26,7 +26,7 @@ repos:
   # renovate.json extends teaches Renovate to read upstream's
   # four-component tags -- without it the lookup here fails outright
   # and the tox pin moves alone.
-  # Proposing is not enforcing, though: tools/shellcheck-wrap.sh
+  # Proposing is not enforcing, though: tools/lint/shellcheck-wrap.sh
   # compares the two pins and fails `tox -e shellcheck` if they
   # disagree, so a hand bump of one of them is caught rather than
   # having to be remembered.
@@ -204,7 +204,7 @@ repos:
         # kerbside/tests/unit/kerbside/test_ansible_role.py reads the role's
         # defaults, argument specs and host subject script, and the
         # fixture it holds that script to. The workflows, the actionlint
-        # config and tools/check-bound-runners.py are here because
+        # config and tools/ci/check-bound-runners.py are here because
         # kerbside/tests/unit/tools/test_bound_runners.py reads all three, and
         # a workflow edit is exactly when the bound-runner invariants
         # break. tools/ovirt-e2e/precache-image.py is here because
@@ -214,7 +214,7 @@ repos:
         # test_developer_paths.py reads the developer-paths pattern out
         # of it, so widening it re-runs the test that enforces it.
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
         types_or: [python, yaml, json]
 
@@ -222,7 +222,7 @@ repos:
   # ansible-core and ansible-lint on PATH (pip install ansible-lint),
   # and the role test needs openssl too. CI runs the same two checks in
   # sanity_checks, and adds galaxy-importer over the built tarball
-  # (tools/ci-check-ansible-collection.sh), which is too heavy a
+  # (tools/ansible/ci-check-ansible-collection.sh), which is too heavy a
   # dependency to ask of every clone.
   - repo: local
     hooks:
@@ -237,7 +237,7 @@ repos:
       - id: test-ansible-role
         name: Test the ansible role
         description: Drive the kerbside role's validate, bootstrap and config entry points, rootless
-        entry: tools/ci-test-ansible-role.sh
+        entry: tools/ansible/ci-test-ansible-role.sh
         language: system
-        files: ^(ansible/|tools/ci-test-ansible-role\.sh$)
+        files: ^(ansible/|tools/ansible/ci-test-ansible-role\.sh$)
         pass_filenames: false

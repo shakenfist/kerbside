@@ -15,9 +15,9 @@ _LIB = 'tools/lib/proxy-version.sh'
 
 # Every script that derives or stamps the kerbside-proxy wheel's version.
 _CONSUMERS = (
-    'tools/stamp-proxy-version.sh',
-    'tools/stamp-dev-proxy-version.sh',
-    'tools/build-proxy-wheel.sh',
+    'tools/release/stamp-proxy-version.sh',
+    'tools/release/stamp-dev-proxy-version.sh',
+    'tools/release/build-proxy-wheel.sh',
 )
 
 # The four operations the library holds, as patterns that match an inline

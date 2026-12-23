@@ -39,7 +39,7 @@ EOF
 }
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
-default_plugin_source="$(dirname "${script_dir}")/tempest-plugin"
+default_plugin_source="$(dirname "$(dirname "${script_dir}")")/tempest-plugin"
 
 plugin_source="${default_plugin_source}"
 workspace="/srv/kerbside-tempest"

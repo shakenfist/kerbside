@@ -18,7 +18,7 @@ from kerbside.tests.unit.tools.test_nightly_watchdog import _ROOT
 from kerbside.tests.unit.tools.test_nightly_watchdog import FilerTestCase
 
 
-_CLOSER = 'tools/close-nightly-failure-issue.sh'
+_CLOSER = 'tools/nightly/close-nightly-failure-issue.sh'
 
 
 class CloserTestCase(FilerTestCase):

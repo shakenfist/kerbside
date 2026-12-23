@@ -5,9 +5,9 @@
 # aarch64) and reproducible locally.
 #
 # Usage:
-#   tools/build-proxy-wheel.sh x86_64     # cross/native manylinux (release)
-#   tools/build-proxy-wheel.sh aarch64    # cross manylinux (release)
-#   tools/build-proxy-wheel.sh --native   # plain host wheel, for local install
+#   tools/release/build-proxy-wheel.sh x86_64     # cross/native manylinux (release)
+#   tools/release/build-proxy-wheel.sh aarch64    # cross manylinux (release)
+#   tools/release/build-proxy-wheel.sh --native   # plain host wheel, for local install
 #
 # Output wheels land in ${WHEEL_OUT:-<repo>/dist/proxy-wheels}.
 #
@@ -55,7 +55,7 @@ case "${arch}" in
         ;;
 esac
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=tools/lib/proxy-version.sh
 . "${repo_root}/tools/lib/proxy-version.sh"
 crate_dir="${repo_root}/rust/kerbside-proxy"
@@ -281,20 +281,20 @@ echo "Feature checks armed: the artefact check refuses both markers."
 #
 # setuptools_scm usually gives a dev version, but on a clean checkout of a
 # v* tag it gives the release version itself, which
-# tools/stamp-dev-proxy-version.sh refuses -- it guards the dev publishing
+# tools/release/stamp-dev-proxy-version.sh refuses -- it guards the dev publishing
 # path, which must never publish a release version. Every lane that runs on
 # develop met that the night after each release, when develop still sat on
 # the tag (#578). A release version builds fine and satisfies the floor, so
 # it is stamped here directly, into the crate pyproject the trap restores.
-# tools/stamp-proxy-version.sh is not used, because it also rewrites
+# tools/release/stamp-proxy-version.sh is not used, because it also rewrites
 # Cargo.toml and kerbside's own pin, which a local build must not leave
 # behind.
 #
-# This block CANNOT fire on a release build: tools/stamp-proxy-version.sh
+# This block CANNOT fire on a release build: tools/release/stamp-proxy-version.sh
 # replaces the `dynamic = ["version"]` declaration with a static release
 # version, so on a release-stamped tree the grep below does not match. The
 # tree state, not call ordering, is what keeps the two stamp modes apart
-# (tools/verify-wheel-stamping.sh asserts both modes in CI).
+# (tools/release/verify-wheel-stamping.sh asserts both modes in CI).
 # The test is tools/lib/proxy-version.sh's, shared with the two stamp scripts:
 # all three must agree about whether the tree is stamped.
 if proxy_pyproject_is_dynamic pyproject.toml; then
@@ -312,7 +312,7 @@ if proxy_pyproject_is_dynamic pyproject.toml; then
         echo "HEAD is the release ${version}: stamping it as a static version..."
         proxy_pyproject_stamp pyproject.toml "${version}"
     else
-        "${repo_root}/tools/stamp-dev-proxy-version.sh" ${version:+"${version}"}
+        "${repo_root}/tools/release/stamp-dev-proxy-version.sh" ${version:+"${version}"}
     fi
 fi
 

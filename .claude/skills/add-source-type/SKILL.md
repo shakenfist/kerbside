@@ -60,7 +60,7 @@ When adding a new cloud source type to Kerbside:
      the list of types in that file's header;
    - describe it in `ansible/roles/kerbside/meta/argument_specs.yml`;
    - add its fields and an example to `ansible/README.md`;
-   - in `tools/ci-test-ansible-role.sh`:
+   - in `tools/ansible/ci-test-ansible-role.sh`:
      - update the unknown-type message it asserts, which lists the types
        in alphabetical order;
      - add a source of the new type, with its own CA and its own

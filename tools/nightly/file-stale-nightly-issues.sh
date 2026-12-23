@@ -52,7 +52,7 @@ failed=''
 
 # Deliberate word splitting: STALE_LANES is a space-separated list, and
 # lane names carry no whitespace (they are the literals passed to
-# tools/file-nightly-failure-issue.sh, which the watchdog's tests pin).
+# tools/nightly/file-nightly-failure-issue.sh, which the watchdog's tests pin).
 # shellcheck disable=SC2086
 for lane in ${STALE_LANES}; do
     dispatch=conductor

@@ -4,7 +4,7 @@
 # the "Collect logs" step of functional-tests.yml.
 #
 # Usage:
-#   tools/gather-kolla-logs.sh USER@HOST OUTDIR
+#   tools/kolla-e2e/gather-kolla-logs.sh USER@HOST OUTDIR
 #
 # Produces OUTDIR/bundle.zip, always, and exits 0, always, like
 # tools/ovirt-e2e/gather-diagnostics.sh, whose header explains why a gather
@@ -37,7 +37,7 @@ fi
 # off a runner, as gather-diagnostics.sh's are.
 SSH_KEY="${SSH_KEY:-/srv/github/id_ci}"
 # shellcheck source=tools/lib/ssh.sh
-. "$(dirname "$0")/lib/ssh.sh"
+. "$(dirname "$0")/../lib/ssh.sh"
 set_ssh_opts "${SSH_KEY}"
 
 BUNDLE="${OUTDIR}/bundle"

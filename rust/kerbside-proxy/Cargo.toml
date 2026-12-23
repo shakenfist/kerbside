@@ -116,7 +116,7 @@ prometheus = { version = "0.14", default-features = false }
 default = []
 # The transcoding display channel: terminate the display channel, decode it,
 # and re-encode it for the client (`--transcode-display`). Off by default and
-# never enabled by tools/build-proxy-wheel.sh, because it builds openh264 from
+# never enabled by tools/release/build-proxy-wheel.sh, because it builds openh264 from
 # source. See docs/proxy-architecture.md.
 transcode = ["dep:shakenfist-spice-renderer", "dep:shakenfist-spice-compression"]
 

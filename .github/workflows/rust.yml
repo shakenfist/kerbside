@@ -21,10 +21,10 @@ on:
       - 'rust/**'
       - 'tools/quic-bench/**'
       - 'kerbside/rpc/kerbside.proto'
-      - 'tools/build-proxy-wheel.sh'
-      - 'tools/stamp-proxy-version.sh'
-      - 'tools/stamp-dev-proxy-version.sh'
-      - 'tools/verify-wheel-stamping.sh'
+      - 'tools/release/build-proxy-wheel.sh'
+      - 'tools/release/stamp-proxy-version.sh'
+      - 'tools/release/stamp-dev-proxy-version.sh'
+      - 'tools/release/verify-wheel-stamping.sh'
       - 'tools/lib/proxy-version.sh'
       - '.github/workflows/rust.yml'
   pull_request:
@@ -33,10 +33,10 @@ on:
       - 'rust/**'
       - 'tools/quic-bench/**'
       - 'kerbside/rpc/kerbside.proto'
-      - 'tools/build-proxy-wheel.sh'
-      - 'tools/stamp-proxy-version.sh'
-      - 'tools/stamp-dev-proxy-version.sh'
-      - 'tools/verify-wheel-stamping.sh'
+      - 'tools/release/build-proxy-wheel.sh'
+      - 'tools/release/stamp-proxy-version.sh'
+      - 'tools/release/stamp-dev-proxy-version.sh'
+      - 'tools/release/verify-wheel-stamping.sh'
       - 'tools/lib/proxy-version.sh'
       - '.github/workflows/rust.yml'
   workflow_dispatch:
@@ -101,7 +101,7 @@ jobs:
       - name: Build (release)
         run: cargo build --release
 
-      # Packaging guard: build the wheel through tools/build-proxy-wheel.sh in
+      # Packaging guard: build the wheel through tools/release/build-proxy-wheel.sh in
       # BOTH stamp modes (unstamped tree -> dev auto-stamp; release-stamped
       # tree -> exact version) and assert the produced filenames, so a
       # stamping regression surfaces on PRs and not at release time when the
@@ -116,7 +116,7 @@ jobs:
 
       - name: Verify wheel stamping (dev + release modes)
         working-directory: .
-        run: tools/verify-wheel-stamping.sh
+        run: tools/release/verify-wheel-stamping.sh
 
   quic-bench:
     name: quic-bench fmt / clippy / test

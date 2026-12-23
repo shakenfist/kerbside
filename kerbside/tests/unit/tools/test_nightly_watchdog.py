@@ -24,12 +24,12 @@ from kerbside.tests.unit.tools.test_nightly_failure_guards import _NON_LANE_MODE
 
 _ROOT = repo_root()
 
-_FILER = 'tools/file-nightly-failure-issue.sh'
+_FILER = 'tools/nightly/file-nightly-failure-issue.sh'
 
-_STALE_FILER = 'tools/file-stale-nightly-issues.sh'
-_CLOSE_LOOP = 'tools/close-nightly-failure-issues.sh'
+_STALE_FILER = 'tools/nightly/file-stale-nightly-issues.sh'
+_CLOSE_LOOP = 'tools/nightly/close-nightly-failure-issues.sh'
 
-_RUN_SCRIPT = 'tools/run-nightly-staleness-check.sh'
+_RUN_SCRIPT = 'tools/nightly/run-nightly-staleness-check.sh'
 
 _GUARDS = 'kerbside/tests/unit/tools/test_nightly_failure_guards.py'
 
@@ -48,7 +48,7 @@ def _hours_before(hours):
 
 
 def _load_script():
-    path = os.path.join(_ROOT, 'tools', 'check-nightly-staleness.py')
+    path = os.path.join(_ROOT, 'tools', 'nightly', 'check-nightly-staleness.py')
     if not os.path.exists(path):
         raise testtools.TestCase.skipException('not a repository checkout')
     spec = importlib.util.spec_from_file_location(
@@ -60,7 +60,7 @@ def _load_script():
 
 def _run(datum, extra=()):
     """Run the real script against a fixture, returning the completed process."""
-    path = os.path.join(_ROOT, 'tools', 'check-nightly-staleness.py')
+    path = os.path.join(_ROOT, 'tools', 'nightly', 'check-nightly-staleness.py')
     handle, name = tempfile.mkstemp(suffix='.json')
     with os.fdopen(handle, 'w') as f:
         json.dump(datum, f)
@@ -722,7 +722,7 @@ class WatchdogWiringTestCase(testtools.TestCase):
         green check -- which stops being true the moment it is a
         required check.
         """
-        required = os.path.join(_ROOT, 'tools', 'check-required-checks.sh')
+        required = os.path.join(_ROOT, 'tools', 'ci', 'check-required-checks.sh')
         if not os.path.exists(required):
             self.skipTest('no check-required-checks.sh')
         with open(required) as f:
@@ -905,7 +905,7 @@ class StaleFilingTestCase(FilerTestCase):
         an error -- and a lookup that cannot match is how a second
         issue gets created for a lane that already has one. No caller
         passes anything but a literal today, but they are no longer all
-        literals in YAML: tools/file-stale-nightly-issues.sh reaches
+        literals in YAML: tools/nightly/file-stale-nightly-issues.sh reaches
         this through a word-split environment variable, and that loop's
         shellcheck suppression is justified by exactly this property.
         """

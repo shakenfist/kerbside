@@ -14,7 +14,7 @@
 # (Debian 12 has 2.36, Ubuntu 24.04 has 2.39) and the daemon's child
 # dies with `version GLIBC_2.4x not found` rather than failing the
 # build. On such a host, build the manylinux wheel with
-# tools/build-proxy-wheel.sh instead, which zig pins to glibc 2.28.
+# tools/release/build-proxy-wheel.sh instead, which zig pins to glibc 2.28.
 FROM rust:slim-trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

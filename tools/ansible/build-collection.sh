@@ -3,7 +3,7 @@
 # build-collection.sh -- build the shakenfist.kerbside ansible collection
 # for a release.
 #
-# Usage: tools/build-collection.sh VERSION [OUTPUT_DIR]
+# Usage: tools/ansible/build-collection.sh VERSION [OUTPUT_DIR]
 #
 # VERSION is the release version without the leading v, the same string
 # the Python packages are built with (SETUPTOOLS_SCM_PRETEND_VERSION in
@@ -32,7 +32,7 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 fail() {
     echo "FAIL: $*" >&2

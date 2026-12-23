@@ -36,7 +36,7 @@ application/vnd.pypi.simple.v1+json) carries the same per-file size and
 upload-time fields under slightly different names.
 
 Usage:
-    tools/check-pypi-storage.py [--project NAME] [--limit-bytes N]
+    tools/release/check-pypi-storage.py [--project NAME] [--limit-bytes N]
         [--max-bytes-pct PCT] [--max-dev-releases N] [--input-file PATH]
 
 Exit codes are three-way, and the distinction matters to the workflow

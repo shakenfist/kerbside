@@ -37,16 +37,16 @@ _CONSUMERS = {
          re.compile(r'kill -(TERM|KILL)'),
          re.compile(r'/usr/share/(OVMF|ovmf)/'))),
     _SSH: (
-        ('tools/gather-kolla-logs.sh',
+        ('tools/kolla-e2e/gather-kolla-logs.sh',
          'tools/ovirt-e2e/gather-diagnostics.sh',
          'tools/proxmox-e2e/deploy-kerbside.sh',
          'tools/proxmox-e2e/prepare-node.sh',
          'tools/sf-e2e/gather-artifacts.sh'),
         (re.compile(r'StrictHostKeyChecking'),)),
     _ISSUES: (
-        ('tools/close-nightly-failure-issue.sh',
-         'tools/file-nightly-failure-issue.sh',
-         'tools/file-pypi-storage-issue.sh'),
+        ('tools/nightly/close-nightly-failure-issue.sh',
+         'tools/nightly/file-nightly-failure-issue.sh',
+         'tools/release/file-pypi-storage-issue.sh'),
         (re.compile(r'gh issue (list|create|comment)'),)),
 }
 

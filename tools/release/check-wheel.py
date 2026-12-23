@@ -31,7 +31,7 @@ hold the same files. A difference means pyproject.toml is not declaring
 something the git build ships.
 
 Usage:
-    tools/check-wheel.py [--wheel PATH]
+    tools/release/check-wheel.py [--wheel PATH]
 
 With no argument it builds both wheels into temporary directories. With
 --wheel it checks only that wheel's required files. Exits non-zero,
@@ -53,7 +53,7 @@ import zipfile
 
 # The tree to build, derived from this file rather than from cwd so the
 # script can be run from anywhere.
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 # Files that must be present verbatim.
@@ -109,7 +109,7 @@ def require_build_module():
         'interpreter:\n'
         '    python3 -m venv /tmp/wheelcheck\n'
         '    /tmp/wheelcheck/bin/pip install build\n'
-        '    /tmp/wheelcheck/bin/python tools/check-wheel.py\n'
+        '    /tmp/wheelcheck/bin/python tools/release/check-wheel.py\n'
         % sys.executable)
 
 

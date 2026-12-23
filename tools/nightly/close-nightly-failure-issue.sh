@@ -4,7 +4,7 @@
 #
 # Close one lane's open `Nightly <lane> lane failing` issue, because
 # that lane is running against develop and green again. The inverse of
-# tools/file-nightly-failure-issue.sh; "The nightly watchdog" in
+# tools/nightly/file-nightly-failure-issue.sh; "The nightly watchdog" in
 # docs/testing.md says why closing is part of the mechanism.
 #
 # The title is the filer's, byte for byte: the issue this closes is the
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 # shellcheck source=tools/lib/github-issues.sh
-. "$(dirname "$0")/lib/github-issues.sh"
+. "$(dirname "$0")/../lib/github-issues.sh"
 
 lane="${1:-}"
 run_url="${2:-}"
@@ -38,7 +38,7 @@ case "${lane}" in
     *[!A-Za-z0-9._-]*)
         echo "ERROR: implausible lane name '${lane}'; lane names are" >&2
         echo '       the literals in the workflows and in' >&2
-        echo "       tools/check-nightly-staleness.py's LANES table." >&2
+        echo "       tools/nightly/check-nightly-staleness.py's LANES table." >&2
         exit 1 ;;
 esac
 

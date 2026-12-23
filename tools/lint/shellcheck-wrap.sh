@@ -14,12 +14,12 @@
 #
 # File selection is by extension OR shebang, not extension alone: the
 # hook uses pre-commit's identify library, which classifies
-# demo/kerbside-demo-env and tools/run-tempest-tests as shell despite
+# demo/kerbside-demo-env and tools/kolla-e2e/run-tempest-tests as shell despite
 # having no .sh suffix. Matching on *.sh only would silently skip them.
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "${REPO_ROOT}"
 
 # Both pins must name the same shellcheck version, and until now the only

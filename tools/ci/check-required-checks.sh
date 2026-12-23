@@ -19,7 +19,7 @@
 
 set -e
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 fail=0
 for ruleset in .github/exported-config/ruleset-*.json; do

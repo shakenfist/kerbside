@@ -3,7 +3,7 @@
 # Usage: GITHUB_OUTPUT=<path> run-nightly-staleness-check.sh <report-path> \
 #            [check arguments ...]
 #
-# Run tools/check-nightly-staleness.py for nightly-watchdog.yml, keep
+# Run tools/nightly/check-nightly-staleness.py for nightly-watchdog.yml, keep
 # its report, and turn its verdict into the step outputs the filing and
 # closing jobs key on. Further arguments pass through to the check,
 # which is what lets this be tested against a fixture, not a stub.
@@ -111,9 +111,9 @@ emit() {
     # a verdict assembled out of something unrecognised.
     #
     # Checked word by word, with the same character class
-    # tools/file-nightly-failure-issue.sh validates its lane argument
+    # tools/nightly/file-nightly-failure-issue.sh validates its lane argument
     # against. The value is about to become an environment variable that
-    # tools/file-stale-nightly-issues.sh deliberately word-splits, so
+    # tools/nightly/file-stale-nightly-issues.sh deliberately word-splits, so
     # splitting it here is testing what will really happen to it.
     #
     # shellcheck disable=SC2086

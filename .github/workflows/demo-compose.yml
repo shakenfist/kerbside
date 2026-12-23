@@ -4,7 +4,7 @@
 # Advisory and path-filtered, following rust.yml. It is deliberately NOT
 # a required check: the five required checks are gate jobs whose display
 # names are bound to the develop ruleset that
-# tools/check-required-checks.sh validates against, so adding one means a
+# tools/ci/check-required-checks.sh validates against, so adding one means a
 # ruleset change that blocks every merge in the repository if it drifts.
 # docs/testing.md is the authority on tiers and lists this lane.
 #
@@ -338,4 +338,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: tools/file-nightly-failure-issue.sh demo-compose "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh demo-compose "$RUN_URL"

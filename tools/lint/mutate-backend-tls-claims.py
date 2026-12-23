@@ -9,7 +9,7 @@ asserts kerbside/tests/unit/tools/test_check_backend_tls_claims.py notices.
 
 Add a mutation whenever you add a rule to the guard. Run it with:
 
-    tools/mutate-backend-tls-claims.py
+    tools/lint/mutate-backend-tls-claims.py
 """
 
 # audit-allow-print: this is a reporting CLI -- it prints which
@@ -24,7 +24,7 @@ import sys
 import tempfile
 
 
-GUARD = 'tools/check-backend-tls-claims.py'
+GUARD = 'tools/lint/check-backend-tls-claims.py'
 TOX_PYTHON = '.tox/py3/bin/python'
 
 # The guard's scope line, verbatim. The scope mutations below search for
@@ -132,7 +132,7 @@ def apply_mutation(backup, old, new):
 
 
 def main():
-    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
     # Restore from a copy rather than with git checkout, which would
     # discard uncommitted work elsewhere in tools/.

@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 #
 # Sourceable helpers for the three scripts that derive and stamp the
-# kerbside-proxy wheel's version: tools/stamp-proxy-version.sh,
-# tools/stamp-dev-proxy-version.sh and tools/build-proxy-wheel.sh.
+# kerbside-proxy wheel's version: tools/release/stamp-proxy-version.sh,
+# tools/release/stamp-dev-proxy-version.sh and tools/release/build-proxy-wheel.sh.
 #
 # Shared because all three must agree about whether a tree is stamped: the
 # absence of the crate pyproject's `dynamic = ["version"]` line is what stops

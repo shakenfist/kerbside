@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Verify tools/build-proxy-wheel.sh produces correctly versioned wheels in
+# Verify tools/release/build-proxy-wheel.sh produces correctly versioned wheels in
 # BOTH stamp modes, so a stamping regression surfaces on PRs rather than at
 # release time (when the tag already exists):
 #
@@ -11,7 +11,7 @@
 #      release version itself, so the wheel must carry exactly that version
 #      (the dev stamp refuses it, which failed every nightly lane the night
 #      after each release, #578), and the crate pyproject must be restored.
-#   3. Release-stamped tree (tools/stamp-proxy-version.sh 9.9.9): the auto
+#   3. Release-stamped tree (tools/release/stamp-proxy-version.sh 9.9.9): the auto
 #      dev-stamp must NOT fire, the wheel must be exactly 9.9.9, and the
 #      kerbside dependency list must hold exactly one kerbside-proxy line
 #      (==9.9.9), idempotent across a second stamp.
@@ -31,7 +31,7 @@
 
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "${repo_root}"
 
 # Cargo.lock is in the list because building with the 9.9.9-stamped
@@ -79,12 +79,12 @@ out_rel="$(mktemp -d)"
 # ── Mode 1: unstamped tree → dev-versioned wheel ─────────────────────────────
 if [ -n "${head_tag}" ]; then
     echo "=== Mode 1: unstamped tree at its own release tag ${head_tag} ==="
-    WHEEL_OUT="${out_dev}" tools/build-proxy-wheel.sh --native
+    WHEEL_OUT="${out_dev}" tools/release/build-proxy-wheel.sh --native
     ls "${out_dev}"/kerbside_proxy-"${head_tag#v}"-*.whl >/dev/null 2>&1 \
         || fail "unstamped build at ${head_tag} did not produce a ${head_tag#v} wheel: $(ls "${out_dev}")"
 else
     echo "=== Mode 1: unstamped tree (dev auto-stamp) ==="
-    WHEEL_OUT="${out_dev}" tools/build-proxy-wheel.sh --native
+    WHEEL_OUT="${out_dev}" tools/release/build-proxy-wheel.sh --native
     ls "${out_dev}"/kerbside_proxy-*.dev*-*.whl >/dev/null 2>&1 \
         || fail "unstamped build did not produce a dev-versioned wheel: $(ls "${out_dev}")"
 fi
@@ -100,7 +100,7 @@ if [ -n "${head_tag}" ]; then
 elif git diff --quiet HEAD; then
     git tag "${tagged_tag}" HEAD
     tag_created=1
-    WHEEL_OUT="${out_tag}" tools/build-proxy-wheel.sh --native
+    WHEEL_OUT="${out_tag}" tools/release/build-proxy-wheel.sh --native
     ls "${out_tag}"/kerbside_proxy-"${tagged_version}"-*.whl >/dev/null 2>&1 \
         || fail "unstamped build at ${tagged_tag} did not produce a ${tagged_version} wheel: $(ls "${out_tag}")"
     git diff --quiet -- rust/kerbside-proxy/pyproject.toml \
@@ -113,10 +113,10 @@ fi
 
 # ── Mode 3: release-stamped tree → exact-versioned wheel ─────────────────────
 echo "=== Mode 3: release-stamped tree (9.9.9) ==="
-tools/stamp-proxy-version.sh 9.9.9
+tools/release/stamp-proxy-version.sh 9.9.9
 grep -q '^version = "9.9.9"$' rust/kerbside-proxy/pyproject.toml \
     || fail "release stamp did not write a static version into the crate pyproject"
-WHEEL_OUT="${out_rel}" tools/build-proxy-wheel.sh --native
+WHEEL_OUT="${out_rel}" tools/release/build-proxy-wheel.sh --native
 ls "${out_rel}"/kerbside_proxy-9.9.9-*.whl >/dev/null 2>&1 \
     || fail "release-stamped build did not produce a 9.9.9 wheel: $(ls "${out_rel}")"
 
@@ -124,7 +124,7 @@ ls "${out_rel}"/kerbside_proxy-9.9.9-*.whl >/dev/null 2>&1 \
 count="$(grep -c '"kerbside-proxy' pyproject.toml || true)"
 [ "${count}" = "1" ] || fail "expected exactly one kerbside-proxy line after stamping, got ${count}"
 grep -q '"kerbside-proxy==9.9.9"' pyproject.toml || fail "kerbside-proxy line is not the ==9.9.9 pin"
-tools/stamp-proxy-version.sh 9.9.9
+tools/release/stamp-proxy-version.sh 9.9.9
 count="$(grep -c '"kerbside-proxy' pyproject.toml || true)"
 [ "${count}" = "1" ] || fail "re-stamping duplicated the kerbside-proxy line (${count} found)"
 

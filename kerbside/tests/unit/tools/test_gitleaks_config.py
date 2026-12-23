@@ -12,7 +12,7 @@ from kerbside.tests.unit.checkout import repo_root
 
 _ROOT = repo_root()
 _CONFIG = '.gitleaks.toml'
-_ROLE_TEST = os.path.join('tools', 'ci-test-ansible-role.sh')
+_ROLE_TEST = os.path.join('tools', 'ansible', 'ci-test-ansible-role.sh')
 
 # Allowlist entries which are not one of the role test's planted
 # fixtures. Each is a claim that gitleaks reports something which is not
@@ -39,7 +39,7 @@ def _allowlist_regexes(text):
 
 
 def _fixture_secrets(text):
-    """The values tools/ci-test-ansible-role.sh plants as secrets.
+    """The values tools/ansible/ci-test-ansible-role.sh plants as secrets.
 
     Read from its SECRETS array rather than from every assignment in
     the script: that array is what the role test's last case searches

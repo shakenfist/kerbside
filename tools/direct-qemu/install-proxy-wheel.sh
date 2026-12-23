@@ -13,8 +13,8 @@
 # dev-stamps the wheel version from setuptools_scm so it satisfies
 # kerbside's committed dependency floor, and a shallow clone cannot count
 # commits since the last v* tag (see the dev-stamp block in
-# tools/build-proxy-wheel.sh). A native build still needs only a host
-# cargo, not rustup/ziglang. Reuses the tools/build-proxy-wheel.sh
+# tools/release/build-proxy-wheel.sh). A native build still needs only a host
+# cargo, not rustup/ziglang. Reuses the tools/release/build-proxy-wheel.sh
 # --native fast path so wheel-building logic lives in one place.
 
 set -euo pipefail
@@ -53,7 +53,7 @@ command -v maturin >/dev/null || { echo "ERROR: maturin not found on PATH" >&2; 
 WHEEL_OUT="${WHEEL_OUT:-${REPO_ROOT}/dist/proxy-wheels}"
 export WHEEL_OUT
 echo "[install-proxy-wheel] Building native kerbside-proxy wheel into ${WHEEL_OUT}"
-"${REPO_ROOT}/tools/build-proxy-wheel.sh" --native
+"${REPO_ROOT}/tools/release/build-proxy-wheel.sh" --native
 
 # Wheel filenames cannot contain whitespace, so ls -t safely picks the newest.
 # shellcheck disable=SC2012

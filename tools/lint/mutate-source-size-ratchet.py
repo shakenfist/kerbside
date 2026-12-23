@@ -24,7 +24,7 @@ Add a mutation whenever you add a file to the test's
 `_SPELLS_THE_THRESHOLD` or to its `BLOCK_THRESHOLD` tuple, or a pattern
 to either exclude file. Run it with:
 
-    tools/mutate-source-size-ratchet.py
+    tools/lint/mutate-source-size-ratchet.py
 """
 
 # audit-allow-print: this is a reporting CLI -- it prints which
@@ -144,7 +144,7 @@ def apply_mutation(backups, path, old, new):
 
 
 def main():
-    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
     # Restore from copies rather than with git checkout, which would
     # discard uncommitted work elsewhere in the same directory.

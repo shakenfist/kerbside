@@ -289,7 +289,7 @@ def _casefold(labels):
 
 
 def main():
-    root = pathlib.Path(__file__).resolve().parent.parent
+    root = pathlib.Path(__file__).resolve().parents[2]
     problems = check(root / '.github' / 'workflows',
                      root / '.github' / 'actionlint.yaml')
     for problem in problems:

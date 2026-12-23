@@ -15,7 +15,7 @@
 # Both checks always run, so one failure does not hide the other, and the
 # script exits non-zero naming each that failed.
 #
-# The collection is built by tools/build-collection.sh, the release
+# The collection is built by tools/ansible/build-collection.sh, the release
 # build, with a stand-in version, so every pull request exercises the
 # stamps a release makes: a reworded line one of them depends on fails
 # here, not after a tag has published the Python packages.
@@ -26,14 +26,14 @@
 # Run from anywhere, with ansible-galaxy, ansible-lint and galaxy-importer
 # (the PyPI package) installed in the python3 on PATH:
 #
-#     tools/ci-check-ansible-collection.sh
+#     tools/ansible/ci-check-ansible-collection.sh
 #
 # Set KEEP_WORK=1 to keep the temporary directory, which holds the
 # tarball and the importer's result, for debugging.
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 fail() {
     echo "FAIL: $*" >&2
@@ -62,9 +62,9 @@ echo '==> ansible-lint'
 # the tarball, returning non-zero with the reason on stderr if either
 # fails.
 build_and_import() {
-    echo '==> tools/build-collection.sh (the release build, version 0.0.1rc1)'
+    echo '==> tools/ansible/build-collection.sh (the release build, version 0.0.1rc1)'
     mkdir -p "${WORK}/build"
-    if ! "${REPO_ROOT}/tools/build-collection.sh" 0.0.1rc1 "${WORK}/build"; then
+    if ! "${REPO_ROOT}/tools/ansible/build-collection.sh" 0.0.1rc1 "${WORK}/build"; then
         echo 'the release build could not build the collection' >&2
         return 1
     fi

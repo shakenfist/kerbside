@@ -21,7 +21,7 @@ and a NIC on ovirtmgmt so network boot is a legitimate boot sequence
 rather than a VM the engine may refuse to run.
 
 The name must not collide with the SPICE VM's `smoke-test-` prefix:
-tools/test-ovirt-console.py and tools/ovirt-e2e/drive-console.py both
+tools/ovirt-e2e/test-ovirt-console.py and tools/ovirt-e2e/drive-console.py both
 select the VM under test by that prefix, and drive-console.py asserts
 this VM is absent from kerbside's console list.
 

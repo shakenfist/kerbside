@@ -23,19 +23,19 @@
 # versions.
 #
 # Usage:
-#   tools/stamp-dev-proxy-version.sh 0.4.1.dev159   # explicit version
-#   tools/stamp-dev-proxy-version.sh                # derive via
+#   tools/release/stamp-dev-proxy-version.sh 0.4.1.dev159   # explicit version
+#   tools/release/stamp-dev-proxy-version.sh                # derive via
 #                                                    # setuptools_scm
 #
 # This script is meant to run at DEV-RELEASE time from the develop branch,
 # so it requires a setuptools_scm dev version (MAJOR.MINOR.PATCH.devN); a
 # final release version (e.g. 0.4.1) is rejected because that is what
-# tools/stamp-proxy-version.sh is for. The two scripts are complementary and
+# tools/release/stamp-proxy-version.sh is for. The two scripts are complementary and
 # each refuses the other's input.
 
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=tools/lib/proxy-version.sh
 . "${repo_root}/tools/lib/proxy-version.sh"
 py_toml="${repo_root}/rust/kerbside-proxy/pyproject.toml"
@@ -61,7 +61,7 @@ version="$(proxy_version_public "${version}")"
 if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.dev[0-9]+$ ]]; then
     echo "ERROR: '${version}' is not a dev version (MAJOR.MINOR.PATCH.devN)." >&2
     echo "This tool stamps dev builds only; refusing to publish a release version." >&2
-    echo "For a final release version, use tools/stamp-proxy-version.sh instead." >&2
+    echo "For a final release version, use tools/release/stamp-proxy-version.sh instead." >&2
     exit 1
 fi
 

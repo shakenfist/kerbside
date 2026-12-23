@@ -84,10 +84,10 @@ DEFAULT_WORKDIR = '/tmp/kerbside-ovirt-ci'
 
 # The lane's test VM is created by shakenfist/actions'
 # tools/start-test-target.py, which names it smoke-test-<something>.
-# tools/test-ovirt-console.py matches on the same prefix.
+# tools/ovirt-e2e/test-ovirt-console.py matches on the same prefix.
 CONSOLE_NAME_PREFIX = 'smoke-test-'
 
-# The VM tools/create-ovirt-vnc-vm.py leaves running with a VNC display
+# The VM tools/ovirt-e2e/create-ovirt-vnc-vm.py leaves running with a VNC display
 # and no SPICE console. Kerbside must skip it during discovery, so it
 # must never appear as a console. Keep in step with that script's
 # --name default.
@@ -182,7 +182,7 @@ def _discover_console(db, source, timeout=180):
 def _assert_no_spice_vm_skipped(db, source):
     """Assert the VNC-only VM was skipped rather than brokered or fatal.
 
-    tools/create-ovirt-vnc-vm.py leaves a running VM with no SPICE
+    tools/ovirt-e2e/create-ovirt-vnc-vm.py leaves a running VM with no SPICE
     console in the engine. Discovery must skip it and keep going. The
     two ways that can go wrong fail differently and both are caught:
 
