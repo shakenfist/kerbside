@@ -1,13 +1,33 @@
 {
   "version": 1,
   "files": {
+    ".claude/skills/add-database-migration/SKILL.md": {
+      "sha": "a084a9280dd274b3f2df505d8459512b19fe3178",
+      "date": "2026-12-24"
+    },
     ".github/actionlint.yaml": {
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
     },
+    ".github/fork-exposure.json": {
+      "sha": "6018a0a8ee248d274def494ef36b0ec9d54ea7ba",
+      "date": "2026-12-24"
+    },
+    ".github/fork-posture.json": {
+      "sha": "8eb6ce35adc025a06a3d1ee940b8e28300134f16",
+      "date": "2026-12-24"
+    },
     ".github/workflows/codeql-analysis.yml": {
       "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
       "date": "2026-12-11"
+    },
+    ".github/workflows/demo-compose.yml": {
+      "sha": "d1b3d3f82f562a25ad10f60edf39b356d22534b9",
+      "date": "2026-12-24"
+    },
+    ".github/workflows/dev-proxy-wheel.yml": {
+      "sha": "4b645f15f6c227e5ca3aa35f6de5644369dac167",
+      "date": "2026-12-24"
     },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "01fd24dfe056ca917dde4ab12e33a7bcc1a5cac8",
@@ -17,9 +37,17 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
+    ".github/workflows/functional-tests.yml": {
+      "sha": "218e0d0215329b4dbe0c5ebdb60742631bbed3c9",
+      "date": "2026-12-24"
+    },
     ".github/workflows/mermaid-lint.yml": {
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
+    },
+    ".github/workflows/nightly-watchdog.yml": {
+      "sha": "88fe8a689432a6f86cabe042242edbf77821f0db",
+      "date": "2026-12-24"
     },
     ".github/workflows/pin-indirect-dependencies.yml": {
       "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
@@ -33,6 +61,10 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
+    ".github/workflows/proxmox-functional.yml": {
+      "sha": "f86574b758099c075f95eeb0e53aa00cc1a91a28",
+      "date": "2026-12-24"
+    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
@@ -44,6 +76,18 @@
     ".github/workflows/release.yml": {
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
+    },
+    ".github/workflows/rust.yml": {
+      "sha": "3f136d61be27469f013566d79eb884d698f63cb2",
+      "date": "2026-12-24"
+    },
+    ".github/workflows/sf-e2e-functional.yml": {
+      "sha": "05ed9b03cdd1ca5e7591d88980fbebaa9aca9b70",
+      "date": "2026-12-24"
+    },
+    ".gitleaks.toml": {
+      "sha": "15b39aa5ac13ec91078ec3f13eb9a0acc1837a52",
+      "date": "2026-12-24"
     },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
@@ -136,6 +180,10 @@
     "demo/spice-target/Dockerfile": {
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
+    },
+    "docs/console-sources.md": {
+      "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
+      "date": "2026-12-24"
     },
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
@@ -269,6 +317,10 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-06"
     },
+    "kerbside/api.py": {
+      "sha": "385d7c6fea5f88529083926bd40bb2d21e9e0c48",
+      "date": "2026-12-24"
+    },
     "kerbside/api/templates/audit.html": {
       "sha": "df9c49a7d8649b41d437b8fd880bc8da4500a82c",
       "date": "2026-11-28"
@@ -312,6 +364,30 @@
     "kerbside/api/templates/sources.html": {
       "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
+    },
+    "kerbside/config.py": {
+      "sha": "dfc444f77b38b6e70d08fb4e8e2bd47e299a682c",
+      "date": "2026-12-24"
+    },
+    "kerbside/consoletoken.py": {
+      "sha": "bbccd91f9c822bcc0d15732b11b95ad40f9deba6",
+      "date": "2026-12-24"
+    },
+    "kerbside/db.py": {
+      "sha": "4e59ce807e6ec232eb2964586785220bafe3958c",
+      "date": "2026-12-24"
+    },
+    "kerbside/localauth.py": {
+      "sha": "478c627215fdd6563d77086e359b886ebd4ce0d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/main.py": {
+      "sha": "a888eb9a5495991cc29d613d375fd16a6492854d",
+      "date": "2026-12-24"
+    },
+    "kerbside/migrations/alembic.ini": {
+      "sha": "2274b60aa0109dc16dae25b78a93279fd67beb01",
+      "date": "2026-12-24"
     },
     "kerbside/migrations/env.py": {
       "sha": "be576fb0b1e8709138b6d01074f657fc36edb76b",
@@ -385,6 +461,10 @@
       "sha": "be35c384ab3ce8217a894c1a5861810b95b8cf3d",
       "date": "2026-08-18"
     },
+    "kerbside/proxy_supervisor.py": {
+      "sha": "0879fae48e8bcc5c1c3d8cf405eee7efd88a870f",
+      "date": "2026-12-24"
+    },
     "kerbside/rpc/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-07"
@@ -405,21 +485,361 @@
       "sha": "8165e9a9ac9a20aa690f9813ce4595912202ae02",
       "date": "2026-12-23"
     },
+    "kerbside/sf_token.py": {
+      "sha": "d1bd361d19639e9b344dc62c6fc31803ec9d3154",
+      "date": "2026-12-24"
+    },
     "kerbside/sources/__init__.py": {
       "sha": "97f5b1499cb3dc5671289aec846b88debf1811f9",
       "date": "2026-12-23"
+    },
+    "kerbside/sources/base.py": {
+      "sha": "c8921cd0805221b6fb95ddcf9aac72b632f95fbe",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/minting.py": {
+      "sha": "7fb2b14c5b1e11aa5b27a2d02debb2a3837c9e72",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/ovirt.py": {
+      "sha": "23d1956d8fa96907b84606b11b260c94640d8d2a",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/proxmox.py": {
+      "sha": "f364d6e3d1f933da88a954d1ad88e170209e3528",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/shakenfist.py": {
+      "sha": "99a5b5a1ce269a960ecd22931179dcf7c9b32534",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/static.py": {
+      "sha": "96e9399fc9e58ee666575b6cb10b44a27dfa9364",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/__init__.py": {
+      "sha": "cc950296a86c2192b394ccaa7cb523f2132798c6",
+      "date": "2026-12-24"
     },
     "kerbside/tests/functional/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
+    "kerbside/tests/functional/ryll_helper.py": {
+      "sha": "65efd097eeb5cda00e0cdeab582a000567020705",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/sql_database.py": {
+      "sha": "9fae48cba6dcdcf9d4274f8335e7a8ebeb427d21",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_column_widths.py": {
+      "sha": "6558bb73191e48cb7ec07c9e5f70302319584c5c",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_openstack.py": {
+      "sha": "11a4b7b1ca477a0f2598cd46feb20eb87e945d61",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_session_ticket_lock.py": {
+      "sha": "09c2c6f8008e7a8f47fc1e44fc10dd855c0951da",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_shakenfist.py": {
+      "sha": "65e443abb9234ffc58ebc65d68a73762e6965394",
+      "date": "2026-12-23"
+    },
     "kerbside/tests/unit/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
+    "kerbside/tests/unit/checkout.py": {
+      "sha": "226d97a6921d00ff10f98ed634fa4a92807ee63c",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/__init__.py": {
+      "sha": "2fc8e6cfe895f00535a0ebd0b3a565184efc897f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/offline_migration.py": {
+      "sha": "246be9d9e398cb3916d61d2f957b702ef49ff5a1",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_ansible_role.py": {
+      "sha": "9ac76d5f8f6b15d1c6aa7619cd740bef171e247d",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_api.py": {
+      "sha": "062a380d5a8cd10430a0bcf03bfd478d28a88928",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_api_auth.py": {
+      "sha": "6d902171f242bcf7e8437bfb4059843a973f28ec",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_api_html.py": {
+      "sha": "de98e7a788f4c36b89c0ac20ecf40a1e415ab5f6",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_conf_example.py": {
+      "sha": "71f57bac0c702ef87457bad14fd5fd48b3f61733",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_config.py": {
+      "sha": "1f11539368b347606a3015dc42fae4a9812885e8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_consoletoken.py": {
+      "sha": "ef59cb9b6b732edf4000e20cdcbcf721924d64eb",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_contract.py": {
+      "sha": "dbda2727d7852704179d70d6cf646cf3c2eb5fa1",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_db.py": {
+      "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_demo_token.py": {
+      "sha": "a4a1e1b3bf43e75cbcd23cce5aee0c99272ef492",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_localauth.py": {
+      "sha": "6c5a5ba7420e8a7003cb91450125ed98782ef12d",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_main.py": {
+      "sha": "2d0179b1fce368dea03b5ca08f2b94e61902772f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_migrations.py": {
+      "sha": "eddd7e84f79dd30316632cd1ccfa1a6e8cf96a01",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_proxy_floor.py": {
+      "sha": "a37bc55aa07561557a941db8b258ffba00115f1f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_proxy_supervisor.py": {
+      "sha": "e324df49bb882d26df71424b468c19afa05ab13a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_rpc.py": {
+      "sha": "a07a3ad6a13672644ec24aef3027f8697f8500c4",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_rpc_logging.py": {
+      "sha": "e33f01e1ec613009698c907e953c584158ccc0ba",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sf_token.py": {
+      "sha": "1b91fb00d0dd86a396fa8b029c77bd8ea758d3df",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_base.py": {
+      "sha": "56ebf5cdc5a9954889cc488cfc7b4b1831541139",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_minting.py": {
+      "sha": "01ef0dbaf0bf202054cbeb14f0da53550deae5d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_ovirt.py": {
+      "sha": "540cd0ac9ff62b4f8bba1bc248538af01aa27cec",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_proxmox.py": {
+      "sha": "54f6047744f677abf20be77d63a131f09ba5e3ef",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_registry.py": {
+      "sha": "ef65776df9fb514dbb41da11dd58c19859fa8340",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_shakenfist.py": {
+      "sha": "5b2edbe53b905d43c80a2e850618b8bdc5a095b3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_static.py": {
+      "sha": "020d0a03395a8d90e19c0a85ce2447f61584d27a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_systemd_units.py": {
+      "sha": "9cdffdb7e033c37b54bf35cb1b3235f47a24c6d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_timestamp_precision.py": {
+      "sha": "0d29887bd07ebb979796941dc83ee79ed05fc7b7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_util.py": {
+      "sha": "dc2b542946e791ef765c24ca72d1d3b5d030c9d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/__init__.py": {
+      "sha": "7760795bda44f09ead37e7d646bfdde9bb622973",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_bound_runners.py": {
+      "sha": "bf49f5c1473f54851d99f92d01fa37f734373ac2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_check_backend_tls_claims.py": {
+      "sha": "7c5e9985798b1dc3d9ec7a509af48e8b9aef89a3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_check_pypi_storage.py": {
+      "sha": "24d5073a652d6733565f809aa786ca319e96c9d3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py": {
+      "sha": "66bdc71f01681dbe1f2f09f80bd8207165044dc7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_demo_lane_mode.py": {
+      "sha": "23cecf2751dedfc9a75807a88897c7e95349e4af",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_demo_stack.py": {
+      "sha": "a40492278627dad1e3ea3f3c6bddfc091a7a68f5",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_developer_paths.py": {
+      "sha": "010533c789542438d220cb1b06617f0a943789c7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_docs_links.py": {
+      "sha": "96286529551a19bf11c2c3a9ad8930bb1d47d2c9",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_e2e_lane_helpers.py": {
+      "sha": "75e2135bb26362ad843bfd4180973e6231c79d35",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_flake8wrap.py": {
+      "sha": "55303b41dae90a95cbf043d617d4e5c07869301e",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_gitleaks_config.py": {
+      "sha": "d6c9b5c26d2c6ecfe44addc2edd86540bfb5c72e",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_merge_group_freshness.py": {
+      "sha": "046fa82a4de4c922a2232a584a6b46f04e0e30f1",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_guards.py": {
+      "sha": "a860af33ce1fa65a22aca90540e3417749958deb",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_issues.py": {
+      "sha": "421ba4066bf6d6db777dfb594b7b5e9aa23b345a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_recovery.py": {
+      "sha": "dae4980bd491b00b121c12f9059eb26a11002038",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_watchdog.py": {
+      "sha": "38752624933578e4010765c52febc8699e8f81fe",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_ovirt_precache_image.py": {
+      "sha": "f429ed372ce58e5fbfd930a0897f6895ab277675",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_plan_range.py": {
+      "sha": "0de5ed53c00b21f8d735e1290a2be0765d48619f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py": {
+      "sha": "e60b4fe42cf7f8a64c3c5bc758e609da133c8231",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_proxy_version_lib.py": {
+      "sha": "c1d19436e562a5e0e0349876ea36ffdb50213dc9",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_qmp_client.py": {
+      "sha": "71e5d811ca6daa45f4cdccd19c890a11c0dcfdef",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_quic_bench_guards.py": {
+      "sha": "978fd16376677b4c1738b6182f8745b20a652b81",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_quic_bench_summarise.py": {
+      "sha": "6b80c34945473db0bd11639b5fdd46f9e3ead363",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_release_workflow.py": {
+      "sha": "1fd1badbae755d0322060ab6c98bf2c90076db67",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_ryll_client_shared.py": {
+      "sha": "025a850bd760d8a1769cbbd92dc81a1ae9d1f111",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_sf_e2e_tools.py": {
+      "sha": "5f3721242c67d26479000d297e7e512c64568d1a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_shaped_link_tools.py": {
+      "sha": "b900f6bb6653fde50dda24bb40c33a71a4565273",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_smoke_client_agent.py": {
+      "sha": "9d53394ce9bf4f62ef40d3f930d0864545df88a2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_source_size_ratchet.py": {
+      "sha": "2069750eac8006975192c5f47405145d23ddc350",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_test_layout.py": {
+      "sha": "f95eaf45926c9111e418a0edd25889b6077589b2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_tox_config.py": {
+      "sha": "5e31c86fa931a22690653ac16fa7e8349114dcb5",
+      "date": "2026-12-24"
+    },
+    "kerbside/util.py": {
+      "sha": "4b6a82d2c0c256799a7d61a63cd03ec0a260dd24",
+      "date": "2026-12-24"
+    },
+    "loadtests/latency/Dockerfile": {
+      "sha": "4ce52d2283f7437d22803b9ecf56f2bf81b81895",
+      "date": "2026-12-23"
+    },
     "loadtests/latency/cleanupconsoles.sh": {
       "sha": "181480700807e60a8b1ae31bbee4c175794375c6",
       "date": "2026-08-08"
+    },
+    "loadtests/latency/makeconsole.sh": {
+      "sha": "3df50014956771d54b8a145cda66c2791d680239",
+      "date": "2026-12-23"
+    },
+    "loadtests/latency/orchestrator.py": {
+      "sha": "49f11174012e04f354c3e0c1337c7d29cb38f628",
+      "date": "2026-12-23"
+    },
+    "rust/kerbside-proxy/.gitignore": {
+      "sha": "b68316d0329edc5b1a243dc0a7d3122bbae3f5e5",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Cargo.toml": {
+      "sha": "7e99c3738c7e73727afc89b352af7b18c10fd1b3",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Dockerfile": {
+      "sha": "178a36e152daaed04d021d502dbf025590a75d94",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Makefile": {
+      "sha": "66d67c674dbfb871eeafa90818917a6323b35b26",
+      "date": "2026-12-24"
     },
     "rust/kerbside-proxy/README.md": {
       "sha": "e827f685f04ba9e4f951d6203f384be5db2bf918",
@@ -428,6 +848,110 @@
     "rust/kerbside-proxy/build.rs": {
       "sha": "986a0e57e486d95869634f76d307579210f6d31e",
       "date": "2026-08-18"
+    },
+    "rust/kerbside-proxy/pyproject.toml": {
+      "sha": "3fa3ee3050c5237d28d1606ae1e9fe84bd7b83b9",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/ackwindow.rs": {
+      "sha": "4aa9b2493a235684efea37750385b3b68a490a84",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/allowlist.rs": {
+      "sha": "fc5543f3f2ddfd7e954b673fe88960b72aa526d8",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/backend.rs": {
+      "sha": "6fb7e7baf7fdd3843e6a663cf763a9e55b109bc6",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/caps.rs": {
+      "sha": "bab521049d8022b27b970a8585a0ec34303c52b0",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/limits.rs": {
+      "sha": "92838869c76d9ed41e8da8be8134f5df25115358",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/listen.rs": {
+      "sha": "301964bf0c8a679b980505afea061716f2ef295e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/main.rs": {
+      "sha": "43b7436568a5b01e2f56193294970987ab94652f",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/metrics.rs": {
+      "sha": "3c55d7f5ff82f1854da16503002da2580cd3a070",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/policy.rs": {
+      "sha": "7992e9832ffc698709e7324122d56c55d6d56f6b",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/relay.rs": {
+      "sha": "770ae9ebdf8144bfa5831b726abee4a9959e2d4f",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/rpc.rs": {
+      "sha": "7a86e06851e05a88892cc51eb408f2d9d90bdde6",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/session.rs": {
+      "sha": "0e1d3cc6412940fe9d26d28a43e033424bb235f3",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/tls.rs": {
+      "sha": "8031f468a9b7dd85d30a692faeb7fdaad8fb2ca4",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/capture.rs": {
+      "sha": "371ec23cd59cb81eb399ebf04f6eef82fe438ce7",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/decode.rs": {
+      "sha": "90c5dc15b49f53ff6be22be2799b4f6762264c34",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/geometry.rs": {
+      "sha": "417bdd213834ed676cddca4384ee47190f807d2e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/mod.rs": {
+      "sha": "fc0cac898f1dcbc08c2441cbaafaa08610e683b0",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/pacing.rs": {
+      "sha": "67970aa55ddfd17da6d57b7e7a3680cc7d1d2d96",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/switch.rs": {
+      "sha": "730ac8df44aa5c6ce3be0065062b3366ca72a33a",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/tests.rs": {
+      "sha": "95ab841f67f193b3b656ada594a116ab4dd2663b",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/encode.rs": {
+      "sha": "acf9d269e3da579261e2f5c3a86a6b6c671fef9e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/lossy.rs": {
+      "sha": "1ad7122ba22696d3a2c12a54f0bf82020527c68d",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/mod.rs": {
+      "sha": "7a3d8379a5bf67e08457f1800c42c015169df57c",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/shadow.rs": {
+      "sha": "b19d89b651e0506086e49543a73569adf58ebffd",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/test_support.rs": {
+      "sha": "f398e4c6cac78c2c969688ddf9ec2749c6827a72",
+      "date": "2026-12-24"
     },
     "tempest-plugin/README.md": {
       "sha": "bf3b673319f7f3de52865fc648bd112d0ff384ff",
@@ -469,6 +993,46 @@
       "sha": "d8236748e9cf32128f61d8cbf6bb19780520523e",
       "date": "2026-11-24"
     },
+    "tools/audit/plan-range.sh": {
+      "sha": "0fcb19b2c1aaa76e3677d44458f663a80854ab51",
+      "date": "2026-12-24"
+    },
+    "tools/audit/wave1.sh": {
+      "sha": "60ed70102c18844481f29be4d2ce3665886f7a26",
+      "date": "2026-12-24"
+    },
+    "tools/audit/wave2-mechanical.sh": {
+      "sha": "349e334a77ea3b3550ef5607461bc6f336fbc787",
+      "date": "2026-12-24"
+    },
+    "tools/build-collection.sh": {
+      "sha": "f0510fa7642d3c51aa43c2e7022dffef92ee6302",
+      "date": "2026-12-24"
+    },
+    "tools/build-proxy-wheel.sh": {
+      "sha": "b24363bcccd040979550818f545375026b4a86e0",
+      "date": "2026-12-24"
+    },
+    "tools/check-backend-tls-claims.py": {
+      "sha": "60c87d6bdb0c7b74996b7cc49c3942344765e1a5",
+      "date": "2026-12-24"
+    },
+    "tools/check-bidi.sh": {
+      "sha": "ea49772b88ff3027b29a79149814af4c0ca262e9",
+      "date": "2026-12-24"
+    },
+    "tools/check-bound-runners.py": {
+      "sha": "43192a9fc89d64d47501777079cd3c35afc3db45",
+      "date": "2026-12-24"
+    },
+    "tools/check-merge-group-superseded.sh": {
+      "sha": "623640939d693aa95fc102205e73781a6e8011c7",
+      "date": "2026-12-24"
+    },
+    "tools/check-nightly-staleness.py": {
+      "sha": "5b839d00d4c9d501b0fe617cc993d61e8fdaeec9",
+      "date": "2026-12-24"
+    },
     "tools/check-pypi-storage.py": {
       "sha": "0b9338af495617ba437b95feda3d9519126bed7c",
       "date": "2026-09-18"
@@ -477,9 +1041,53 @@
       "sha": "dc86bff62d2de280a5da40d61385de27367b775d",
       "date": "2026-08-15"
     },
+    "tools/check-wheel.py": {
+      "sha": "5bc7f0234724a953c4785b505b30beb20be9df6c",
+      "date": "2026-12-24"
+    },
+    "tools/ci-check-ansible-collection.sh": {
+      "sha": "1d3f755ebfa8831edc29909e3ec02ddd9c50452d",
+      "date": "2026-12-24"
+    },
+    "tools/ci-prune-reviews.sh": {
+      "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
+      "date": "2026-12-24"
+    },
+    "tools/ci-test-ansible-role.sh": {
+      "sha": "cbd92e2275dccc909f59129ee81232a7bfda2e2a",
+      "date": "2026-12-24"
+    },
     "tools/create-ovirt-vnc-vm.py": {
       "sha": "ab5640046d9d6f4827e0e61db0dc16fdfe41c7dd",
       "date": "2026-08-15"
+    },
+    "tools/demo/install-docker.sh": {
+      "sha": "c4709f5b1f71e7fa1b72d7e219fa95b560d0b23d",
+      "date": "2026-12-24"
+    },
+    "tools/demo/lane-assert.sh": {
+      "sha": "f681a474f13f573eb696d706612cb84dcae08bc2",
+      "date": "2026-12-24"
+    },
+    "tools/demo/lane-up.sh": {
+      "sha": "fd2c23a68d72f9aa28ab548498b6ec0abfc1530e",
+      "date": "2026-12-24"
+    },
+    "tools/demo/pair-proxy.sh": {
+      "sha": "3dd61788e513d2b6c177ef1ce62b793f423f0820",
+      "date": "2026-12-24"
+    },
+    "tools/demo/probe-runner.sh": {
+      "sha": "96b4882cf9ab142196352c48de12547b1737a0a4",
+      "date": "2026-12-24"
+    },
+    "tools/demo/redact-artifacts.sh": {
+      "sha": "78f56099919a462cf1437f721aa2691f475bbc70",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/connect-proxy.py": {
+      "sha": "e2dd4b4c371e65b7ab96443e4bf804d59070049d",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/generate-tls.sh": {
       "sha": "b271b8113594b50f461ce653cca8252fe2270a47",
@@ -493,25 +1101,77 @@
       "sha": "d800366551ac787c228b18f6b20da5e2708f7361",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/lane-up.sh": {
+      "sha": "b18895212e6dd48fdb4db51b57a789954fff761e",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/mock-grpc-server.py": {
+      "sha": "3d0a597a31cca4f646f85edc88dc65a75c55d045",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/probe-runner.sh": {
       "sha": "67882b8dba7a1e0229bb9b4ffe042fc4a6717f64",
       "date": "2026-08-15"
+    },
+    "tools/direct-qemu/qmp-client.py": {
+      "sha": "2cad9bf74033df419db6f52850ecacd8a8f32252",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/rebuild-sextant-qcow2.sh": {
+      "sha": "9f23fe2120eacfd4a163a234dbe0fca69d8e58c6",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-host-subject-checks.sh": {
+      "sha": "b4e0ac4ccc7791e631ce1cb9347f05078ed49e6a",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-loadtest.sh": {
+      "sha": "cfe312f2d426d63cb38456d2d7ae1cf105689049",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/run-scenario.sh": {
       "sha": "6b989adb040d27dc9ba49f765c0ae7881ac65f80",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/run-ticket-lock-test.sh": {
+      "sha": "0eee7afc63488e2394c48846c637454745ace517",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-tunnel-checks.sh": {
+      "sha": "c92c7ba96434e8f31786a58d6a266b38e61ae489",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/setup-mariadb.sh": {
       "sha": "4bb393d94ea62fb20cb8164171fdbebbb54ad30c",
       "date": "2026-08-15"
+    },
+    "tools/direct-qemu/smoke-client.py": {
+      "sha": "c29f535fd4e6c659a7b9a1656eeaab59465d992e",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/start-kerbside.sh": {
       "sha": "7b8048db87302f07ce6d81ce006d0c10827e847f",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/start-qemu.sh": {
+      "sha": "0d24d6af793794add41ad833b960ae9214d87c73",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/start-rust-proxy.sh": {
+      "sha": "071e64b859b0a90acb276aed849723f28e5a968a",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/verify-rust-proxy.sh": {
+      "sha": "d4baa7a1b6a9230066d393eb53bdebf42ac94016",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/verify-terminate-live.sh": {
       "sha": "ad344ca4713fbee4c2139b3504ed1ae3ca88ab6e",
       "date": "2026-08-18"
+    },
+    "tools/direct-qemu/verify-ticket-rotation.sh": {
+      "sha": "e613ca14a2d7ac775a0037b7c6ff0d2749c3930d",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/wait-for-banner.sh": {
       "sha": "17c8a378a6a96c9c359eee505ee473f55a219f61",
@@ -529,13 +1189,201 @@
       "sha": "e56d238dbdaa31490f83a34766e73e2361b0c5df",
       "date": "2026-08-18"
     },
+    "tools/lib/e2e.py": {
+      "sha": "3b2a7a771f616e4865dc84bfa86972de43b989ea",
+      "date": "2026-12-24"
+    },
+    "tools/lib/proxy-version.sh": {
+      "sha": "099f300739cee72684d937221d4237e2f3c92bac",
+      "date": "2026-12-24"
+    },
+    "tools/lib/ryll_client.py": {
+      "sha": "ca22aefaf5efe1165e4ec7661743d6ed9ccb73a8",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/README.md": {
+      "sha": "624029d80004f965c6f9178d0982ed877bfc264b",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/deploy-kerbside.sh": {
+      "sha": "0777616efb46911227780d34337059ac68fc8213",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/drive-console.py": {
+      "sha": "63473bc389a506115321067e7060b7ca30737800",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/gather-diagnostics.sh": {
+      "sha": "1ffdba4a55dc945ef3b0f40f436e36e1d7c53386",
+      "date": "2026-12-24"
+    },
     "tools/ovirt-e2e/gen-sources.py": {
       "sha": "c26f5d39cf2511577c68452925973be54f23a174",
       "date": "2026-08-18"
     },
+    "tools/ovirt-e2e/precache-image.py": {
+      "sha": "7860038ea3b193cca2c79cea91ac9e07322e095b",
+      "date": "2026-12-24"
+    },
     "tools/pin-indirect-dependencies.sh": {
       "sha": "241b462c281d6e33fa1d4023d15762a95d69112a",
       "date": "2026-08-06"
+    },
+    "tools/proxmox-e2e/README.md": {
+      "sha": "980b576eb2ad63b4f8ffff199aad8c08802e3b5b",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/account_commands.py": {
+      "sha": "3d5385e1d7888e8a2a35c2606035b206e515cf8e",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/check-privileges.py": {
+      "sha": "5c21c8f6c2e26ef2c04aa0d6dd9a87a7e75a88df",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/deploy-kerbside.sh": {
+      "sha": "c1ec733654a933d9a5ad09294a19070e8d1dcb5f",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/drive-console.py": {
+      "sha": "0954c37a5da9118ee733454a1f5c9248d60fc201",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/gen-sources.py": {
+      "sha": "8d95174187c0436170486b5fe9dc0802509618f7",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/prepare-node.sh": {
+      "sha": "e559ef8a0f1c9a5e1b257bb2510bb32662b3ed0d",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/.gitignore": {
+      "sha": "b68316d0329edc5b1a243dc0a7d3122bbae3f5e5",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/Cargo.toml": {
+      "sha": "2ddc9ce77e28593d1a1b5c46eea580b004d6e25a",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/Makefile": {
+      "sha": "10481c68a8644d90a142b8c17bba8e6cd0c5e259",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/lib.sh": {
+      "sha": "b1c0e19c79f38d3e0d2e9272e3661b2d504628ee",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/mutation-check.sh": {
+      "sha": "587d46b1c564aae9e0e1fa5cbcc33de4b3d5b955",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/run-bench.sh": {
+      "sha": "37a981549371308d6c268c8ac3243f830cfcbae5",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/main.rs": {
+      "sha": "fce8b261e3fe7c4844365292ffd72d7cdea36baf",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/nogso.rs": {
+      "sha": "33cb1deb63651e58612725efc0223b213a6368a1",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/quic.rs": {
+      "sha": "58422d7483a48d4d99741431b82f14f87c9a2f14",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/tcp.rs": {
+      "sha": "2177099421c539e2e12a7506212c9031591a668d",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/workload.rs": {
+      "sha": "8f5f68fa95686f792106782e4cbc8ff2fa9bb92c",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/summarise.py": {
+      "sha": "2dc347a00dfcc168a5a1ff0a094f8b1f4ab384ac",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/README.md": {
+      "sha": "abb030fc4ffd4e3d4a1e003d0d20f68d783c1664",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/build-wheels.sh": {
+      "sha": "34ca180569d1132b6be5a43ac7728158b182ac30",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/check-unit-sandbox.py": {
+      "sha": "4bfeb0ca9b9ea7b9b1fc26089e5b50bb0c5beba9",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/deploy-profile.yml.j2": {
+      "sha": "8f161caa121f84385c541fd8bf108b2d23aba59f",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/drive-adversarial.py": {
+      "sha": "bb076c9c29ca0b75d62a5c185a650205291c3f0e",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/drive-happy-path.py": {
+      "sha": "4e097165614fee83b762cdb3e9353dbcbaa95179",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/gather-artifacts.sh": {
+      "sha": "77683019a79420f8239125684f694d1f38214a54",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/import-instance.sh": {
+      "sha": "59bc79c870c200852352ba997dadcd1a9d1e7cc6",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/prepare-drivers.sh": {
+      "sha": "0cded556aa4d2a19201b9a8799c92169ad84946c",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-andris.sh": {
+      "sha": "27aeea20ae1bfd725c902a0bcb2af9c362742fb9",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-guest.sh": {
+      "sha": "f7ab54bfeaac0a1104b6fdba4c8d65b940fe023d",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-ryll.sh": {
+      "sha": "e1db7b27f66a213ae9082850ddbfdddb37a55b71",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/capture-quality.py": {
+      "sha": "547fb1fc658f7a139d6d888235caf865f0a8473b",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/guest/keydraw.c": {
+      "sha": "965fb73c677049ede52ab32558efbfd65947da3f",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/keydraw-latency.py": {
+      "sha": "2e669d0b08d089c8a3290ea8cff103969a0147d9",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/quality.py": {
+      "sha": "8e5ca605d2f4e217ff5153c8e1177f92f4218714",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/quality.sh": {
+      "sha": "38fc4146bbfff7ef282452098055502ac055fc0c",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/run-matrix.sh": {
+      "sha": "8815904436b10f847daa5d2da8aea29ee63131bd",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/summarise.py": {
+      "sha": "8b2bccdfb120539823b07c4b1a2710a8428e41bd",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/test_quality.py": {
+      "sha": "1124971756dc366389f7b275f102fa0af85da8fe",
+      "date": "2026-12-24"
     },
     "tools/test-ovirt-console.py": {
       "sha": "c3ee796b2c44079bcacd21fa166e104e9a3930b1",
