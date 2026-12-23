@@ -1,14 +1,6 @@
 {
   "version": 1,
   "files": {
-    ".claude/skills/add-database-migration/SKILL.md": {
-      "sha": "16f2c1db4f57ad49772cfb806e19df2708f3176c",
-      "date": "2026-09-18"
-    },
-    ".claude/skills/add-source-type/SKILL.md": {
-      "sha": "dee1e0528efe4daf57d7e91d6c9bf585fc60d253",
-      "date": "2026-12-20"
-    },
     ".github/actionlint.yaml": {
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
@@ -83,10 +75,6 @@
     },
     "ansible/roles/kerbside/files/kerbside-check-ini.py": {
       "sha": "654ab2fceff5b0d89e55b5c41cc8666e68fb344f",
-      "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/files/kerbside-host-subject.py": {
-      "sha": "4cbdd9643cd51477cc4edf782be142c51dae92d5",
       "date": "2026-11-24"
     },
     "ansible/roles/kerbside/files/kerbside-ready.py": {
@@ -195,10 +183,6 @@
     },
     "docs/performance/quic-experiment.md": {
       "sha": "c5e13b03cbe991402b00b41d0c6dbe343409fc63",
-      "date": "2026-12-23"
-    },
-    "docs/performance/quic-transport-bench.md": {
-      "sha": "db652181946d92a60599a2d384a5f52d904bcb17",
       "date": "2026-12-23"
     },
     "docs/performance/spice-server-patches.md": {
@@ -327,10 +311,6 @@
     },
     "kerbside/api/templates/sources.html": {
       "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
-      "date": "2026-12-23"
-    },
-    "kerbside/migrations/alembic.ini": {
-      "sha": "5f1ea48e590e29a2e4c20f0b0e6d27c7cf8958e1",
       "date": "2026-12-23"
     },
     "kerbside/migrations/env.py": {
@@ -556,10 +536,6 @@
     "tools/pin-indirect-dependencies.sh": {
       "sha": "241b462c281d6e33fa1d4023d15762a95d69112a",
       "date": "2026-08-06"
-    },
-    "tools/preview-templates.py": {
-      "sha": "e1c001cf6ed50a8b02cac739193e204319113a73",
-      "date": "2026-09-18"
     },
     "tools/test-ovirt-console.py": {
       "sha": "c3ee796b2c44079bcacd21fa166e104e9a3930b1",

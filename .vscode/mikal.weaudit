@@ -208,14 +208,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills/add-database-migration/SKILL.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/add-database-migration",
-      "author": "mikal"
-    },
-    {
       "path": "docs/spice/compression-protocols.md",
       "author": "mikal"
     },
@@ -237,10 +229,6 @@
     },
     {
       "path": "tools/file-pypi-storage-issue.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/preview-templates.py",
       "author": "mikal"
     },
     {
@@ -293,10 +281,6 @@
     },
     {
       "path": "ansible/roles/kerbside/files/kerbside-check-ini.py",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/files/kerbside-host-subject.py",
       "author": "mikal"
     },
     {
@@ -444,22 +428,6 @@
       "author": "mikal"
     },
     {
-      "path": ".claude/skills/add-source-type/SKILL.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills/add-source-type",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude/skills",
-      "author": "mikal"
-    },
-    {
-      "path": ".claude",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/mermaid-lint.yml",
       "author": "mikal"
     },
@@ -469,10 +437,6 @@
     },
     {
       "path": "docs/deployment/kolla-ansible.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/performance/quic-transport-bench.md",
       "author": "mikal"
     },
     {
@@ -588,10 +552,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/migrations/alembic.ini",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/migrations/versions/b5c81f2e7a04_session_backend_host_subject.py",
       "author": "mikal"
     },
@@ -633,10 +593,6 @@
     },
     {
       "path": "kerbside/migrations/versions",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/migrations",
       "author": "mikal"
     },
     {
