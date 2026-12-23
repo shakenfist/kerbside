@@ -29,9 +29,8 @@
 //! Two concurrency bounds sit on that sequence, one either side of step 6.
 //! Admission to the handshake is checked before step 1 (`crate::limits`),
 //! and refuses rather than queues. The session cap is taken once step 6 has
-//! authorized the connection and held until the relay ends, which is why an
-//! unauthenticated peer can no longer pin it by stalling: the two used to be
-//! one permit, taken at accept.
+//! authorized the connection and held until the relay ends, so an
+//! unauthenticated peer cannot pin it by stalling.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -180,14 +179,14 @@ pub async fn handle_connection(state: Arc<SharedState>, mut stream: SpiceStream,
     metrics::inc_connections();
     let _connection_guard = metrics::connection_guard();
 
-    // Admission to the handshake, before a single byte is read from an
-    // unauthenticated peer. A refusal closes the connection at once instead
+    // Admission to the handshake, before a byte is read from the peer. A
+    // refusal closes the connection at once instead
     // of queueing it, so one client that opens connections and stalls them
     // costs the next client nothing but its own refusal.
     let preauth = match state.preauth.admit(peer.ip()) {
         Ok(guard) => guard,
         Err(refusal) => {
-            info!(
+            debug!(
                 %peer, %connection_ref,
                 reason = refusal.as_str(),
                 "refusing a connection at the pre-authorization bound"
@@ -442,22 +441,24 @@ async fn serve(
             }
 
             // Authorized and channel permitted, so the connection may now
-            // take one of the session cap's permits, held until the relay
-            // ends. Waiting here is the backpressure the cap has always
-            // applied; what has changed is who waits, since a connection
-            // that has authorized has proved it belongs to a console.
-            //
-            // The permit is taken before the handshake slot is released, so
-            // the connection is never accounted nowhere, and the slot is
-            // released as soon as it is: the per-address bound is small and
-            // a whole office can share one address, so a live session must
-            // not keep holding one.
-            let _session_permit = state
-                .session_slots
-                .clone()
-                .acquire_owned()
-                .await
-                .expect("the session-cap semaphore is never closed");
+            // take a session-cap permit, held until the relay ends. The wait
+            // is the cap's backpressure, bounded so that a connection queued
+            // behind a full cap cannot hold its handshake slot for as long as
+            // the queue lasts. The permit is taken before the slot is
+            // released, so the connection is never accounted nowhere.
+            let _session_permit = match tokio::time::timeout(
+                HANDSHAKE_TIMEOUT,
+                state.session_slots.clone().acquire_owned(),
+            )
+            .await
+            {
+                Ok(permit) => permit.expect("the session-cap semaphore is never closed"),
+                Err(_) => {
+                    warn!(%connection_ref, "no session permit within the handshake timeout; closing");
+                    send_auth_result(&mut stream, SpiceError::Error).await.ok();
+                    return Ok(());
+                }
+            };
             drop(preauth);
 
             // Authorized and channel permitted: tell the client, then hand the
@@ -916,6 +917,7 @@ mod handshake_tests {
     /// one's handshake.
     #[tokio::test]
     async fn a_connection_over_the_address_bound_is_closed_before_the_link() {
+        let _serialised = crate::metrics::PREAUTH_METRICS.lock().await;
         tokio::time::timeout(TEST_TIMEOUT, async {
             // One handshake per address, and two connections to accept.
             let (proxy_addr, _state, _audit, proxy_task, _dir) =

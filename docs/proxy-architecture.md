@@ -241,33 +241,39 @@ and they behave differently on purpose.
 
 | Bound | Covers | Over the bound | Default |
 |---|---|---|---|
-| Handshake admission (`limits.rs`), per source address | accept through step 3 | closed at once | 64 |
-| Handshake admission, global | accept through step 3 | closed at once | 1000 |
-| Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits for a permit | 1000 |
+| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | 64 (`--preauth-per-address`, 0 disables) |
+| Handshake admission, global | TLS accept complete through step 3 | closed at once | 1000 |
+| Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits up to 30 seconds for a permit, then the client is refused | 1000 |
 
-It used to be one permit, taken at accept and held for the whole
-connection, which meant an unauthenticated peer held one through TLS, the
-link message, the link reply and the ticket read — up to a minute of it on
-the timeouts alone. Opening connections and then stalling them therefore
-pinned the pool, and every legitimate client past the cap queued behind
-connections that had proved nothing about themselves. Deferring the permit
-to authorization is what the cap's name always implied; the admission bound
-is what keeps the deferral from making un-authorized connections unbounded
-instead.
+The admission bound does not cover the TLS handshake itself: a connection
+stalling inside TLS is bounded only by the accept timeout, one spawned task
+per accepted socket, so admission is not a complete answer to socket
+exhaustion. The two pools are independent, so the process can hold 1000
+handshakes and 1000 relaying sessions at once; size file descriptors and
+memory for the sum.
 
-The per-address bound is the one that does the work: one remote client can
-occupy only its own share, so filling the global bound takes sixteen
-addresses rather than one. It is deliberately generous, because a SPICE
-session opens a connection per channel and a whole office behind one NAT is
-an ordinary VDI deployment that shares a single address. A handshake is
-bounded at about a minute by the timeouts either side of it, so the slots
-turn over.
+The session cap's queue is bounded by the same 30 seconds as every other
+handshake step, so a connection waiting on a full cap holds its handshake
+slot for at most that long and the slots turn over.
+
+The per-address bound is what stops one remote client pinning the global
+bound: filling it takes sixteen addresses rather than one. It is
+deliberately generous, because a SPICE session opens a connection per
+channel. IPv6 peers are counted by their /64, since one host usually
+controls the whole prefix.
+
+**The bound sees the TCP peer, not the client.** Behind HAProxy in TCP mode
+(as in the Kolla-Ansible deployment, which does not use the PROXY protocol)
+or any NAT, every client arrives from one address, so the per-address bound
+becomes a cap on the whole deployment's concurrent handshakes, and a
+reconnect storm is refused where it would once have queued. Set
+`--preauth-per-address 0` there and rely on the global bound.
 
 Admission refuses rather than queues, which is also what makes it visible:
 a refusal is counted by reason in
 `kerbside_proxy_preauth_refused_total{reason}` (`global` or `per_address`),
 where queueing behind someone else's stalled handshake showed up nowhere at
-all. Both bounds are compiled in, as the session cap has always been.
+all. The global bounds are compiled in, as the session cap has always been.
 
 ### Link capabilities
 
@@ -1042,26 +1048,30 @@ down mid-use — only an explicit API terminate does.
 **The stream is supervised, because losing it is silent.** Nothing else
 about a proxy node changes when its `ProxyControl` stream goes away: it
 keeps accepting connections, authorizing them and relaying them, and the
-only difference is that terminations no longer arrive. Until #684 the
-consumer ran exactly once, so a daemon that was not up yet when the proxy
-started, or a restart that dropped the stream later, left that node deaf to
-`TerminateSession` for the life of the process. `run_proxy_control_forever`
-reopens it instead, with backoff from one second to thirty, reset once a
+only difference is that terminations no longer arrive. A daemon that
+is not up yet when the proxy starts, or a restart that drops the stream
+later, would leave that node deaf to `TerminateSession` for the life of the
+process, so `run_proxy_control_forever` reopens it, with backoff from one second to thirty, reset once a
 stream has lasted a minute (heartbeats keep a working stream well past
 that, while a daemon that accepts and immediately drops the stream does
 not, so the backoff grows rather than spinning a reconnect per second).
-`kerbside_proxy_control_stream_up` exports the state and
+`kerbside_proxy_control_stream_up` (exported at 0 from process start, so a
+node that never gets a stream is alertable) exports the state and
 `kerbside_proxy_control_stream_opens_total` counts the reopens, which is
 what makes a node with no stream something a deployment can alert on.
 
-**Every unary control-plane RPC carries its own deadline** (15 seconds,
+**Every unary control-plane RPC, and the opening of the `ProxyControl`
+stream, carries its own deadline** (15 seconds,
 `rpc.rs::RPC_TIMEOUT`), counted by
-`kerbside_proxy_rpc_timeouts_total{rpc}` when it is reached. A daemon that
+`kerbside_proxy_rpc_timeouts_total{rpc}` when it is reached; for `rpc="ProxyControl"` that counts failed opens, not
+a dropped stream. A daemon that
 has crashed fails calls at once; one that is hung answers nothing, and
 without a deadline the calling connection task waits for as long as that
 lasts, holding the concurrency permit it was given. The deadline is per
 call and never channel-wide, because a channel-wide timeout would also
-bound the `ProxyControl` stream, which is meant to stay open.
+bound the open stream, which is meant to stay open. It is longer than the
+10-second shutdown drain, so against a hung daemon the drain expires rather
+than finishing.
 
 ### Graceful drain on shutdown
 

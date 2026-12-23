@@ -82,23 +82,21 @@ mod transcode;
 /// the cap waits for a permit (backpressure) rather than being refused.
 const MAX_CONCURRENT_SESSIONS: usize = 1000;
 
-/// A cap on connections in the client handshake -- accepted but not yet
-/// authorized -- at once. Equal to [`MAX_CONCURRENT_SESSIONS`], since that
-/// is what bounded them when the one pool covered both. Unlike that cap this
-/// one refuses rather than queues: a connection that has proved nothing
-/// should not make a legitimate client wait out someone else's handshake
-/// timeout.
+/// A cap on connections in the client handshake -- past TLS, not yet
+/// authorized -- at once. It refuses rather than queues, so a connection that
+/// has proved nothing cannot make a legitimate client wait out its timeout.
+/// Independent of [`MAX_CONCURRENT_SESSIONS`], so the process can hold both
+/// this many handshakes and that many relaying sessions: size file
+/// descriptors and memory for the sum, each handshake costing a task, a TLS
+/// session and a freshly generated RSA key.
 const MAX_PREAUTH_CONNECTIONS: usize = 1000;
 
-/// A cap on connections in the handshake from any one source address. This
-/// is the bound that stops a single remote client pinning the pool, so
-/// filling [`MAX_PREAUTH_CONNECTIONS`] now takes sixteen addresses rather
-/// than one. Deliberately generous: a SPICE session opens a connection per
-/// channel (around half a dozen), a whole office behind one NAT is an
-/// ordinary VDI deployment and shares one address, and a handshake is
-/// bounded at a minute by the timeouts either side of it, so the slots turn
-/// over quickly.
-const MAX_PREAUTH_CONNECTIONS_PER_ADDRESS: usize = 64;
+/// Default for `--preauth-per-address`: how many connections in the
+/// handshake any one source address (IPv6: /64) may hold. A SPICE session
+/// opens a connection per channel, around half a dozen, and a whole office
+/// behind one NAT shares an address, hence generous. Filling
+/// [`MAX_PREAUTH_CONNECTIONS`] then takes sixteen clients rather than one.
+const DEFAULT_PREAUTH_PER_ADDRESS: usize = 64;
 
 /// Kerbside SPICE proxy configuration. Defaults mirror `kerbside/config.py`
 /// so the Python daemon can pass matching values when it spawns the proxy.
@@ -176,6 +174,14 @@ struct Args {
     #[cfg(feature = "transcode")]
     #[command(flatten)]
     transcode: transcode::TranscodeArgs,
+
+    /// Connections one source address may hold in the pre-authorization
+    /// handshake, refused beyond that. 0 disables the per-address bound,
+    /// which a deployment behind a TCP-mode load balancer or NAT needs: the
+    /// proxy then sees one address for every client. See
+    /// docs/proxy-architecture.md.
+    #[arg(long, default_value_t = DEFAULT_PREAUTH_PER_ADDRESS)]
+    preauth_per_address: usize,
 
     /// Enable debug-level logging.
     #[arg(long)]
@@ -457,7 +463,10 @@ fn shared_state(args: &Args) -> session::SharedState {
         sessions: Arc::new(session::SessionRegistry::default()),
         preauth: limits::PreauthLimiter::new(
             MAX_PREAUTH_CONNECTIONS,
-            MAX_PREAUTH_CONNECTIONS_PER_ADDRESS,
+            match args.preauth_per_address {
+                0 => usize::MAX,
+                limit => limit,
+            },
         ),
         session_slots: Arc::new(Semaphore::new(MAX_CONCURRENT_SESSIONS)),
         backend_rcvbuf_bytes: args.backend_rcvbuf_bytes,

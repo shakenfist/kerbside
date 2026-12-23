@@ -37,13 +37,15 @@ use hyper_util::rt::TokioIo;
 use tokio::net::UnixStream;
 use tower::service_fn;
 
-/// Deadline applied to each unary control-plane RPC.
+/// Deadline applied to each unary control-plane RPC and to the opening of the
+/// `ProxyControl` stream (not to the stream's lifetime).
 ///
 /// Per call, never on the channel: a channel-wide timeout would also bound
-/// the `ProxyControl` stream, which is meant to stay open for the life of
-/// the process. Without it, a daemon that is hung rather than crashed
-/// answers nothing and the calling connection task waits for ever, holding
-/// the concurrency permit it was given at accept. Fifteen seconds is well
+/// the open stream, which is meant to last the life of the process. A daemon
+/// that is hung rather than crashed answers nothing, and the calling
+/// connection task would otherwise wait for ever. It is longer than the
+/// 10-second shutdown drain, so against a hung daemon a draining proxy's
+/// teardown RPCs run out the drain rather than finishing inside it. Fifteen seconds is well
 /// clear of what a loaded daemon takes to answer an `AuthorizeConnection`
 /// (a token lookup and an audit write) and well inside the proxy's own
 /// 30-second handshake bound, so a call that reaches it has stopped making
@@ -374,17 +376,16 @@ impl KerbsideRpc {
     /// Keep a `ProxyControl` stream open for the life of the process,
     /// reopening it whenever it ends.
     ///
-    /// Without this the consumer ran once: a stream that failed to open --
-    /// the daemon not up yet at proxy start -- or dropped later left the task
-    /// finished and the node deaf to `TerminateSession` for as long as the
-    /// process lived. Termination is a security control, so losing it
-    /// silently is the failure worth the most care here; the node went on
-    /// relaying a session the API had terminated and nothing said so.
+    /// The stream is the only path a `TerminateSession` has to this node, so
+    /// a node whose stream is down -- the daemon not up yet at proxy start,
+    /// or dropped later -- relays sessions the API has terminated. The gauge
+    /// is exported from the first call so that state is alertable.
     ///
     /// Never returns. Backoff doubles from [`CONTROL_RECONNECT_MIN`] to
     /// [`CONTROL_RECONNECT_MAX`] and resets once a stream has lasted
     /// [`CONTROL_STREAM_HEALTHY`].
     pub async fn run_proxy_control_forever(&self, node: String, sessions: Arc<SessionRegistry>) {
+        metrics::init_control_stream_metrics();
         let mut backoff = CONTROL_RECONNECT_MIN;
 
         loop {
@@ -804,6 +805,42 @@ pub(crate) mod tests {
             opens.load(Ordering::SeqCst) >= 2,
             "the supervisor must retry the open the daemon refused"
         );
+    }
+
+    #[tokio::test]
+    async fn the_control_stream_series_exist_before_any_stream_opens() {
+        let _serialised = CONTROL_STREAM_METRICS.lock().await;
+        // A daemon that never accepts the stream.
+        let (client, _dir) = spawn_mock_with(MockService {
+            control_open_failures: usize::MAX,
+            ..MockService::default()
+        })
+        .await;
+        let supervisor = tokio::spawn({
+            let client = client.clone();
+            async move {
+                client
+                    .run_proxy_control_forever(
+                        "node".to_string(),
+                        Arc::new(crate::session::SessionRegistry::default()),
+                    )
+                    .await
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        supervisor.abort();
+
+        assert_eq!(metrics::control_stream_up(), 0);
+        let text = String::from_utf8(metrics::gather_text().unwrap()).unwrap();
+        for series in [
+            "kerbside_proxy_control_stream_up 0",
+            "kerbside_proxy_control_stream_opens_total",
+        ] {
+            assert!(
+                text.contains(series),
+                "{series} missing from /metrics:\n{text}"
+            );
+        }
     }
 
     #[tokio::test]

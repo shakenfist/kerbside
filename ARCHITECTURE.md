@@ -185,9 +185,8 @@ is a real, **enforcing** application-level SPICE firewall, on by default.
 the client handshake is bounded globally and per source address
 (`limits.rs`) and refuses over either bound, while the session cap is taken
 once the control plane has authorized the connection and queues instead.
-They were one permit taken at accept, which let an unauthenticated peer pin
-the pool by stalling; splitting them is what lets the cap count sessions
-and the refusals be counted at all. See
+Splitting them keeps an unauthenticated peer from pinning the session cap by
+stalling, and makes the refusals countable. See
 [what a connection may hold before it is authorized](docs/proxy-architecture.md#what-a-connection-may-hold-before-it-is-authorized).
 
 Policy is delivered per-connection over gRPC in the `AuthorizeConnection`

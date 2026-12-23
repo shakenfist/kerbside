@@ -1,35 +1,44 @@
 //! Bounds on what a client holds before it has been authorized.
 //!
-//! The concurrency cap used to be taken at accept, which meant an
-//! unauthenticated peer could hold one of its permits through the whole
-//! client handshake: TLS, the link message, the link reply and the ticket
-//! read, up to a minute of it on the timeouts alone. Opening connections and
-//! then stalling therefore pinned the pool, and every legitimate client past
-//! the cap waited on backpressure behind connections that had proved nothing
-//! about themselves.
+//! A bounded number of connections may be in the handshake at once, globally
+//! and per source address, and a connection over either bound is closed
+//! immediately rather than queued: a refused client learns so at once instead
+//! of waiting out a handshake timeout behind someone else's stall. Admission
+//! is taken once TLS has been accepted, so a stall inside the TLS handshake
+//! is bounded only by the accept timeout, not by this module. The session cap
+//! in `session.rs`, which queues, is taken once the control plane has
+//! authorized the connection.
 //!
-//! So the pool is now two pools with different admission rules. This module
-//! is the first: a bounded number of connections may be in the handshake at
-//! once, globally and per source address, and a connection over either bound
-//! is closed immediately rather than queued -- a client that is refused
-//! learns so at once instead of waiting out a handshake timeout behind
-//! someone else's stall. The second is the session cap in `session.rs`,
-//! taken once the control plane has authorized the connection, which is what
-//! the cap was always meant to count.
-//!
-//! The per-address bound is the one that does the work: a single remote
-//! client can occupy only its own share, so filling the global bound takes
-//! as many addresses as the bound divided by that share. It is deliberately
-//! generous, because a whole office behind one NAT is an ordinary VDI
-//! deployment and shares one address.
+//! The per-address bound is what stops one remote client pinning the global
+//! bound. IPv6 peers are keyed on their /64, since a single host
+//! routinely controls the whole of one. The bound is blind to real clients
+//! when a TCP-mode load balancer or NAT fronts the proxy, as every peer then
+//! shares one address; `--preauth-per-address` raises or disables it for
+//! those deployments.
 
 use std::collections::HashMap;
-use std::net::IpAddr;
-use std::sync::{Arc, Mutex};
+use std::net::{IpAddr, Ipv6Addr};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::metrics;
+
+/// The key a source address is counted under: the address itself for IPv4,
+/// its /64 for IPv6.
+fn bucket(address: IpAddr) -> IpAddr {
+    match address {
+        IpAddr::V4(_) => address,
+        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & (u128::MAX << 64))),
+    }
+}
+
+/// Lock the address map, continuing with its counts if a panic elsewhere
+/// poisoned it: they are plain integers and stay valid, and a `Drop` that
+/// panicked here would abort the process.
+fn lock_map(map: &Mutex<HashMap<IpAddr, usize>>) -> MutexGuard<'_, HashMap<IpAddr, usize>> {
+    map.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Why a connection was not admitted to the handshake. The variants are the
 /// `reason` label of `kerbside_proxy_preauth_refused_total`.
@@ -60,7 +69,7 @@ pub struct PreauthLimiter {
     /// is removed when its last connection goes, so the map is the size of
     /// the live client set rather than of everything that has ever dialled.
     per_address: Mutex<HashMap<IpAddr, usize>>,
-    /// The per-address bound.
+    /// The per-address bound; `usize::MAX` disables it.
     max_per_address: usize,
 }
 
@@ -75,11 +84,7 @@ pub struct PreauthGuard {
 
 impl Drop for PreauthGuard {
     fn drop(&mut self) {
-        let mut per_address = self
-            .limiter
-            .per_address
-            .lock()
-            .expect("preauth address map mutex poisoned");
+        let mut per_address = lock_map(&self.limiter.per_address);
         if let Some(held) = per_address.get_mut(&self.address) {
             *held -= 1;
             if *held == 0 {
@@ -107,6 +112,7 @@ impl PreauthLimiter {
     /// is checked while holding a global permit, and the permit is handed
     /// back by the guard's drop if the address is over its share.
     pub fn try_admit(self: &Arc<Self>, address: IpAddr) -> Result<PreauthGuard, Refusal> {
+        let address = bucket(address);
         let permit = self
             .global
             .clone()
@@ -114,10 +120,7 @@ impl PreauthLimiter {
             .map_err(|_| Refusal::Global)?;
 
         {
-            let mut per_address = self
-                .per_address
-                .lock()
-                .expect("preauth address map mutex poisoned");
+            let mut per_address = lock_map(&self.per_address);
             // Read before writing, so a refused connection leaves no entry
             // for an address that holds nothing.
             let held = per_address.get(&address).copied().unwrap_or(0);
@@ -179,6 +182,39 @@ mod tests {
     }
 
     #[test]
+    fn an_ipv6_client_is_counted_by_its_64_not_its_address() {
+        let limiter = PreauthLimiter::new(10, 1);
+        let in_prefix = |low: u16| -> IpAddr { format!("2001:db8:1:2::{low:x}").parse().unwrap() };
+        let _first = limiter.try_admit(in_prefix(1)).expect("first is admitted");
+
+        assert!(
+            matches!(limiter.try_admit(in_prefix(2)), Err(Refusal::PerAddress)),
+            "another address in the same /64 shares the first one's bound"
+        );
+        let elsewhere: IpAddr = "2001:db8:1:3::1".parse().unwrap();
+        limiter
+            .try_admit(elsewhere)
+            .expect("a different /64 is unaffected");
+    }
+
+    #[test]
+    fn a_poisoned_map_keeps_counting() {
+        let limiter = PreauthLimiter::new(10, 1);
+        let held = limiter.try_admit(address(1)).expect("admitted");
+        let poisoner = limiter.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = poisoner.per_address.lock().unwrap();
+            panic!("poison the map");
+        })
+        .join();
+
+        drop(held);
+        limiter
+            .try_admit(address(1))
+            .expect("a poisoned map must still release and admit");
+    }
+
+    #[test]
     fn the_global_bound_holds_whatever_the_addresses() {
         let limiter = PreauthLimiter::new(2, 100);
         let first = limiter.try_admit(address(1)).expect("first is admitted");
@@ -226,12 +262,7 @@ mod tests {
         drop(admitted);
 
         assert!(
-            limiter
-                .per_address
-                .lock()
-                .expect("map mutex")
-                .get(&address(1))
-                .is_none(),
+            lock_map(&limiter.per_address).get(&address(1)).is_none(),
             "an address holding nothing must leave no entry behind"
         );
     }
@@ -242,6 +273,7 @@ mod tests {
         // provoked one at a time: the second connection from an address is
         // over its share while a permit is still free, and the one after the
         // last permit goes is over the global bound.
+        let _serialised = metrics::PREAUTH_METRICS.blocking_lock();
         let limiter = PreauthLimiter::new(2, 1);
         let global_before = metrics::preauth_refused("global");
         let address_before = metrics::preauth_refused("per_address");

@@ -216,7 +216,8 @@ static TRANSCODE_UNSUPPORTED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
 /// this proxy, so a node sitting at 0 is a node where a session the API has
 /// terminated keeps relaying. It is a gauge rather than a log line because
 /// the failure is otherwise silent: nothing else about the proxy changes
-/// when the stream is gone.
+/// when the stream is gone. Exported from process start by
+/// [`init_control_stream_metrics`].
 static CONTROL_STREAM_UP: LazyLock<IntGauge> = LazyLock::new(|| {
     let gauge = IntGauge::new(
         "kerbside_proxy_control_stream_up",
@@ -368,13 +369,23 @@ pub fn set_control_stream_up(up: bool) {
     CONTROL_STREAM_UP.set(i64::from(up));
 }
 
+/// Make the control-stream series exist, at 0, from process start. A gauge
+/// registers on first touch, and a node whose daemon was never reachable
+/// would otherwise export nothing for `kerbside_proxy_control_stream_up ==
+/// 0` to match.
+pub fn init_control_stream_metrics() {
+    CONTROL_STREAM_UP.set(0);
+    LazyLock::force(&CONTROL_STREAM_OPENS_TOTAL);
+}
+
 /// Count one successful open of the `ProxyControl` stream.
 pub fn inc_control_stream_opens() {
     CONTROL_STREAM_OPENS_TOTAL.inc();
 }
 
 /// Count one control-plane RPC abandoned at its deadline. `rpc` is the
-/// method name, a fixed set of six.
+/// method name, a fixed set of six: the five unary calls and the *opening* of
+/// the `ProxyControl` stream, so that label counts failed opens, not drops.
 pub fn inc_rpc_timeout(rpc: &str) {
     RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).inc();
 }
@@ -441,7 +452,7 @@ pub fn active_connections() -> i64 {
 }
 
 /// Render the current registry in Prometheus text exposition format.
-fn gather_text() -> Result<Vec<u8>> {
+pub(crate) fn gather_text() -> Result<Vec<u8>> {
     let metric_families = REGISTRY.gather();
     let mut buffer = Vec::new();
     TextEncoder::new()
@@ -521,6 +532,12 @@ pub async fn serve(addr: SocketAddr) -> Result<()> {
         });
     }
 }
+
+/// Serialises the tests that read the process-global pre-authorization
+/// refusal counters, which any connection test can also increment.
+#[cfg(test)]
+pub static PREAUTH_METRICS: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+    std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
 #[cfg(test)]
 mod tests {

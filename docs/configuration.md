@@ -182,7 +182,8 @@ Values tracked include:
 - Connections refused before the handshake because the proxy was already
   holding its bound of un-authorized connections, by reason
   (`kerbside_proxy_preauth_refused_total{reason}`, where `reason` is
-  `global` or `per_address`). A deployment that has started turning clients
+  `global` or `per_address`; behind a TCP-mode load balancer or NAT, start the
+  proxy with `--preauth-per-address 0`). A deployment that has started turning clients
   away at either bound can see that it has; the queueing this replaced
   showed up nowhere. See
   [what a connection may hold before it is authorized](proxy-architecture.md#what-a-connection-may-hold-before-it-is-authorized).
