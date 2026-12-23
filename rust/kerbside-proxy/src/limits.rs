@@ -29,7 +29,12 @@ use crate::metrics;
 fn bucket(address: IpAddr) -> IpAddr {
     match address {
         IpAddr::V4(_) => address,
-        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & (u128::MAX << 64))),
+        // An IPv4 peer on a dual-stack listener arrives as ::ffff:a.b.c.d,
+        // which a /64 mask would collapse into a single bucket.
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => IpAddr::V4(v4),
+            None => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & (u128::MAX << 64))),
+        },
     }
 }
 
@@ -155,6 +160,14 @@ mod tests {
 
     fn address(last: u8) -> IpAddr {
         IpAddr::from([10, 0, 0, last])
+    }
+
+    #[test]
+    fn ipv4_mapped_peers_are_bucketed_by_their_ipv4_address() {
+        let a: IpAddr = "::ffff:10.0.0.1".parse().unwrap();
+        let b: IpAddr = "::ffff:10.0.0.2".parse().unwrap();
+        assert_ne!(bucket(a), bucket(b));
+        assert_eq!(bucket(a), address(1));
     }
 
     #[test]

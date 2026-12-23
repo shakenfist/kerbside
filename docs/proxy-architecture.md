@@ -241,7 +241,7 @@ and they behave differently on purpose.
 
 | Bound | Covers | Over the bound | Default |
 |---|---|---|---|
-| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | 64 (`--preauth-per-address`, 0 disables) |
+| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | 64 (`PROXY_PREAUTH_PER_ADDRESS`, 0 disables) |
 | Handshake admission, global | TLS accept complete through step 3 | closed at once | 1000 |
 | Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits up to 30 seconds for a permit, then the client is refused | 1000 |
 
@@ -252,9 +252,12 @@ exhaustion. The two pools are independent, so the process can hold 1000
 handshakes and 1000 relaying sessions at once; size file descriptors and
 memory for the sum.
 
-The session cap's queue is bounded by the same 30 seconds as every other
-handshake step, so a connection waiting on a full cap holds its handshake
-slot for at most that long and the slots turn over.
+The 30-second handshake timeout applies to each step, not to the whole
+handshake. The permit wait is bounded by it alone; a slot's total lifetime is
+the sum of the steps, up to about two minutes (link read 30s, reply and
+ticket 30s, RegisterChannel 15s, AuthorizeConnection 15s, permit wait 30s),
+of which roughly 75 seconds can be spent by a peer that never authenticates.
+Size the global bound for that turnover, not for 30 seconds.
 
 The per-address bound is what stops one remote client pinning the global
 bound: filling it takes sixteen addresses rather than one. It is
@@ -267,7 +270,7 @@ controls the whole prefix.
 or any NAT, every client arrives from one address, so the per-address bound
 becomes a cap on the whole deployment's concurrent handshakes, and a
 reconnect storm is refused where it would once have queued. Set
-`--preauth-per-address 0` there and rely on the global bound.
+`PROXY_PREAUTH_PER_ADDRESS` to 0 there and rely on the global bound.
 
 Admission refuses rather than queues, which is also what makes it visible:
 a refusal is counted by reason in

@@ -296,6 +296,16 @@ class Config(BaseSettings):
                      'to net.core.rmem_max. Unset uses the proxy default '
                      '(0, off: kernel receive autotuning).'))
 
+    PROXY_PREAUTH_PER_ADDRESS: int | None = Field(
+        None,
+        ge=0,
+        description=('Connections one source address may hold in the proxy\'s '
+                     'pre-authorization handshake, refused beyond that. 0 '
+                     'disables the bound, which a deployment behind a '
+                     'TCP-mode load balancer or NAT needs, as every client '
+                     'then arrives from one address. Unset uses the proxy '
+                     'default (64).'))
+
     # Database and cloud inspection
     SQL_URL: str = Field(
         'mysql://kerbside:QwwMH-4w@kolla/kerbside',
@@ -335,7 +345,8 @@ class Config(BaseSettings):
         description='Thread pool size for the KerbsideProxy gRPC server.')
 
     @field_validator('PROXY_CLIENT_NOTSENT_LOWAT_BYTES',
-                     'PROXY_BACKEND_RCVBUF_BYTES', mode='before')
+                     'PROXY_BACKEND_RCVBUF_BYTES',
+                     'PROXY_PREAUTH_PER_ADDRESS', mode='before')
     @classmethod
     def _empty_means_unset(cls, value):
         """An empty value (e.g. "key =" in the INI file) means unset."""
