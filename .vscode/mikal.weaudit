@@ -786,6 +786,14 @@
     {
       "path": ".claude/skills/add-database-migration",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/alembic.ini",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

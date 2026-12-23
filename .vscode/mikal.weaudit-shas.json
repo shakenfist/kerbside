@@ -353,6 +353,10 @@
       "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
     },
+    "kerbside/migrations/alembic.ini": {
+      "sha": "2274b60aa0109dc16dae25b78a93279fd67beb01",
+      "date": "2026-12-24"
+    },
     "kerbside/migrations/env.py": {
       "sha": "be576fb0b1e8709138b6d01074f657fc36edb76b",
       "date": "2026-08-18"
