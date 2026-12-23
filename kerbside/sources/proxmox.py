@@ -280,7 +280,8 @@ class ProxmoxSource(base.BaseSource):
         try:
             certificates = self._get('/nodes/%s/certificates/info' % node)
         except API_ERRORS as e:
-            log.with_fields(_failure(e)).warning('Could not list the certificates of a node')
+            log.with_fields(_failure(e)).warning(
+                'Could not list the certificates of a node')
             raise
 
         for certificate in certificates or []:

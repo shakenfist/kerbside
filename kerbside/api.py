@@ -1057,10 +1057,7 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
         # kilobyte PEM, and this line is emitted on every request.
         # Naming the fields also keeps the line stable if
         # SOURCE_PUBLIC_FIELDS or CONSOLE_PUBLIC_FIELDS grows later.
-        log.with_fields({
-            'hypervisor': c['hypervisor'],
-            'type': s['type']
-            }).info(
+        log.with_fields({'hypervisor': c['hypervisor'], 'type': s['type']}).info(
             'Providing virt-viewer direct configuration for console')
         db.add_audit_event(
             source, uuid, None, None, None, None,

@@ -1106,7 +1106,10 @@ class ParseSourcesTestCase(testtools.TestCase):
 
             logged = [c.args[0] for c in mock_log.with_fields.call_args_list]
 
-            # The console is still reported, identifiably...
+            # The console is still reported, identifiably...  Two binds carry
+            # this uuid: the redacted console dict and the per-console
+            # context. Only the former has a name, so the filter on it is
+            # what keeps this to one line.
             found = [fields for fields in logged
                      if fields.get('uuid') == _STATIC_CONSOLE_UUID
                      and 'name' in fields]
