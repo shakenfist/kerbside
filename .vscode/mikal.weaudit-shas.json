@@ -413,9 +413,21 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-07"
     },
+    "kerbside/rpc/contract.py": {
+      "sha": "30508857e8a600c43d91802a0267d79111faa38d",
+      "date": "2026-12-23"
+    },
+    "kerbside/rpc/kerbside.proto": {
+      "sha": "e1558d6b27e4c911a915563c47c0df9e2e95e23c",
+      "date": "2026-12-23"
+    },
     "kerbside/rpc/server.py": {
       "sha": "d6af35e9ff278f5672884ac2d340c40053aaf3ad",
       "date": "2026-08-07"
+    },
+    "kerbside/rpc/servicer.py": {
+      "sha": "8165e9a9ac9a20aa690f9813ce4595912202ae02",
+      "date": "2026-12-23"
     },
     "kerbside/tests/functional/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",

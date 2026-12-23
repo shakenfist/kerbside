@@ -642,6 +642,18 @@
     {
       "path": "kerbside/migrations",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/contract.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/kerbside.proto",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/servicer.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
