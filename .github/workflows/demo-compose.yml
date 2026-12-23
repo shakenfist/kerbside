@@ -61,6 +61,7 @@ on:
     paths:
       - 'demo/**'
       - 'tools/demo/**'
+      - 'tools/lib/**'
       - 'kerbside/migrations/**'
       - 'kerbside/rpc/kerbside.proto'
       - 'pyproject.toml'
@@ -71,6 +72,7 @@ on:
     paths:
       - 'demo/**'
       - 'tools/demo/**'
+      - 'tools/lib/**'
       - 'kerbside/migrations/**'
       - 'kerbside/rpc/kerbside.proto'
       - 'pyproject.toml'

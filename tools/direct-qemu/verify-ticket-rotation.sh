@@ -52,6 +52,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 # Isolated from the scenario lane's /tmp/kerbside-ci.
 export WORKDIR="${ROTATION_WORKDIR:-/tmp/kerbside-rotation}"
 export QEMU_QMP_SOCK="${WORKDIR}/qmp.sock"
@@ -80,12 +83,10 @@ REFUSAL_LINE='hypervisor connection failed'
 REFUSAL_CAUSE='PermissionDenied'
 
 ROTATION_ARTIFACTS="${ROTATION_ARTIFACTS:-/tmp/rotation-artifacts}"
-CONTROL_PID=''
+CONTROL_PID_FILE="${WORKDIR}/ryll-control.pid"
 cleanup() {
     local rc=$?
-    if [ -n "${CONTROL_PID}" ]; then
-        kill "${CONTROL_PID}" 2>/dev/null || true
-    fi
+    stop_pid_file 'control ryll' "${CONTROL_PID_FILE}"
     if [ -d "${WORKDIR}" ]; then
         mkdir -p "${ROTATION_ARTIFACTS}"
         for f in "${WORKDIR}"/kerbside.log* "${WORKDIR}"/ryll-*.std* \
@@ -276,19 +277,18 @@ CONTROL_SOCK="${WORKDIR}/ryll-control.sock"
     } > "${DIRECT_VV}"
 )
 echo "[verify-rotation] connecting ryll straight to qemu with the new password"
-ryll --verbose --headless --file "${DIRECT_VV}" --control-socket "${CONTROL_SOCK}" \
-    > "${WORKDIR}/ryll-control.stdout" 2> "${WORKDIR}/ryll-control.stderr" &
-CONTROL_PID=$!
-DEADLINE=$(( $(date +%s) + 30 ))
-while [ ! -S "${CONTROL_SOCK}" ]; do
-    if [ "$(date +%s)" -ge "${DEADLINE}" ]; then
-        echo "  control ryll stderr (last 20 lines):" >&2
-        tail -20 "${WORKDIR}/ryll-control.stderr" \
-            | grep -vF -f "${PASSWORD_FILE}" >&2 || true
-        fail "ryll with the new password never opened its control socket"
-    fi
-    sleep 0.5
-done
+# launch_ryll sets RYLL_PID, which here still names the session under test.
+SESSION_PID="${RYLL_PID}"
+rc=0
+launch_ryll "${DIRECT_VV}" "${CONTROL_SOCK}" "${WORKDIR}/ryll-control.stdout" \
+    "${WORKDIR}/ryll-control.stderr" "${CONTROL_PID_FILE}" 30 || rc=$?
+RYLL_PID="${SESSION_PID}"
+if [ "${rc}" -ne 0 ]; then
+    echo "  control ryll stderr (last 20 lines):" >&2
+    tail -20 "${WORKDIR}/ryll-control.stderr" \
+        | grep -vF -f "${PASSWORD_FILE}" >&2 || true
+    fail "ryll with the new password never opened its control socket"
+fi
 if ! python3 "${SCRIPT_DIR}/smoke-client.py" "${CONTROL_SOCK}" 2>&1 | tee -a "${SMOKE_LOG}"; then
     fail "ryll with the new password did not get a display"
 fi

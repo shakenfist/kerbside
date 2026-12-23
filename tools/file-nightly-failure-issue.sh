@@ -63,6 +63,9 @@
 
 set -e
 
+# shellcheck source=tools/lib/github-issues.sh
+. "$(dirname "$0")/lib/github-issues.sh"
+
 usage() {
     echo "usage: $0 [--stale [--dispatch conductor|cron] | --broken]" \
          '<lane> <run-url>' >&2
@@ -175,14 +178,4 @@ run here means that coverage of develop has stopped. Close this issue
 when the lane is green again."
 fi
 
-existing=$(gh issue list --state open --search "in:title \"${title}\"" \
-    --json number,title \
-    --jq ".[] | select(.title == \"${title}\") | .number" | head -1)
-
-if [ -n "${existing}" ]; then
-    gh issue comment "${existing}" --body "${comment}"
-    echo "Updated existing issue #${existing}."
-else
-    gh issue create --title "${title}" --body "${body}"
-    echo 'Filed a new tracking issue.'
-fi
+file_or_comment "${title}" "${body}" "${comment}"

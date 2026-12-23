@@ -18,6 +18,9 @@
 
 set -euo pipefail
 
+# shellcheck source=tools/lib/github-issues.sh
+. "$(dirname "$0")/lib/github-issues.sh"
+
 lane="${1:-}"
 run_url="${2:-}"
 if [ -z "${lane}" ] || [ -z "${run_url}" ]; then
@@ -41,11 +44,7 @@ esac
 
 title="Nightly ${lane} lane failing"
 
-# No pipe: under pipefail a reader that closes early would fail the
-# substitution, and a failed close leaves the issue open.
-existing=$(gh issue list --state open --search "in:title \"${title}\"" \
-    --json number,title \
-    --jq "first(.[] | select(.title == \"${title}\")) | .number")
+existing="$(find_open_issue "${title}")"
 
 if [ -z "${existing}" ]; then
     echo "No open issue titled '${title}'; nothing to close."

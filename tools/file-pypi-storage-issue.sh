@@ -27,36 +27,8 @@
 
 set -e
 
-# file_or_comment <title> <new-issue-body> <existing-issue-comment>
-file_or_comment() {
-    local title="$1"
-    local create_body="$2"
-    local comment_body="$3"
-
-    # The exact-title match is made in bash rather than by interpolating
-    # ${title} into the jq program. Both call sites pass a literal today, so
-    # nothing here is exploitable, but a jq program assembled by string
-    # substitution is a trap for the next caller with a computed title -- a
-    # quote or a backslash in it would rewrite the program rather than be
-    # compared by it. --jq now only names fields, and never sees the title.
-    local existing=''
-    local number found
-    while IFS=$'\t' read -r number found; do
-        if [ "${found}" = "${title}" ]; then
-            existing="${number}"
-            break
-        fi
-    done < <(gh issue list --state open --search "in:title \"${title}\"" \
-        --json number,title --jq '.[] | "\(.number)\t\(.title)"')
-
-    if [ -n "${existing}" ]; then
-        gh issue comment "${existing}" --body "${comment_body}"
-        echo "Updated existing issue #${existing}."
-    else
-        gh issue create --title "${title}" --body "${create_body}"
-        echo 'Filed a new tracking issue.'
-    fi
-}
+# shellcheck source=tools/lib/github-issues.sh
+. "$(dirname "$0")/lib/github-issues.sh"
 
 mode="$1"
 

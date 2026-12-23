@@ -14,6 +14,7 @@ from unittest import mock
 # The workflows and tools/ are repository data, not package data, so no
 # wheel carries them.
 from kerbside.tests.unit.checkout import repo_root
+from kerbside.tests.unit.tools.gh_stub import answer_lookup
 # The filer modes that mean "not a lane reporting its own red run".
 # Imported rather than restated: that list is what decides which
 # workflows the sibling test holds the failure() guard over, and two
@@ -755,10 +756,10 @@ class FilerTestCase(testtools.TestCase):
         with open(os.path.join(self.bin, 'gh'), 'w') as f:
             f.write(
                 '#!/bin/sh\n'
-                'if [ "$2" = list ]; then printf \'%s\'; exit 0; fi\n'
+                'if [ "$2" = list ]; then %s; exit 0; fi\n'
                 'for arg in "$@"; do printf \'%%s\\n\' "${arg}"; done '
                 '>> %s\n'
-                'exit 0\n' % (existing, self.calls))
+                'exit 0\n' % (answer_lookup(existing), self.calls))
         os.chmod(os.path.join(self.bin, 'gh'), 0o755)
 
     def _run(self, *args):

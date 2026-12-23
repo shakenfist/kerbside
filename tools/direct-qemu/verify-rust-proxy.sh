@@ -125,6 +125,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 ACTION="${1:-up}"
 
 # ── Lane parameters (override via env) ────────────────────────────────────────
@@ -239,38 +242,11 @@ QCOW2="${REPO_ROOT}/tests/fixtures/uncalibrated-sextant.qcow2"
 
 # ── Teardown ───────────────────────────────────────────────────────────────────
 
-_kill_pid_file() {
-    local label="$1"
-    local pidfile="$2"
-
-    if [ ! -f "${pidfile}" ]; then
-        return 0
-    fi
-
-    local pid
-    pid="$(cat "${pidfile}" 2>/dev/null || true)"
-    if [ -z "${pid}" ]; then
-        return 0
-    fi
-
-    if kill -0 "${pid}" 2>/dev/null; then
-        echo "[verify-rust-proxy] sending SIGTERM to ${label} (pid ${pid})"
-        kill -TERM "${pid}" 2>/dev/null || true
-        sleep 2
-        if kill -0 "${pid}" 2>/dev/null; then
-            echo "[verify-rust-proxy] sending SIGKILL to ${label} (pid ${pid})"
-            kill -KILL "${pid}" 2>/dev/null || true
-        fi
-    else
-        echo "[verify-rust-proxy] ${label} (pid ${pid}) already gone"
-    fi
-}
-
 _down() {
     # Reverse startup order: proxy, then the mock control service, then qemu.
-    _kill_pid_file 'rust-proxy' "${PROXY_PID_FILE}"
-    _kill_pid_file 'mock-grpc-server' "${GRPC_PID_FILE}"
-    _kill_pid_file 'qemu' "${QEMU_PID_FILE}"
+    stop_pid_file 'rust-proxy' "${PROXY_PID_FILE}"
+    stop_pid_file 'mock-grpc-server' "${GRPC_PID_FILE}"
+    stop_pid_file 'qemu' "${QEMU_PID_FILE}"
     echo "[verify-rust-proxy] down"
 }
 
@@ -578,23 +554,8 @@ mkdir -p "${WORKDIR}"
 "${SCRIPT_DIR}/generate-tls.sh" "${TLS_DIR}"
 
 # ── Step 2: locate OVMF firmware and boot qemu ───────────────────────────────
-#
-# Mirrors lane-up.sh's OVMF detection exactly (kept independent rather than
-# factored out, since lane-up.sh is not a library other scripts source).
 
-if [ -f '/usr/share/OVMF/OVMF_CODE_4M.fd' ] && [ -f '/usr/share/OVMF/OVMF_VARS_4M.fd' ]; then
-    OVMF_CODE='/usr/share/OVMF/OVMF_CODE_4M.fd'
-    OVMF_VARS='/usr/share/OVMF/OVMF_VARS_4M.fd'
-elif [ -f '/usr/share/OVMF/OVMF_CODE.fd' ] && [ -f '/usr/share/OVMF/OVMF_VARS.fd' ]; then
-    OVMF_CODE='/usr/share/OVMF/OVMF_CODE.fd'
-    OVMF_VARS='/usr/share/OVMF/OVMF_VARS.fd'
-elif [ -f '/usr/share/ovmf/OVMF.fd' ]; then
-    OVMF_CODE='/usr/share/ovmf/OVMF.fd'
-    OVMF_VARS='/usr/share/ovmf/OVMF.fd'
-else
-    echo "ERROR: OVMF firmware not found; install the ovmf package" >&2
-    exit 1
-fi
+find_ovmf
 echo "[verify-rust-proxy] OVMF: ${OVMF_CODE}"
 
 if [ ! -f "${QCOW2}" ]; then
@@ -622,20 +583,11 @@ fi
 # canned Target (below) points at a backend that is actually listening
 # before the rust proxy is started and a client can reach it.
 echo "[verify-rust-proxy] Waiting for qemu SPICE port ${SPICE_PORT}..."
-DEADLINE=$(( $(date +%s) + 30 ))
-while true; do
-    if python3 -c \
-            "import socket; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1', ${SPICE_PORT})); s.close()" \
-            2>/dev/null; then
-        break
-    fi
-    if [ "$(date +%s)" -ge "${DEADLINE}" ]; then
-        echo "ERROR: qemu SPICE port ${SPICE_PORT} did not come up within 30s" >&2
-        tail -40 "${QEMU_SERIAL_LOG}" >&2 || true
-        exit 1
-    fi
-    sleep 0.5
-done
+if ! wait_for_port "${SPICE_PORT}" 30; then
+    echo "ERROR: qemu SPICE port ${SPICE_PORT} did not come up within 30s" >&2
+    tail -40 "${QEMU_SERIAL_LOG}" >&2 || true
+    exit 1
+fi
 echo "[verify-rust-proxy] qemu SPICE server up on port ${SPICE_PORT}"
 
 # ── Step 3: start the mock KerbsideProxy gRPC server ─────────────────────────
@@ -702,23 +654,17 @@ printf '%d' "${GRPC_PID}" > "${GRPC_PID_FILE}"
 echo "[verify-rust-proxy] mock-grpc-server.py started, pid=${GRPC_PID}"
 
 echo "[verify-rust-proxy] Waiting for gRPC socket at ${GRPC_SOCKET}..."
-DEADLINE=$(( $(date +%s) + 15 ))
-while true; do
-    if [ -S "${GRPC_SOCKET}" ]; then
-        break
-    fi
-    if ! kill -0 "${GRPC_PID}" 2>/dev/null; then
+rc=0
+wait_for_socket "${GRPC_SOCKET}" 15 "${GRPC_PID}" || rc=$?
+if [ "${rc}" -ne 0 ]; then
+    if [ "${rc}" -eq 2 ]; then
         echo "ERROR: mock-grpc-server.py (pid ${GRPC_PID}) exited before binding its socket" >&2
-        tail -60 "${GRPC_LOG}" >&2 || true
-        exit 1
-    fi
-    if [ "$(date +%s)" -ge "${DEADLINE}" ]; then
+    else
         echo "ERROR: mock-grpc-server.py socket did not appear within 15s" >&2
-        tail -60 "${GRPC_LOG}" >&2 || true
-        exit 1
     fi
-    sleep 0.5
-done
+    tail -60 "${GRPC_LOG}" >&2 || true
+    exit 1
+fi
 echo "[verify-rust-proxy] mock-grpc-server.py socket ready"
 
 # ── Step 4: start the rust proxy ─────────────────────────────────────────────

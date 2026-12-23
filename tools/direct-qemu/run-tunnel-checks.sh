@@ -54,6 +54,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HARNESS="${SCRIPT_DIR}/verify-rust-proxy.sh"
 
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 BASE_WORKDIR="${TUNNEL_WORKDIR:-/tmp/kerbside-tunnel-checks}"
 TUNNEL_ARTIFACTS="${TUNNEL_ARTIFACTS:-/tmp/tunnel-artifacts}"
 CONNECT_PROXY_PORT="${CONNECT_PROXY_PORT:-13128}"
@@ -85,31 +88,14 @@ CONSOLE_TEE_PID=''
 
 # ── Teardown ───────────────────────────────────────────────────────────────
 
-_kill_pid_file() {
-    local label="$1"
-    local pidfile="$2"
-    if [ -z "${pidfile}" ] || [ ! -f "${pidfile}" ]; then
-        return 0
-    fi
-    local pid
-    pid="$(cat "${pidfile}" 2>/dev/null || true)"
-    if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
-        echo "[tunnel-checks] stopping ${label} (pid ${pid})"
-        kill -TERM "${pid}" 2>/dev/null || true
-        sleep 1
-        kill -KILL "${pid}" 2>/dev/null || true
-    fi
-    rm -f "${pidfile}"
-}
-
 # Stop everything the current mode started and collect its logs. Safe to
 # call twice.
 _mode_down() {
     if [ -z "${MODE}" ]; then
         return 0
     fi
-    _kill_pid_file 'ryll' "${RYLL_PID_FILE}"
-    _kill_pid_file 'connect-proxy' "${CONNECT_PID_FILE}"
+    stop_pid_file 'ryll' "${RYLL_PID_FILE}"
+    stop_pid_file 'connect-proxy' "${CONNECT_PID_FILE}"
     WORKDIR="${WORKDIR}" "${HARNESS}" down || true
 
     local dest="${TUNNEL_ARTIFACTS}/${MODE}"
@@ -220,32 +206,22 @@ _proxy_count() {
 
 _drive_client() {
     echo "[tunnel-checks] launching ryll headless against ${CONSOLE_VV}"
-    "${RYLL_BIN}" --verbose --headless --file "${CONSOLE_VV}" \
-        --control-socket "${RYLL_SOCK}" \
-        --enable-paste-as-keystrokes \
-        > "${RYLL_STDOUT}" 2> "${RYLL_STDERR}" &
-    local ryll_pid=$!
-    printf '%d' "${ryll_pid}" > "${RYLL_PID_FILE}"
-
-    local deadline=$(( $(date +%s) + RYLL_READY_TIMEOUT ))
-    while [ ! -S "${RYLL_SOCK}" ]; do
-        if ! kill -0 "${ryll_pid}" 2>/dev/null; then
+    local rc=0
+    launch_ryll "${CONSOLE_VV}" "${RYLL_SOCK}" "${RYLL_STDOUT}" "${RYLL_STDERR}" \
+        "${RYLL_PID_FILE}" "${RYLL_READY_TIMEOUT}" --enable-paste-as-keystrokes || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        if [ "${rc}" -eq 2 ]; then
             echo "[tunnel-checks] ryll exited before its control socket appeared"
-            tail -20 "${RYLL_STDERR}" 2>/dev/null || true
-            return 1
-        fi
-        if [ "$(date +%s)" -ge "${deadline}" ]; then
+        else
             echo "ERROR: ryll control socket did not appear within ${RYLL_READY_TIMEOUT}s" >&2
-            tail -20 "${RYLL_STDERR}" >&2 || true
-            return 1
         fi
-        sleep 0.5
-    done
+        tail -20 "${RYLL_STDERR}" >&2 || true
+        return 1
+    fi
 
-    local client_rc=0
-    python3 "${SCRIPT_DIR}/smoke-client.py" "${RYLL_SOCK}" || client_rc=$?
-    _kill_pid_file 'ryll' "${RYLL_PID_FILE}"
-    return "${client_rc}"
+    python3 "${SCRIPT_DIR}/smoke-client.py" "${RYLL_SOCK}" || rc=$?
+    stop_pid_file 'ryll' "${RYLL_PID_FILE}"
+    return "${rc}"
 }
 
 # ── The CONNECT proxy's counts, per mode ───────────────────────────────────

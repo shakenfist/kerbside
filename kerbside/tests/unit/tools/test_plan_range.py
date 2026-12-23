@@ -431,6 +431,11 @@ class PlanRangeTestCase(testtools.TestCase):
         self.assertNotIn('is not an ancestor', result.stderr)
 
 
+# Sourced by both wave scripts, so a fixture needs it beside them.
+_AUDIT_SCOPE = (
+    Path(__file__).resolve().parents[4] / 'tools' / 'audit'
+    / 'audit-scope.sh')
+
 _WAVE2 = (
     Path(__file__).resolve().parents[4] / 'tools' / 'audit'
     / 'wave2-mechanical.sh')
@@ -447,9 +452,9 @@ class AuditBaseResolutionTestCase(testtools.TestCase):
     AUDIT_RANGE knob exists to eliminate, so it is pinned here.
 
     wave2-mechanical.sh is used rather than wave1.sh because wave1 runs
-    tox before reaching the guard. The two scripts carry the same
-    expression; wave1's copy is exercised by the shared shellcheck and
-    by this file's sibling assertions on the range forms.
+    tox before reaching the guard. Both source the expression from
+    audit-scope.sh; what each does about the answer is its own, so wave 1
+    has sibling tests below.
     """
 
     def setUp(self):
@@ -464,6 +469,7 @@ class AuditBaseResolutionTestCase(testtools.TestCase):
         audit_dir = Path(self.repo) / 'tools' / 'audit'
         audit_dir.mkdir(parents=True)
         shutil.copy(_WAVE2, audit_dir / 'wave2-mechanical.sh')
+        shutil.copy(_AUDIT_SCOPE, audit_dir / 'audit-scope.sh')
 
         subprocess.run(
             ['git', 'init', '-q', '-b', 'develop'], cwd=self.repo, check=True,
@@ -570,6 +576,7 @@ class Wave1StyleCheckTestCase(testtools.TestCase):
         audit_dir = Path(self.repo) / 'tools' / 'audit'
         audit_dir.mkdir(parents=True)
         shutil.copy(_WAVE1, audit_dir / 'wave1.sh')
+        shutil.copy(_AUDIT_SCOPE, audit_dir / 'audit-scope.sh')
 
         self._git('init', '-q', '-b', 'develop')
         self._write('kerbside/mod.py', 'import os\n')
@@ -731,7 +738,7 @@ class Wave1StyleCheckTestCase(testtools.TestCase):
         self.assertNotIn('all mechanical checks passed', result.stdout)
 
     def test_one_unresolvable_range_among_several_is_fatal_in_wave_1(self):
-        """Wave 1 has its own copy of the guard, so it has its own test.
+        """Wave 1 decides for itself what an unresolvable range means.
 
         Validating only the first range drops the rest of the plan from
         the audit without saying so, which is the vacuous pass the knob

@@ -25,6 +25,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
 DEMO_DIR="${REPO_ROOT}/demo"
 
 WORKDIR="${WORKDIR:-/tmp/kerbside-demo-lane}"
@@ -90,9 +93,7 @@ cp sources.yaml "${SOURCES_BACKUP}"
 
 cleanup() {
     cp "${SOURCES_BACKUP}" "${DEMO_DIR}/sources.yaml"
-    if [ -f "${WORKDIR}/ryll.pid" ]; then
-        kill "$(cat "${WORKDIR}/ryll.pid")" 2> /dev/null || true
-    fi
+    stop_pid_file 'ryll' "${WORKDIR}/ryll.pid"
 }
 trap cleanup EXIT
 
@@ -159,26 +160,9 @@ echo "[lane-assert] Opening a SPICE session with ryll"
 if ! command -v ryll > /dev/null 2>&1; then
     bad 'ryll is not on PATH; the workflow should have built it'
 else
-    rm -f "${RYLL_SOCK}"
     RELAYED_BEFORE="$(count_proxy_log 'hypervisor connection successful')"
-    # --file rather than a positional argument, and --verbose because the
-    # headless event loop otherwise swallows connect_channel errors as
-    # "Connection task completed" -- with a TLS leg under test that is
-    # the one diagnostic worth having. Both learned from
-    # tools/direct-qemu/lane-up.sh, which carries the same notes.
-    ryll --verbose --headless --file "${VV}" \
-        --control-socket "${RYLL_SOCK}" \
-        > "${RYLL_LOG}" 2>&1 &
-    echo $! > "${WORKDIR}/ryll.pid"
-
-    # Wait for the control socket rather than sleeping: ryll creates it
-    # once it is ready to be driven.
-    for _ in $(seq 1 60); do
-        [ -S "${RYLL_SOCK}" ] && break
-        sleep 0.5
-    done
-
-    if [ ! -S "${RYLL_SOCK}" ]; then
+    if ! launch_ryll "${VV}" "${RYLL_SOCK}" "${RYLL_LOG}" "${RYLL_LOG}" \
+            "${WORKDIR}/ryll.pid" 30; then
         # "ryll never came up" is a symptom, and on its own it sends the
         # reader to the wrong place. Whenever the proxy has recorded a
         # reason -- a refused or misdirected backend port is the common
@@ -288,8 +272,7 @@ else
         fi
     fi
 
-    kill "$(cat "${WORKDIR}/ryll.pid")" 2> /dev/null || true
-    rm -f "${WORKDIR}/ryll.pid"
+    stop_pid_file 'ryll' "${WORKDIR}/ryll.pid"
 fi
 
 # ── 3. The backend disappearing must fail, not hang ──────────────────

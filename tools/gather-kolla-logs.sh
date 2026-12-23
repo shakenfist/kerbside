@@ -36,10 +36,9 @@ fi
 # Overridable so this script can be exercised against a throwaway guest
 # off a runner, as gather-diagnostics.sh's are.
 SSH_KEY="${SSH_KEY:-/srv/github/id_ci}"
-read -r -a SSH_EXTRA_OPTS_ARRAY <<< "${SSH_EXTRA_OPTS:-}"
-SSH_OPTS=(-i "${SSH_KEY}" -o StrictHostKeyChecking=no
-          -o UserKnownHostsFile=/dev/null -o BatchMode=yes
-          -o ConnectTimeout=10 "${SSH_EXTRA_OPTS_ARRAY[@]}")
+# shellcheck source=tools/lib/ssh.sh
+. "$(dirname "$0")/lib/ssh.sh"
+set_ssh_opts "${SSH_KEY}"
 
 BUNDLE="${OUTDIR}/bundle"
 LOG="${BUNDLE}/gather.log"
