@@ -15,10 +15,15 @@ Tunnel = namedtuple('Tunnel', ['proxy_uri', 'connect_host', 'port'])
 
 def tunnel_complete(tunnel):
     """Whether a Tunnel names a proxy, a connect host and a usable port."""
-    return (isinstance(tunnel.proxy_uri, str) and bool(tunnel.proxy_uri) and
-            isinstance(tunnel.connect_host, str) and bool(tunnel.connect_host) and
-            isinstance(tunnel.port, int) and not isinstance(tunnel.port, bool) and
-            0 < tunnel.port < 65536)
+    if not isinstance(tunnel.proxy_uri, str) or not tunnel.proxy_uri:
+        return False
+    if not isinstance(tunnel.connect_host, str) or not tunnel.connect_host:
+        return False
+
+    # bool is a subclass of int, so True would otherwise pass as port 1.
+    if not isinstance(tunnel.port, int) or isinstance(tunnel.port, bool):
+        return False
+    return 0 < tunnel.port < 65536
 
 
 # A console ticket minted by a source, valid until expires (epoch seconds),

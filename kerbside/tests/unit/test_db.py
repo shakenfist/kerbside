@@ -812,6 +812,25 @@ class SessionBackendTicketTestCase(testtools.TestCase):
             self.assertIsNone(ticket.tunnel)
             self.assertEqual((None, None, None), self._stored_tunnel())
 
+    def test_a_partly_stored_ticket_is_not_reused(self):
+        for ticket, expires in ((None, int(time.time()) + 60), ('stored', None)):
+            self._store(ticket, expires)
+            self.minted = []
+
+            minted = db.session_ticket('sess', self._mint, 90, 10)
+
+            self.assertEqual([90], self.minted, (ticket, expires))
+            self.assertEqual('minted-1', minted.ticket)
+
+    def test_a_ticket_is_reused_up_to_exactly_the_margin(self):
+        now = int(time.time())
+        with mock.patch.object(db.time, 'time', return_value=now):
+            self._store('stored', now + 10)
+            self.assertEqual('stored', db.session_ticket('sess', self._mint, 90, 10).ticket)
+
+            self._store('stored', now + 9)
+            self.assertEqual('minted-1', db.session_ticket('sess', self._mint, 90, 10).ticket)
+
     def test_a_ticket_without_a_tunnel_stores_nulls(self):
         ticket = db.session_ticket('sess', self._mint, 90, 10)
 
