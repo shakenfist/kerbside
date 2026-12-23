@@ -7,15 +7,15 @@ def driver_class(source_type):
     this package does not import every driver and its dependencies.
     """
     if source_type == 'shakenfist':
-        from . import shakenfist
+        from kerbside.sources import shakenfist
         return shakenfist.ShakenFistSource
     if source_type == 'ovirt':
-        from . import ovirt
+        from kerbside.sources import ovirt
         return ovirt.oVirtSource
     if source_type == 'proxmox':
-        from . import proxmox
+        from kerbside.sources import proxmox
         return proxmox.ProxmoxSource
     if source_type == 'static':
-        from . import static
+        from kerbside.sources import static
         return static.StaticSource
     raise KeyError(source_type)

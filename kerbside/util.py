@@ -2,7 +2,7 @@ import os
 import unicodedata
 import yaml
 
-from .config import config
+from kerbside.config import config
 
 
 def configure_logging():

@@ -3,10 +3,10 @@ import json
 import time
 from shakenfist_utilities import logs
 
-from . import base
-from .. import db
-from ..config import config
-from .. import util
+from kerbside.sources import base
+from kerbside import db
+from kerbside.config import config
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())

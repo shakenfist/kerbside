@@ -16,9 +16,9 @@ from sqlalchemy.orm import exc, Session
 
 from shakenfist_utilities import logs
 
-from .config import config
-from .sources.base import MintedTicket, Tunnel, tunnel_complete
-from . import util
+from kerbside.config import config
+from kerbside.sources.base import MintedTicket, Tunnel, tunnel_complete
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())

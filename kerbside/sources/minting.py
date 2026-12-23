@@ -6,8 +6,8 @@ import time
 
 from shakenfist_utilities import logs
 
-from . import base
-from .. import util
+from kerbside.sources import base
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())

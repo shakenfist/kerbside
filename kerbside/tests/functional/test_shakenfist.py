@@ -5,7 +5,7 @@ import testtools
 import time
 
 
-from . import ryll_helper
+from kerbside.tests.functional import ryll_helper
 
 
 class ShakenFistTestCase(testtools.TestCase):

@@ -7,7 +7,7 @@ from pydantic import field_validator
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
-from . import localauth
+from kerbside import localauth
 
 
 ENV_PREFIX = 'KERBSIDE_'

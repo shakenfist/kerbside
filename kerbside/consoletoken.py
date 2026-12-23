@@ -5,9 +5,9 @@ import zlib
 
 from shakenfist_utilities import logs
 
-from .config import config
-from . import db
-from . import util
+from kerbside.config import config
+from kerbside import db
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())
