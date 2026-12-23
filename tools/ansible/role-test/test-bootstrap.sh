@@ -6,6 +6,8 @@
 # change how Kerbside runs. It runs against a stub virtualenv, with the apt,
 # user and group tasks skipped by tag.
 
+set -euo pipefail
+
 # shellcheck source=tools/ansible/role-test/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 # shellcheck source=tools/ansible/role-test/bootstrap-stubs.sh

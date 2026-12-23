@@ -5,6 +5,8 @@
 # when a checker refuses a render, and hashes every file Kerbside runs with
 # into a desired state which is stable across reruns.
 
+set -euo pipefail
+
 # shellcheck source=tools/ansible/role-test/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 

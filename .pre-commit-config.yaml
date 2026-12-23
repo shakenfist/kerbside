@@ -210,11 +210,14 @@ repos:
         # break. tools/ovirt-e2e/precache-image.py is here because
         # kerbside/tests/unit/tools/test_ovirt_precache_image.py loads it by
         # path: it is not importable, so nothing else would notice an
-        # edit to it. .pre-commit-config.yaml is here because
+        # edit to it. tools/README.md and tools/ are read by test_tools_index.py,
+        # tools/lib/ and its consumers by test_shell_libs.py, and the checkers
+        # in tools/ansible/role-test/ are run by test_role_test_checks.py.
+        # .pre-commit-config.yaml is here because
         # test_developer_paths.py reads the developer-paths pattern out
         # of it, so widening it re-runs the test that enforces it.
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/lib/|tools/README\.md$|tools/ansible/role-test/|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
         types_or: [python, yaml, json]
 

@@ -212,6 +212,11 @@ class GithubIssuesLibTestCase(_LibTestCase):
         with open(self._path('calls')) as f:
             return f.read()
 
+    def test_the_lookup_is_not_a_pipeline(self):
+        # Under pipefail a reader closing early can SIGPIPE gh and abort a close.
+        with open(_ISSUES) as f:
+            self.assertNotIn('| head', f.read())
+
     def test_only_the_exact_title_matches(self):
         self._gh('7\tLane failing too\n8\tLane failing\n9\tLane failing\n')
         self.assertEqual('8\n', self._run('find_open_issue "Lane failing"').stdout)

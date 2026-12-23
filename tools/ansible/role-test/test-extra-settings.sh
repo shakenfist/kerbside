@@ -5,6 +5,8 @@
 # (#629). It crosses validate, config and bootstrap, so it has a script of its
 # own.
 
+set -euo pipefail
+
 # shellcheck source=tools/ansible/role-test/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 # shellcheck source=tools/ansible/role-test/bootstrap-stubs.sh

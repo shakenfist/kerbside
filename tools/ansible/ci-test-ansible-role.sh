@@ -30,7 +30,13 @@ done
 
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/ci-test-ansible-role.XXXXXX")"
 pids=()
+printed=0
 cleanup() {
+    # An interrupted run has logs the wait loop never reached; show them.
+    for ((j = printed; j < ${#names[@]}; j++)); do
+        echo "=== ${names[j]} (interrupted, last 100 lines) ===" >&2
+        tail -n 100 "${OUT}/${names[j]}" >&2 2> /dev/null || true
+    done
     # Only an interrupted run has any left, and each removes its own
     # temporary directory when told to stop.
     [ "${#pids[@]}" -eq 0 ] || kill "${pids[@]}" 2> /dev/null || true
@@ -51,6 +57,7 @@ for i in "${!names[@]}"; do
     wait "${pids[i]}" || failed+=("${names[i]}")
     unset 'pids[i]'
     cat "${OUT}/${names[i]}"
+    printed=$((i + 1))
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then

@@ -5,6 +5,8 @@
 # time, and records that state only once the wait has passed. It runs without
 # its migration and its units, which need MariaDB and systemd.
 
+set -euo pipefail
+
 # shellcheck source=tools/ansible/role-test/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 

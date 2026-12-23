@@ -4,6 +4,8 @@
 # message, and passes a correct one and an empty kerbside_hosts. A refused
 # source is named by position and key, never by value.
 
+set -euo pipefail
+
 # shellcheck source=tools/ansible/role-test/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 
