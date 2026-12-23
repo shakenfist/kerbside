@@ -485,6 +485,19 @@ class FetchQueryTestCase(testtools.TestCase):
                 'demo-compose.yml', ['schedule', 'workflow_dispatch'])
         self.assertEqual(2, len(runs), runs)
 
+    def test_the_run_list_asks_for_the_id_recovery_needs(self):
+        """Recovery fetches jobs by databaseId, so the listing must ask for it.
+
+        Fixtures pre-seed `jobs`, which hides a listing that omits the id:
+        fetch_jobs(None) fails quietly and no lane is ever recovered.
+        """
+        with mock.patch.object(
+                self.module.subprocess, 'run', self._gh([])):
+            self.module.fetch_runs('demo-compose.yml', ['schedule'])
+        command = self.commands[0]
+        fields = command[command.index('--json') + 1].split(',')
+        self.assertIn('databaseId', fields)
+
     def test_every_watched_lane_is_queried_for_its_own_events(self):
         """The table's events reach gh, rather than a hardcoded pair."""
         with mock.patch.object(

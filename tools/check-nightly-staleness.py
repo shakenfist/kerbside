@@ -305,7 +305,7 @@ def _fetch_runs_for_event(workflow, event):
         '--branch', 'develop',
         '--event', event,
         '--limit', str(RUN_LIMIT),
-        '--json', 'event,status,conclusion,createdAt,url',
+        '--json', 'event,status,conclusion,createdAt,url,databaseId',
     ]
     try:
         completed = subprocess.run(
