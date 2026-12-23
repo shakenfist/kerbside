@@ -20,6 +20,24 @@ from kerbside.sources import base as source_base
 from kerbside.sources import minting
 
 
+SERVICER_LOGGER = 'kerbside.rpc.servicer'
+
+SESSION = {'source': 'src', 'uuid': 'u', 'session_id': 's'}
+
+
+def log_fields(captured, message):
+    """The structured fields of the one captured record starting message."""
+    records = [r for r in captured.records
+               if r.getMessage().startswith(message)]
+    if len(records) != 1:
+        raise AssertionError('expected one %r record, got %r'
+                             % (message, captured.output))
+    fields = dict(records[0].extra_fields)
+    # Added to every record by shakenfist_utilities, not by the servicer.
+    fields.pop('program', None)
+    return fields
+
+
 class KerbsideProxyRpcTestCase(testtools.TestCase):
     """Drive the KerbsideProxy servicer over a real gRPC channel.
 
@@ -189,10 +207,16 @@ class KerbsideProxyRpcTestCase(testtools.TestCase):
             'host_subject': 'HS', 'source': 'src', 'uuid': 'u', 'name': 'n',
             'discovered': None}
 
-        reply = self.stub.AuthorizeConnection(
-            kerbside_pb2.AuthorizeConnectionRequest(
-                token='T', connection_ref='cr', channel_type='main'),
-            timeout=5)
+        with self.assertLogs(SERVICER_LOGGER, 'WARNING') as captured:
+            reply = self.stub.AuthorizeConnection(
+                kerbside_pb2.AuthorizeConnectionRequest(
+                    token='T', connection_ref='cr', channel_type='main'),
+                timeout=5)
+        self.assertEqual(
+            dict(SESSION, node='test-node', connection_ref='cr', client_ip='',
+                 client_port=0, connection_id=0, channel_type='main',
+                 channel_id=0, field='secure_port'),
+            log_fields(captured, 'Stored console target is not dialable'))
 
         self.assertEqual('denied', reply.WhichOneof('result'))
         self.assertEqual('invalid console', reply.denied.reason)
@@ -861,8 +885,13 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
             raise source_base.ConsoleTicketUnavailable('VM u has no console')
         self.mint = unavailable
 
-        reply = self._authorize()
+        with self.assertLogs(SERVICER_LOGGER, 'WARNING') as captured:
+            reply = self._authorize()
 
+        fields = log_fields(captured, 'Backend console ticket mint failed')
+        self.assertEqual('cr', fields['connection_ref'])
+        self.assertEqual('u', fields['uuid'])
+        self.assertEqual('ConsoleTicketUnavailable', fields['error'])
         self.assertEqual('denied', reply.WhichOneof('result'))
         self.assertEqual('console ticket unavailable', reply.denied.reason)
         self.assertEqual(
@@ -914,11 +943,15 @@ class AuthorizeConnectionMintingTestCase(testtools.TestCase):
                         return_value={
                             'session_id': 'gone', 'source': 'src',
                             'uuid': 'u', 'created': 0,
-                            'expires': int(time.time()) + 60}):
+                            'expires': int(time.time()) + 60}), \
+             self.assertLogs(SERVICER_LOGGER, 'WARNING') as captured:
             reply = self._authorize()
 
         self.assertEqual('denied', reply.WhichOneof('result'))
         self.assertEqual('client token invalid', reply.denied.reason)
+        fields = log_fields(captured, 'Client token is invalid')
+        self.assertEqual('cr', fields['connection_ref'])
+        self.assertEqual('gone', fields['session_id'])
         self.assertEqual([], self.mints)
         self.record.assert_not_called()
 
@@ -1312,7 +1345,11 @@ class RequireHostSubjectTestCase(testtools.TestCase):
             'session_id': 's', 'source': 'src', 'uuid': 'u',
             'created': 0, 'expires': 9999999999}
 
-        reply = self._authorize()
+        with self.assertLogs(SERVICER_LOGGER, 'WARNING') as captured:
+            reply = self._authorize()
+        fields = log_fields(captured, 'Backend has no certificate subject')
+        self.assertEqual('cr', fields['connection_ref'])
+        self.assertEqual('s', fields['session_id'])
         self.assertEqual('denied', reply.WhichOneof('result'))
         self.assertEqual('backend is not certificate-subject pinned',
                          reply.denied.reason)

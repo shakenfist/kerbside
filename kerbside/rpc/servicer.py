@@ -118,6 +118,24 @@ def _error_summary(e):
     return summary
 
 
+def _client_log(request, node):
+    """A logger which names the client connection a request is about.
+
+    The fields are chosen one by one because the request also carries the
+    client's token, which must never be logged. connection_ref is what the
+    proxy's own log lines and the audit trail call this connection.
+    """
+    return LOG.with_fields({
+        'node': node,
+        'connection_ref': request.connection_ref,
+        'client_ip': request.client_ip,
+        'client_port': request.client_port,
+        'connection_id': request.connection_id,
+        'channel_type': request.channel_type,
+        'channel_id': request.channel_id
+    })
+
+
 def _mint_backend_ticket(driver, source_name, uuid, lifetime):
     """Mint a backend ticket for a console with its source's driver.
 
@@ -175,16 +193,23 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         the proxy is never handed one it should not dial, however long ago
         the row was written.
         """
+        log = _client_log(request, config.NODE_NAME)
         try:
             token = db.get_token_by_token(request.token)
             if not token:
-                LOG.warning('Client token is invalid, denying connection')
+                log.warning('Client token is invalid, denying connection')
                 return kerbside_pb2.AuthorizeConnectionReply(
                     denied=kerbside_pb2.Denied(reason='client token invalid'))
 
+            log = log.with_fields({
+                'source': token['source'],
+                'uuid': token['uuid'],
+                'session_id': token['session_id']
+            })
+
             source = db.get_source(token['source'])
             if not source:
-                LOG.warning('Requested source is invalid, denying connection')
+                log.warning('Requested source is invalid, denying connection')
                 return kerbside_pb2.AuthorizeConnectionReply(
                     denied=kerbside_pb2.Denied(reason='source invalid'))
 
@@ -194,7 +219,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             console = db.get_console(
                 token['source'], token['uuid'], include_secrets=True)
             if not console:
-                LOG.warning('Requested console is invalid, denying connection')
+                log.warning('Requested console is invalid, denying connection')
                 db.add_audit_event(
                     token['source'], token['uuid'], token['session_id'],
                     request.channel_type, config.NODE_NAME,
@@ -220,12 +245,8 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             except db.InvalidConsole as e:
                 # The field name only, never the value: it came from a
                 # source's management plane, as InvalidConsole says.
-                LOG.with_fields({
-                    'source': console['source'],
-                    'uuid': console['uuid'],
-                    'field': e.field
-                    }).warning('Stored console target is not dialable, '
-                               'denying connection')
+                log.with_fields({'field': e.field}).warning(
+                    'Stored console target is not dialable, denying connection')
                 db.add_audit_event(
                     console['source'], console['uuid'], token['session_id'],
                     request.channel_type, config.NODE_NAME,
@@ -276,7 +297,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                 except db.UnknownSession:
                     # The session was terminated or reaped after its token
                     # was looked up above.
-                    LOG.warning('Client token is invalid, denying connection')
+                    log.warning('Client token is invalid, denying connection')
                     return kerbside_pb2.AuthorizeConnectionReply(
                         denied=kerbside_pb2.Denied(
                             reason='client token invalid'))
@@ -288,13 +309,8 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                     # API client's exception can quote the request it failed
                     # on. Nothing was stored, so the next channel tries again.
                     error = type(mint_error).__name__
-                    LOG.with_fields({
-                        'source': console['source'],
-                        'uuid': console['uuid'],
-                        'session_id': token['session_id'],
-                        'error': error
-                        }).warning('Backend console ticket mint failed, '
-                                   'denying connection')
+                    log.with_fields({'error': error}).warning(
+                        'Backend console ticket mint failed, denying connection')
                     db.add_audit_event(
                         console['source'], console['uuid'],
                         token['session_id'], request.channel_type,
@@ -347,12 +363,8 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             # alternative, refusing on the console row alone, would refuse
             # the migrated VM whose mint was about to supply the subject.
             if source.get('require_host_subject') and not host_subject:
-                LOG.with_fields({
-                    'source': console['source'],
-                    'uuid': console['uuid'],
-                    'channel_type': request.channel_type
-                    }).warning('Backend has no certificate subject to pin '
-                               'against, denying connection')
+                log.warning('Backend has no certificate subject to pin '
+                            'against, denying connection')
                 db.add_audit_event(
                     console['source'], console['uuid'], token['session_id'],
                     request.channel_type, config.NODE_NAME,
@@ -390,12 +402,13 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             # The class name only: a source driver's API client, or
             # requests, can quote the request it failed on, and that
             # request can carry a credential.
-            LOG.error('AuthorizeConnection failed: %s' % _error_summary(e))
+            log.error('AuthorizeConnection failed: %s' % _error_summary(e))
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('AuthorizeConnection failed (see server logs)')
             return kerbside_pb2.AuthorizeConnectionReply()
 
     def RegisterChannel(self, request, context):
+        log = _client_log(request, request.node)
         try:
             db.record_channel_info_by_ref(
                 request.node, request.connection_ref,
@@ -407,12 +420,20 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             return kerbside_pb2.StatusReply(success=True)
 
         except Exception as e:
-            LOG.error('RegisterChannel failed: %s' % e)
+            log.error('RegisterChannel failed: %s' % e)
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('RegisterChannel failed (see server logs)')
             return kerbside_pb2.StatusReply()
 
     def RecordAuditEvent(self, request, context):
+        log = LOG.with_fields({
+            'node': request.node,
+            'connection_ref': request.connection_ref,
+            'channel_type': request.channel,
+            'source': request.source,
+            'uuid': request.uuid,
+            'session_id': request.session_id
+        })
         try:
             db.add_audit_event(
                 request.source, request.uuid, request.session_id,
@@ -421,29 +442,34 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
             return kerbside_pb2.StatusReply(success=True)
 
         except Exception as e:
-            LOG.error('RecordAuditEvent failed: %s' % e)
+            log.error('RecordAuditEvent failed: %s' % e)
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('RecordAuditEvent failed (see server logs)')
             return kerbside_pb2.StatusReply()
 
     def DeregisterChannel(self, request, context):
+        log = LOG.with_fields({
+            'node': request.node,
+            'connection_ref': request.connection_ref
+        })
         try:
             db.remove_channel_by_ref(request.connection_ref)
             return kerbside_pb2.StatusReply(success=True)
 
         except Exception as e:
-            LOG.error('DeregisterChannel failed: %s' % e)
+            log.error('DeregisterChannel failed: %s' % e)
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('DeregisterChannel failed (see server logs)')
             return kerbside_pb2.StatusReply()
 
     def ClearNodeChannels(self, request, context):
+        log = LOG.with_fields({'node': request.node})
         try:
             db.remove_node_channels(request.node)
             return kerbside_pb2.StatusReply(success=True)
 
         except Exception as e:
-            LOG.error('ClearNodeChannels failed: %s' % e)
+            log.error('ClearNodeChannels failed: %s' % e)
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('ClearNodeChannels failed (see server logs)')
             return kerbside_pb2.StatusReply()
@@ -459,7 +485,8 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         stream is local (this daemon and the single proxy it supervises); the
         database is the only bus that reaches proxies on other machines.
         """
-        LOG.info('ProxyControl stream opened for node %s' % request.node)
+        log = LOG.with_fields({'node': request.node})
+        log.info('ProxyControl stream opened')
         # session_ids already pushed on THIS stream, so a still-present intent
         # row is not re-sent every poll. The Rust side is idempotent anyway.
         sent = set()
@@ -477,9 +504,10 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                         if session_id in sent:
                             continue
                         sent.add(session_id)
-                        LOG.info(
-                            'ProxyControl terminating session %s on node %s'
-                            % (session_id, config.NODE_NAME))
+                        log.with_fields({
+                            'node': config.NODE_NAME,
+                            'session_id': session_id
+                        }).info('ProxyControl terminating session')
                         yield kerbside_pb2.ProxyControlEvent(
                             terminate_session=kerbside_pb2.TerminateSession(
                                 session_id=session_id))
@@ -491,7 +519,7 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                 except Exception as e:
                     # A transient DB error must not kill the stream: log and
                     # keep polling/heartbeating so the proxy stays connected.
-                    LOG.error('ProxyControl termination poll failed: %s' % e)
+                    log.error('ProxyControl termination poll failed: %s' % e)
 
                 if time.time() - last_heartbeat >= PROXY_CONTROL_HEARTBEAT_SECONDS:
                     yield kerbside_pb2.ProxyControlEvent(
@@ -501,6 +529,6 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                 # Sleep the poll interval each iteration so we do not spin.
                 time.sleep(PROXY_CONTROL_POLL_SECONDS)
         except Exception as e:
-            LOG.error('ProxyControl stream failed: %s' % e)
+            log.error('ProxyControl stream failed: %s' % e)
             context.set_code(grpc.StatusCode.INTERNAL)
             context.set_details('ProxyControl stream failed (see server logs)')
