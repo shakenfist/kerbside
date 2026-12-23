@@ -91,12 +91,13 @@ const MAX_CONCURRENT_SESSIONS: usize = 1000;
 /// session and a freshly generated RSA key.
 const MAX_PREAUTH_CONNECTIONS: usize = 1000;
 
-/// Default for `--preauth-per-address`: how many connections in the
-/// handshake any one source address (IPv6: /64) may hold. A SPICE session
-/// opens a connection per channel, around half a dozen, and a whole office
-/// behind one NAT shares an address, hence generous. Filling
-/// [`MAX_PREAUTH_CONNECTIONS`] then takes sixteen clients rather than one.
-const DEFAULT_PREAUTH_PER_ADDRESS: usize = 64;
+/// Default for `--preauth-per-address`: 0, the bound off. The proxy sees the
+/// TCP peer, and behind a TCP-mode load balancer or NAT (the Kolla-Ansible
+/// deployment) that is one address for every client, so a nonzero default
+/// would cap the whole deployment. A deployment that sees real client
+/// addresses opts in; a SPICE session opens a connection per channel, around
+/// half a dozen, so the value wants to be generous.
+const DEFAULT_PREAUTH_PER_ADDRESS: usize = 0;
 
 /// Kerbside SPICE proxy configuration. Defaults mirror `kerbside/config.py`
 /// so the Python daemon can pass matching values when it spawns the proxy.
@@ -176,9 +177,9 @@ struct Args {
     transcode: transcode::TranscodeArgs,
 
     /// Connections one source address may hold in the pre-authorization
-    /// handshake, refused beyond that. 0 disables the per-address bound,
-    /// which a deployment behind a TCP-mode load balancer or NAT needs: the
-    /// proxy then sees one address for every client. See
+    /// handshake, refused beyond that. 0 (the default) disables the
+    /// per-address bound, which a deployment behind a TCP-mode load balancer
+    /// or NAT needs: the proxy then sees one address for every client. See
     /// docs/proxy-architecture.md.
     #[arg(long, default_value_t = DEFAULT_PREAUTH_PER_ADDRESS)]
     preauth_per_address: usize,
@@ -501,6 +502,36 @@ mod tests {
         .expect("tuning flags parse");
         assert_eq!(args.client_notsent_lowat_bytes, 131_072);
         assert_eq!(shared_state(&args).backend_rcvbuf_bytes, 212_992);
+    }
+
+    /// How many connections from one address the state's limiter admits,
+    /// out of `attempts`.
+    fn admitted_from_one_address(args: &[&str], attempts: usize) -> usize {
+        let mut argv = vec!["kerbside-proxy"];
+        argv.extend_from_slice(args);
+        let state = shared_state(&Args::try_parse_from(argv).expect("flags parse"));
+        let peer = "192.0.2.1".parse().expect("literal address");
+        let held: Vec<_> = (0..attempts)
+            .filter_map(|_| state.preauth.try_admit(peer).ok())
+            .collect();
+        held.len()
+    }
+
+    /// 0 means "no per-address bound", which `shared_state` has to translate
+    /// since the limiter itself treats 0 as "admit nothing".
+    #[tokio::test]
+    async fn preauth_per_address_zero_disables_the_bound() {
+        // Off by default, and explicitly: only the global bound is left.
+        assert_eq!(admitted_from_one_address(&[], 200), 200);
+        assert_eq!(
+            admitted_from_one_address(&["--preauth-per-address", "0"], 200),
+            200
+        );
+        // A nonzero value is honoured.
+        assert_eq!(
+            admitted_from_one_address(&["--preauth-per-address", "5"], 200),
+            5
+        );
     }
 
     /// Both flags cap at `i32::MAX`, the bound `kerbside/config.py` validates

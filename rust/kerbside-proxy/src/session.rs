@@ -454,6 +454,7 @@ async fn serve(
             {
                 Ok(permit) => permit.expect("the session-cap semaphore is never closed"),
                 Err(_) => {
+                    metrics::inc_preauth_refused("session_cap");
                     warn!(%connection_ref, "no session permit within the handshake timeout; closing");
                     send_auth_result(&mut stream, SpiceError::Error).await.ok();
                     return Ok(());

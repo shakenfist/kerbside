@@ -241,7 +241,7 @@ and they behave differently on purpose.
 
 | Bound | Covers | Over the bound | Default |
 |---|---|---|---|
-| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | 64 (`PROXY_PREAUTH_PER_ADDRESS`, 0 disables) |
+| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | off (`PROXY_PREAUTH_PER_ADDRESS`, 0 disables) |
 | Handshake admission, global | TLS accept complete through step 3 | closed at once | 1000 |
 | Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits up to 30 seconds for a permit, then the client is refused | 1000 |
 
@@ -260,21 +260,25 @@ of which roughly 75 seconds can be spent by a peer that never authenticates.
 Size the global bound for that turnover, not for 30 seconds.
 
 The per-address bound is what stops one remote client pinning the global
-bound: filling it takes sixteen addresses rather than one. It is
-deliberately generous, because a SPICE session opens a connection per
+bound: with it set to 64, filling the global bound takes sixteen addresses
+rather than one. It is off by default (see below), and wants a generous
+value when enabled, because a SPICE session opens a connection per
 channel. IPv6 peers are counted by their /64, since one host usually
 controls the whole prefix.
 
 **The bound sees the TCP peer, not the client.** Behind HAProxy in TCP mode
 (as in the Kolla-Ansible deployment, which does not use the PROXY protocol)
 or any NAT, every client arrives from one address, so the per-address bound
-becomes a cap on the whole deployment's concurrent handshakes, and a
-reconnect storm is refused where it would once have queued. Set
-`PROXY_PREAUTH_PER_ADDRESS` to 0 there and rely on the global bound.
+would become a cap on the whole deployment's concurrent handshakes, and a
+reconnect storm would be refused where it once queued. That is why the
+bound defaults to off: only a deployment whose proxy sees real client
+addresses should set `PROXY_PREAUTH_PER_ADDRESS` (64 is a reasonable
+start), and every other deployment relies on the global bound.
 
 Admission refuses rather than queues, which is also what makes it visible:
 a refusal is counted by reason in
-`kerbside_proxy_preauth_refused_total{reason}` (`global` or `per_address`),
+`kerbside_proxy_preauth_refused_total{reason}` (`global`, `per_address`, or `session_cap` for an authorized client that
+waited out the handshake timeout for a session-cap permit),
 where queueing behind someone else's stalled handshake showed up nowhere at
 all. The global bounds are compiled in, as the session cap has always been.
 

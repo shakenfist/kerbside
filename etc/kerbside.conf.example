@@ -237,7 +237,7 @@ public_fqdn = kerbside.example.com
 # pre-authorization handshake before further ones are refused. 0
 # disables the bound, which a deployment behind a TCP-mode load
 # balancer or NAT needs, as every client then arrives from one address.
-# Unset uses the proxy's default of 64. Needs a kerbside-proxy that
+# Unset uses the proxy's default of 0 (disabled). Needs a kerbside-proxy that
 # accepts --preauth-per-address.
 # proxy_preauth_per_address =
 

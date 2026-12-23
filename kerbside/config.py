@@ -304,7 +304,7 @@ class Config(BaseSettings):
                      'disables the bound, which a deployment behind a '
                      'TCP-mode load balancer or NAT needs, as every client '
                      'then arrives from one address. Unset uses the proxy '
-                     'default (64).'))
+                     'default (0, disabled).'))
 
     # Database and cloud inspection
     SQL_URL: str = Field(

@@ -190,6 +190,23 @@ async fn consume_proxy_control(
     }
 }
 
+/// Records the control stream as up for as long as it is held, so a cancelled
+/// or panicking task clears the gauge as well as a normal return.
+struct ControlStreamUp;
+
+impl ControlStreamUp {
+    fn set() -> Self {
+        metrics::set_control_stream_up(true);
+        Self
+    }
+}
+
+impl Drop for ControlStreamUp {
+    fn drop(&mut self) {
+        metrics::set_control_stream_up(false);
+    }
+}
+
 impl KerbsideRpc {
     /// Connect to the KerbsideProxy service on the given unix socket. This is
     /// infallible: the channel is lazy and only dials the socket on first use.
@@ -365,11 +382,10 @@ impl KerbsideRpc {
         // logged: `kerbside_proxy_control_stream_up` goes to 0 the moment the
         // consumer returns, whatever ended it.
         metrics::inc_control_stream_opens();
-        metrics::set_control_stream_up(true);
+        let _up = ControlStreamUp::set();
         info!(node = %node, "ProxyControl stream opened");
 
         consume_proxy_control(stream, &node, &sessions).await;
-        metrics::set_control_stream_up(false);
         Ok(())
     }
 
@@ -757,6 +773,7 @@ pub(crate) mod tests {
         })
         .await;
         supervisor.abort();
+        let _ = supervisor.await;
 
         assert!(
             reopened.is_ok(),
@@ -795,6 +812,7 @@ pub(crate) mod tests {
 
         let terminated = tokio::time::timeout(Duration::from_secs(10), token.cancelled()).await;
         supervisor.abort();
+        let _ = supervisor.await;
 
         assert!(
             terminated.is_ok(),
@@ -829,6 +847,7 @@ pub(crate) mod tests {
         });
         tokio::time::sleep(Duration::from_millis(300)).await;
         supervisor.abort();
+        let _ = supervisor.await;
 
         assert_eq!(metrics::control_stream_up(), 0);
         let text = String::from_utf8(metrics::gather_text().unwrap()).unwrap();
@@ -899,6 +918,7 @@ pub(crate) mod tests {
         })
         .await;
         consumer.abort();
+        let _ = consumer.await;
 
         assert!(
             up.is_ok(),
