@@ -1206,6 +1206,354 @@
     {
       "path": "rust/kerbside-proxy/.gitignore",
       "author": "mikal"
+    },
+    {
+      "path": ".gitleaks.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/console-sources.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/check-unit-sandbox.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/gen-sources.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/prepare-drivers.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/audit/plan-range.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/audit/wave1.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/audit/wave2-mechanical.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/audit",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/install-docker.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/lane-assert.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/lane-up.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/pair-proxy.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/probe-runner.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo/redact-artifacts.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/demo",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/connect-proxy.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/lane-up.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/mock-grpc-server.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/qmp-client.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/rebuild-sextant-qcow2.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/run-host-subject-checks.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/run-loadtest.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/run-ticket-lock-test.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/run-tunnel-checks.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/smoke-client.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/start-qemu.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/start-rust-proxy.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/verify-rust-proxy.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu/verify-ticket-rotation.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/direct-qemu",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/lib/e2e.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/lib/proxy-version.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/lib/ryll_client.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/lib",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e/deploy-kerbside.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e/drive-console.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e/gather-diagnostics.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e/precache-image.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ovirt-e2e",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/account_commands.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/check-privileges.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/deploy-kerbside.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/drive-console.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/prepare-node.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/proxmox-e2e",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src/main.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src/nogso.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src/quic.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src/tcp.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src/workload.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/src",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/.gitignore",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/Cargo.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/lib.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/Makefile",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/mutation-check.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/run-bench.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench/summarise.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/quic-bench",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/build-wheels.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/deploy-profile.yml.j2",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/drive-adversarial.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/drive-happy-path.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/gather-artifacts.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/import-instance.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/sf-e2e",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/guest/keydraw.c",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/guest",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/build-andris.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/build-guest.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/build-ryll.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/capture-quality.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/keydraw-latency.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/quality.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/quality.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/run-matrix.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/summarise.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/shaped-link/test_quality.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-merge-group-superseded.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-nightly-staleness.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ci-check-ansible-collection.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ci-prune-reviews.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ci-test-ansible-role.sh",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

@@ -85,6 +85,10 @@
       "sha": "05ed9b03cdd1ca5e7591d88980fbebaa9aca9b70",
       "date": "2026-12-24"
     },
+    ".gitleaks.toml": {
+      "sha": "15b39aa5ac13ec91078ec3f13eb9a0acc1837a52",
+      "date": "2026-12-24"
+    },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
@@ -176,6 +180,10 @@
     "demo/spice-target/Dockerfile": {
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
+    },
+    "docs/console-sources.md": {
+      "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
+      "date": "2026-12-24"
     },
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
@@ -985,6 +993,18 @@
       "sha": "d8236748e9cf32128f61d8cbf6bb19780520523e",
       "date": "2026-11-24"
     },
+    "tools/audit/plan-range.sh": {
+      "sha": "0fcb19b2c1aaa76e3677d44458f663a80854ab51",
+      "date": "2026-12-24"
+    },
+    "tools/audit/wave1.sh": {
+      "sha": "60ed70102c18844481f29be4d2ce3665886f7a26",
+      "date": "2026-12-24"
+    },
+    "tools/audit/wave2-mechanical.sh": {
+      "sha": "349e334a77ea3b3550ef5607461bc6f336fbc787",
+      "date": "2026-12-24"
+    },
     "tools/build-collection.sh": {
       "sha": "f0510fa7642d3c51aa43c2e7022dffef92ee6302",
       "date": "2026-12-24"
@@ -1005,6 +1025,14 @@
       "sha": "43192a9fc89d64d47501777079cd3c35afc3db45",
       "date": "2026-12-24"
     },
+    "tools/check-merge-group-superseded.sh": {
+      "sha": "623640939d693aa95fc102205e73781a6e8011c7",
+      "date": "2026-12-24"
+    },
+    "tools/check-nightly-staleness.py": {
+      "sha": "5b839d00d4c9d501b0fe617cc993d61e8fdaeec9",
+      "date": "2026-12-24"
+    },
     "tools/check-pypi-storage.py": {
       "sha": "0b9338af495617ba437b95feda3d9519126bed7c",
       "date": "2026-09-18"
@@ -1017,9 +1045,49 @@
       "sha": "5bc7f0234724a953c4785b505b30beb20be9df6c",
       "date": "2026-12-24"
     },
+    "tools/ci-check-ansible-collection.sh": {
+      "sha": "1d3f755ebfa8831edc29909e3ec02ddd9c50452d",
+      "date": "2026-12-24"
+    },
+    "tools/ci-prune-reviews.sh": {
+      "sha": "3c00a9489c0b571bfdd0d1f1170344cfc33b44ff",
+      "date": "2026-12-24"
+    },
+    "tools/ci-test-ansible-role.sh": {
+      "sha": "cbd92e2275dccc909f59129ee81232a7bfda2e2a",
+      "date": "2026-12-24"
+    },
     "tools/create-ovirt-vnc-vm.py": {
       "sha": "ab5640046d9d6f4827e0e61db0dc16fdfe41c7dd",
       "date": "2026-08-15"
+    },
+    "tools/demo/install-docker.sh": {
+      "sha": "c4709f5b1f71e7fa1b72d7e219fa95b560d0b23d",
+      "date": "2026-12-24"
+    },
+    "tools/demo/lane-assert.sh": {
+      "sha": "f681a474f13f573eb696d706612cb84dcae08bc2",
+      "date": "2026-12-24"
+    },
+    "tools/demo/lane-up.sh": {
+      "sha": "fd2c23a68d72f9aa28ab548498b6ec0abfc1530e",
+      "date": "2026-12-24"
+    },
+    "tools/demo/pair-proxy.sh": {
+      "sha": "3dd61788e513d2b6c177ef1ce62b793f423f0820",
+      "date": "2026-12-24"
+    },
+    "tools/demo/probe-runner.sh": {
+      "sha": "96b4882cf9ab142196352c48de12547b1737a0a4",
+      "date": "2026-12-24"
+    },
+    "tools/demo/redact-artifacts.sh": {
+      "sha": "78f56099919a462cf1437f721aa2691f475bbc70",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/connect-proxy.py": {
+      "sha": "e2dd4b4c371e65b7ab96443e4bf804d59070049d",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/generate-tls.sh": {
       "sha": "b271b8113594b50f461ce653cca8252fe2270a47",
@@ -1033,25 +1101,77 @@
       "sha": "d800366551ac787c228b18f6b20da5e2708f7361",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/lane-up.sh": {
+      "sha": "b18895212e6dd48fdb4db51b57a789954fff761e",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/mock-grpc-server.py": {
+      "sha": "3d0a597a31cca4f646f85edc88dc65a75c55d045",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/probe-runner.sh": {
       "sha": "67882b8dba7a1e0229bb9b4ffe042fc4a6717f64",
       "date": "2026-08-15"
+    },
+    "tools/direct-qemu/qmp-client.py": {
+      "sha": "2cad9bf74033df419db6f52850ecacd8a8f32252",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/rebuild-sextant-qcow2.sh": {
+      "sha": "9f23fe2120eacfd4a163a234dbe0fca69d8e58c6",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-host-subject-checks.sh": {
+      "sha": "b4e0ac4ccc7791e631ce1cb9347f05078ed49e6a",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-loadtest.sh": {
+      "sha": "cfe312f2d426d63cb38456d2d7ae1cf105689049",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/run-scenario.sh": {
       "sha": "6b989adb040d27dc9ba49f765c0ae7881ac65f80",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/run-ticket-lock-test.sh": {
+      "sha": "0eee7afc63488e2394c48846c637454745ace517",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/run-tunnel-checks.sh": {
+      "sha": "c92c7ba96434e8f31786a58d6a266b38e61ae489",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/setup-mariadb.sh": {
       "sha": "4bb393d94ea62fb20cb8164171fdbebbb54ad30c",
       "date": "2026-08-15"
+    },
+    "tools/direct-qemu/smoke-client.py": {
+      "sha": "c29f535fd4e6c659a7b9a1656eeaab59465d992e",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/start-kerbside.sh": {
       "sha": "7b8048db87302f07ce6d81ce006d0c10827e847f",
       "date": "2026-08-15"
     },
+    "tools/direct-qemu/start-qemu.sh": {
+      "sha": "0d24d6af793794add41ad833b960ae9214d87c73",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/start-rust-proxy.sh": {
+      "sha": "071e64b859b0a90acb276aed849723f28e5a968a",
+      "date": "2026-12-24"
+    },
+    "tools/direct-qemu/verify-rust-proxy.sh": {
+      "sha": "d4baa7a1b6a9230066d393eb53bdebf42ac94016",
+      "date": "2026-12-24"
+    },
     "tools/direct-qemu/verify-terminate-live.sh": {
       "sha": "ad344ca4713fbee4c2139b3504ed1ae3ca88ab6e",
       "date": "2026-08-18"
+    },
+    "tools/direct-qemu/verify-ticket-rotation.sh": {
+      "sha": "e613ca14a2d7ac775a0037b7c6ff0d2749c3930d",
+      "date": "2026-12-24"
     },
     "tools/direct-qemu/wait-for-banner.sh": {
       "sha": "17c8a378a6a96c9c359eee505ee473f55a219f61",
@@ -1069,13 +1189,201 @@
       "sha": "e56d238dbdaa31490f83a34766e73e2361b0c5df",
       "date": "2026-08-18"
     },
+    "tools/lib/e2e.py": {
+      "sha": "3b2a7a771f616e4865dc84bfa86972de43b989ea",
+      "date": "2026-12-24"
+    },
+    "tools/lib/proxy-version.sh": {
+      "sha": "099f300739cee72684d937221d4237e2f3c92bac",
+      "date": "2026-12-24"
+    },
+    "tools/lib/ryll_client.py": {
+      "sha": "ca22aefaf5efe1165e4ec7661743d6ed9ccb73a8",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/README.md": {
+      "sha": "624029d80004f965c6f9178d0982ed877bfc264b",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/deploy-kerbside.sh": {
+      "sha": "0777616efb46911227780d34337059ac68fc8213",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/drive-console.py": {
+      "sha": "63473bc389a506115321067e7060b7ca30737800",
+      "date": "2026-12-24"
+    },
+    "tools/ovirt-e2e/gather-diagnostics.sh": {
+      "sha": "1ffdba4a55dc945ef3b0f40f436e36e1d7c53386",
+      "date": "2026-12-24"
+    },
     "tools/ovirt-e2e/gen-sources.py": {
       "sha": "c26f5d39cf2511577c68452925973be54f23a174",
       "date": "2026-08-18"
     },
+    "tools/ovirt-e2e/precache-image.py": {
+      "sha": "7860038ea3b193cca2c79cea91ac9e07322e095b",
+      "date": "2026-12-24"
+    },
     "tools/pin-indirect-dependencies.sh": {
       "sha": "241b462c281d6e33fa1d4023d15762a95d69112a",
       "date": "2026-08-06"
+    },
+    "tools/proxmox-e2e/README.md": {
+      "sha": "980b576eb2ad63b4f8ffff199aad8c08802e3b5b",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/account_commands.py": {
+      "sha": "3d5385e1d7888e8a2a35c2606035b206e515cf8e",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/check-privileges.py": {
+      "sha": "5c21c8f6c2e26ef2c04aa0d6dd9a87a7e75a88df",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/deploy-kerbside.sh": {
+      "sha": "c1ec733654a933d9a5ad09294a19070e8d1dcb5f",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/drive-console.py": {
+      "sha": "0954c37a5da9118ee733454a1f5c9248d60fc201",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/gen-sources.py": {
+      "sha": "8d95174187c0436170486b5fe9dc0802509618f7",
+      "date": "2026-12-24"
+    },
+    "tools/proxmox-e2e/prepare-node.sh": {
+      "sha": "e559ef8a0f1c9a5e1b257bb2510bb32662b3ed0d",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/.gitignore": {
+      "sha": "b68316d0329edc5b1a243dc0a7d3122bbae3f5e5",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/Cargo.toml": {
+      "sha": "2ddc9ce77e28593d1a1b5c46eea580b004d6e25a",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/Makefile": {
+      "sha": "10481c68a8644d90a142b8c17bba8e6cd0c5e259",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/lib.sh": {
+      "sha": "b1c0e19c79f38d3e0d2e9272e3661b2d504628ee",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/mutation-check.sh": {
+      "sha": "587d46b1c564aae9e0e1fa5cbcc33de4b3d5b955",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/run-bench.sh": {
+      "sha": "37a981549371308d6c268c8ac3243f830cfcbae5",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/main.rs": {
+      "sha": "fce8b261e3fe7c4844365292ffd72d7cdea36baf",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/nogso.rs": {
+      "sha": "33cb1deb63651e58612725efc0223b213a6368a1",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/quic.rs": {
+      "sha": "58422d7483a48d4d99741431b82f14f87c9a2f14",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/tcp.rs": {
+      "sha": "2177099421c539e2e12a7506212c9031591a668d",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/src/workload.rs": {
+      "sha": "8f5f68fa95686f792106782e4cbc8ff2fa9bb92c",
+      "date": "2026-12-24"
+    },
+    "tools/quic-bench/summarise.py": {
+      "sha": "2dc347a00dfcc168a5a1ff0a094f8b1f4ab384ac",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/README.md": {
+      "sha": "abb030fc4ffd4e3d4a1e003d0d20f68d783c1664",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/build-wheels.sh": {
+      "sha": "34ca180569d1132b6be5a43ac7728158b182ac30",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/check-unit-sandbox.py": {
+      "sha": "4bfeb0ca9b9ea7b9b1fc26089e5b50bb0c5beba9",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/deploy-profile.yml.j2": {
+      "sha": "8f161caa121f84385c541fd8bf108b2d23aba59f",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/drive-adversarial.py": {
+      "sha": "bb076c9c29ca0b75d62a5c185a650205291c3f0e",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/drive-happy-path.py": {
+      "sha": "4e097165614fee83b762cdb3e9353dbcbaa95179",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/gather-artifacts.sh": {
+      "sha": "77683019a79420f8239125684f694d1f38214a54",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/import-instance.sh": {
+      "sha": "59bc79c870c200852352ba997dadcd1a9d1e7cc6",
+      "date": "2026-12-24"
+    },
+    "tools/sf-e2e/prepare-drivers.sh": {
+      "sha": "0cded556aa4d2a19201b9a8799c92169ad84946c",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-andris.sh": {
+      "sha": "27aeea20ae1bfd725c902a0bcb2af9c362742fb9",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-guest.sh": {
+      "sha": "f7ab54bfeaac0a1104b6fdba4c8d65b940fe023d",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/build-ryll.sh": {
+      "sha": "e1db7b27f66a213ae9082850ddbfdddb37a55b71",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/capture-quality.py": {
+      "sha": "547fb1fc658f7a139d6d888235caf865f0a8473b",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/guest/keydraw.c": {
+      "sha": "965fb73c677049ede52ab32558efbfd65947da3f",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/keydraw-latency.py": {
+      "sha": "2e669d0b08d089c8a3290ea8cff103969a0147d9",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/quality.py": {
+      "sha": "8e5ca605d2f4e217ff5153c8e1177f92f4218714",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/quality.sh": {
+      "sha": "38fc4146bbfff7ef282452098055502ac055fc0c",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/run-matrix.sh": {
+      "sha": "8815904436b10f847daa5d2da8aea29ee63131bd",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/summarise.py": {
+      "sha": "8b2bccdfb120539823b07c4b1a2710a8428e41bd",
+      "date": "2026-12-24"
+    },
+    "tools/shaped-link/test_quality.py": {
+      "sha": "1124971756dc366389f7b275f102fa0af85da8fe",
+      "date": "2026-12-24"
     },
     "tools/test-ovirt-console.py": {
       "sha": "c3ee796b2c44079bcacd21fa166e104e9a3930b1",
