@@ -297,12 +297,40 @@
       "sha": "b1da250996f6b6a00f8e81503e1a8ae0e4146745",
       "date": "2026-12-23"
     },
+    "kerbside/api/templates/consoles.html": {
+      "sha": "253023b0b7ea046accd3d37049af23e5436c372c",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
       "date": "2026-11-28"
     },
+    "kerbside/api/templates/includes/csrf-token.html": {
+      "sha": "280fa433861dd0c8ffc5dd659e274dbfb7796c46",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/includes/poll.html": {
       "sha": "4eb39291170087c3e410b148fe94de871984d461",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/includes/two-step-terminate.html": {
+      "sha": "c8ba36e4ee1ab30b4d1732edfbed66dcadc68ace",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/includes/vv-download.html": {
+      "sha": "ae30ae2ad6438e8f775e54cff87a944507f13934",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/login.html": {
+      "sha": "323bc69e17f641d1c1259d8e6618c157c1e83110",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/sessions.html": {
+      "sha": "338ab905e42b8c099f1edb1b9f00d03168eb01b3",
+      "date": "2026-12-23"
+    },
+    "kerbside/api/templates/sources.html": {
+      "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
     },
     "kerbside/migrations/alembic.ini": {
