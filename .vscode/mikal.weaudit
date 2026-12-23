@@ -1074,6 +1074,138 @@
     {
       "path": "kerbside/util.py",
       "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/pyproject.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/Makefile",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/Dockerfile",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/Cargo.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/ackwindow.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/allowlist.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/backend.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/caps.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/limits.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/listen.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/main.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/metrics.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/policy.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/relay.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/rpc.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/session.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/tls.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/capture.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/decode.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/geometry.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/mod.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/pacing.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/switch.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/tests.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates/encode.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates/lossy.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates/mod.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates/shadow.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates/test_support.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode/updates",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src/transcode",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/src",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/.gitignore",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

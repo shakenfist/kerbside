@@ -817,6 +817,22 @@
       "sha": "49f11174012e04f354c3e0c1337c7d29cb38f628",
       "date": "2026-12-23"
     },
+    "rust/kerbside-proxy/.gitignore": {
+      "sha": "b68316d0329edc5b1a243dc0a7d3122bbae3f5e5",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Cargo.toml": {
+      "sha": "7e99c3738c7e73727afc89b352af7b18c10fd1b3",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Dockerfile": {
+      "sha": "178a36e152daaed04d021d502dbf025590a75d94",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Makefile": {
+      "sha": "66d67c674dbfb871eeafa90818917a6323b35b26",
+      "date": "2026-12-24"
+    },
     "rust/kerbside-proxy/README.md": {
       "sha": "e827f685f04ba9e4f951d6203f384be5db2bf918",
       "date": "2026-08-18"
@@ -824,6 +840,110 @@
     "rust/kerbside-proxy/build.rs": {
       "sha": "986a0e57e486d95869634f76d307579210f6d31e",
       "date": "2026-08-18"
+    },
+    "rust/kerbside-proxy/pyproject.toml": {
+      "sha": "3fa3ee3050c5237d28d1606ae1e9fe84bd7b83b9",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/ackwindow.rs": {
+      "sha": "4aa9b2493a235684efea37750385b3b68a490a84",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/allowlist.rs": {
+      "sha": "fc5543f3f2ddfd7e954b673fe88960b72aa526d8",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/backend.rs": {
+      "sha": "6fb7e7baf7fdd3843e6a663cf763a9e55b109bc6",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/caps.rs": {
+      "sha": "bab521049d8022b27b970a8585a0ec34303c52b0",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/limits.rs": {
+      "sha": "92838869c76d9ed41e8da8be8134f5df25115358",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/listen.rs": {
+      "sha": "301964bf0c8a679b980505afea061716f2ef295e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/main.rs": {
+      "sha": "43b7436568a5b01e2f56193294970987ab94652f",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/metrics.rs": {
+      "sha": "3c55d7f5ff82f1854da16503002da2580cd3a070",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/policy.rs": {
+      "sha": "7992e9832ffc698709e7324122d56c55d6d56f6b",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/relay.rs": {
+      "sha": "770ae9ebdf8144bfa5831b726abee4a9959e2d4f",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/rpc.rs": {
+      "sha": "7a86e06851e05a88892cc51eb408f2d9d90bdde6",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/session.rs": {
+      "sha": "0e1d3cc6412940fe9d26d28a43e033424bb235f3",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/tls.rs": {
+      "sha": "8031f468a9b7dd85d30a692faeb7fdaad8fb2ca4",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/capture.rs": {
+      "sha": "371ec23cd59cb81eb399ebf04f6eef82fe438ce7",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/decode.rs": {
+      "sha": "90c5dc15b49f53ff6be22be2799b4f6762264c34",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/geometry.rs": {
+      "sha": "417bdd213834ed676cddca4384ee47190f807d2e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/mod.rs": {
+      "sha": "fc0cac898f1dcbc08c2441cbaafaa08610e683b0",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/pacing.rs": {
+      "sha": "67970aa55ddfd17da6d57b7e7a3680cc7d1d2d96",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/switch.rs": {
+      "sha": "730ac8df44aa5c6ce3be0065062b3366ca72a33a",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/tests.rs": {
+      "sha": "95ab841f67f193b3b656ada594a116ab4dd2663b",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/encode.rs": {
+      "sha": "acf9d269e3da579261e2f5c3a86a6b6c671fef9e",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/lossy.rs": {
+      "sha": "1ad7122ba22696d3a2c12a54f0bf82020527c68d",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/mod.rs": {
+      "sha": "7a3d8379a5bf67e08457f1800c42c015169df57c",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/shadow.rs": {
+      "sha": "b19d89b651e0506086e49543a73569adf58ebffd",
+      "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/src/transcode/updates/test_support.rs": {
+      "sha": "f398e4c6cac78c2c969688ddf9ec2749c6827a72",
+      "date": "2026-12-24"
     },
     "tempest-plugin/README.md": {
       "sha": "bf3b673319f7f3de52865fc648bd112d0ff384ff",
