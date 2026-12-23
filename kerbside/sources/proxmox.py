@@ -276,11 +276,12 @@ class ProxmoxSource(base.BaseSource):
         None means the node answered and has no such certificate. A request
         which fails is raised.
         """
+        log = LOG.with_fields({'source': self.args['source'], 'node': node})
         try:
             certificates = self._get('/nodes/%s/certificates/info' % node)
         except API_ERRORS as e:
-            fields = dict(_failure(e), source=self.args['source'], node=node)
-            LOG.with_fields(fields).warning('Could not list the certificates of a node')
+            log.with_fields(_failure(e)).warning(
+                'Could not list the certificates of a node')
             raise
 
         for certificate in certificates or []:
@@ -289,7 +290,7 @@ class ProxmoxSource(base.BaseSource):
                     certificate.get('subject')):
                 return spice_host_subject(certificate['subject'])
 
-        LOG.with_fields({'source': self.args['source'], 'node': node}).warning(
+        log.warning(
             'Ignoring consoles on a node with no %s subject' % NODE_CERTIFICATE)
         return None
 

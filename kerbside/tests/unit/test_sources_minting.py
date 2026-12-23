@@ -117,6 +117,10 @@ class MintWithDeadlineTestCase(testtools.TestCase):
         logged = repr(mock_log.mock_calls)
         self.assertIn('OSError', logged)
         self.assertNotIn('ca file already gone', logged)
+        # The worker logs through its caller's logger, so the line names
+        # the source as well as the console.
+        mock_log.with_fields.assert_called_once_with(
+            {'source': 'src', 'uuid': 'u'})
 
     def test_the_deadline_abandons_a_stuck_worker(self):
         release = threading.Event()

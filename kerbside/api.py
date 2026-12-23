@@ -952,6 +952,7 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
 
         if not c:
             return sf_api.error(404, 'console not found')
+        log = LOG.with_fields({'source': c['source'], 'uuid': c['uuid']})
 
         s = db.get_source(source)
         if not s:
@@ -994,8 +995,7 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
         # both. Refuse before a ticket is minted for it.
         if not (c['hypervisor'] or c['hypervisor_ip']) or \
                 not (c['insecure_port'] or c['secure_port']):
-            LOG.with_fields({'source': source, 'uuid': uuid}).warning(
-                'Refused direct console with no connect target')
+            log.warning('Refused direct console with no connect target')
             return sf_api.error(409, 'console has no direct connect target')
 
         # Before the mint below: minting replaces the console's SPICE
@@ -1041,11 +1041,8 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
             except Exception as e:
                 # The class name only: an API client's exception can
                 # quote the request or response it failed on.
-                LOG.with_fields({
-                    'source': c['source'],
-                    'uuid': c['uuid'],
-                    'error': type(e).__name__
-                    }).warning('Console ticket mint failed')
+                log.with_fields({'error': type(e).__name__}).warning(
+                    'Console ticket mint failed')
                 return sf_api.error(502, 'console ticket unavailable')
         else:
             ticket = ''
@@ -1060,12 +1057,7 @@ class ConsolesDirectVirtViewer(sf_api.Resource):
         # kilobyte PEM, and this line is emitted on every request.
         # Naming the fields also keeps the line stable if
         # SOURCE_PUBLIC_FIELDS or CONSOLE_PUBLIC_FIELDS grows later.
-        LOG.with_fields({
-            'source': c['source'],
-            'uuid': c['uuid'],
-            'hypervisor': c['hypervisor'],
-            'type': s['type']
-            }).info(
+        log.with_fields({'hypervisor': c['hypervisor'], 'type': s['type']}).info(
             'Providing virt-viewer direct configuration for console')
         db.add_audit_event(
             source, uuid, None, None, None, None,
