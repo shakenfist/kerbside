@@ -1050,6 +1050,20 @@ and the publishing jobs, and only builds and checks the packages. The
 one-time setup, and how to verify a release, are in
 [`RELEASE-SETUP.md`](https://github.com/shakenfist/kerbside/blob/develop/RELEASE-SETUP.md).
 
+## Scripts in tools/
+
+[`tools/README.md`](https://github.com/shakenfist/kerbside/blob/develop/tools/README.md)
+lists every script in `tools/` with what it is for and what runs it.
+`kerbside/tests/unit/tools/test_tools_index.py` holds the list to the
+directory, in both directions, so a new script needs a row and a removed
+one takes its row with it.
+
+Shell which more than one script needs lives in `tools/lib/`, and
+`kerbside/tests/unit/tools/test_shell_libs.py` runs those functions and
+refuses a second copy in the scripts which source them. The scripts at
+the top level of `tools/` are found there by path from outside this
+repository, so they cannot move without a change on the other side.
+
 ## Source file size
 
 Every tracked source file over 1,500 lines is listed in

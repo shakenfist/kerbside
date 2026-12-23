@@ -28,6 +28,7 @@ traffic relay.
 | What are the database tables? | [`docs/schema.md`](docs/schema.md) |
 | How do console sources work? | [`docs/console-sources.md`](docs/console-sources.md) |
 | How does the SPICE protocol work? | [`docs/spice/protocol-overview.md`](docs/spice/protocol-overview.md) |
+| What is each script in `tools/` for, and what runs it? | [`tools/README.md`](tools/README.md) |
 | How do I audit a change before pushing? | [`PUSH-AUDIT.md`](PUSH-AUDIT.md) |
 | How do I review and merge a pull request from a fork? | [`MERGE-TEMPLATE.md`](MERGE-TEMPLATE.md) |
 
@@ -257,6 +258,11 @@ https://www.spice-space.org/spice-protocol.html.
   `kerbside/tests/unit/kerbside/`; tests of `tools/`, the workflows and
   other development or CI machinery go in `kerbside/tests/unit/tools/`.
   See "Running the test suite" in [`docs/testing.md`](docs/testing.md).
+- A new script in `tools/` goes in the directory for its job, uses
+  `tools/lib/` rather than copying from a neighbour, and gets a row in
+  [`tools/README.md`](tools/README.md); a unit test refuses one without.
+  The scripts at the top level are found there by path from outside this
+  repository, so do not move them.
 - A source file over 1,500 lines is listed in
   `tools/source-size-baseline` with its length and may not grow past
   it: growing one, or pushing a new file over the line, means editing
