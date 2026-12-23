@@ -4,18 +4,16 @@
 #            [check arguments ...]
 #
 # Run tools/check-nightly-staleness.py for nightly-watchdog.yml, keep
-# its report, and turn its verdict into the step outputs the filing jobs
-# key on. Any further arguments are passed through to the check, which
-# is what lets this be tested against a fixture (--input-file, --now)
-# rather than against a stub of itself.
+# its report, and turn its verdict into the step outputs the filing and
+# closing jobs key on. Further arguments pass through to the check,
+# which is what lets this be tested against a fixture, not a stub.
 #
 # This is a script and not a `run:` block for the reason AGENTS.md
-# gives, and for the reason tools/file-stale-nightly-issues.sh gives:
-# shell in YAML cannot be tested, and for a watchdog whose entire job is
-# to be noticed, the parsing between the check and the issue filer is
-# not a part to leave unexercised. A report format change that broke the
-# STALE_LANES extraction would otherwise show up only as a filing job
-# that never ran -- silence, from the thing that exists to end silence.
+# gives: shell in YAML cannot be tested, and for a watchdog whose entire
+# job is to be noticed, the parsing between the check and the issues is
+# not a part to leave unexercised. A format change that broke the
+# STALE_LANES extraction would show up only as a filing job that never
+# ran -- silence, from the thing that exists to end it.
 #
 # The exit contract, which is the check's and is deliberately not
 # flattened here:
@@ -23,7 +21,9 @@
 #   0  every lane is fresh, or at least one is stale. Both are
 #      successful runs of a working watchdog, and `stale` says which.
 #      A stale lane must not fail this job: the filing job keys on the
-#      output, and broken_monitor keys on failure().
+#      output and broken_monitor keys on failure(). `recovered_lanes`
+#      is set either way; one stale lane does not keep another's issue
+#      open.
 #   2+ the check could not reach a verdict at all. Fail loudly, file
 #      nothing about any lane.
 
@@ -55,7 +55,7 @@ fi
 # that run -- was uploaded empty, and the one thing worth reading was
 # only in the step log. tee still passes it through to the log, so
 # nothing is lost there. A verdict run writes nothing to stderr (the
-# check captures gh's), so the report's machine-readable last two lines
+# check captures gh's), so the report's machine-readable last three lines
 # are unaffected -- and the extraction below refuses a report whose
 # markers have gone missing rather than reading past them.
 set +e
@@ -70,11 +70,15 @@ case "${status}" in
        exit "${status}" ;;
 esac
 
-# The check's last two lines, so the filing job does not parse the
-# report's prose. Both are always printed, so an empty value is a
+# The check's last three lines, so the filing job does not parse the
+# report's prose. All are always printed, so an empty value is a
 # positive "no stale lanes" rather than a line that failed to match.
 # STALE_CRON_LANES is a subset of STALE_LANES and chooses the issue's
 # triage advice; the anchored patterns keep the two apart.
+# RECOVERED_LANES is disjoint from STALE_LANES and drives the closing
+# job, which is why it is read here and not inferred from `stale`: "no
+# lane is stale" and "a lane has gone green again" are different
+# verdicts, and only the second should close an issue.
 emit() {
     local key="$1"
     local marker="$2"
@@ -127,3 +131,4 @@ emit() {
 
 emit lanes STALE_LANES
 emit cron_lanes STALE_CRON_LANES
+emit recovered_lanes RECOVERED_LANES

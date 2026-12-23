@@ -67,6 +67,11 @@ PASSWORD_FILE="${WORKDIR}/new-spice-password"
 SMOKE_LOG="${WORKDIR}/smoke-client.log"
 SETTLE_SECONDS="${SETTLE_SECONDS:-10}"
 REFUSAL_DEADLINE="${REFUSAL_DEADLINE:-30}"
+# How long qemu's channel set must hold still before it is the
+# baseline, and how long to wait for that. ryll's channels arrive about
+# a tenth of a second apart, so three seconds is many gaps wide.
+BASELINE_SETTLE_SECONDS="${BASELINE_SETTLE_SECONDS:-3}"
+BASELINE_DEADLINE="${BASELINE_DEADLINE:-60}"
 
 # The proxy's log line for a failed backend leg, and the SPICE link error
 # qemu answers a wrong or expired ticket with (rust/kerbside-proxy/src/
@@ -211,12 +216,20 @@ fi
 JWT_TOKEN="$(cat "${TOKEN_FILE}")"
 VV_URL="http://127.0.0.1:${API_PORT}/console/proxy/${CONSOLE_SOURCE}/${CONSOLE_UUID}/console.vv"
 
-# Wait for the display before taking the baseline, so the baseline holds
-# every channel ryll opens.
+# A live display is not a complete channel set: ryll opens webdav and
+# inputs after the display can draw, so a baseline taken here holds a
+# prefix of the session and assert_session_up reads the two late
+# arrivals as channels having changed (#870). Weakening that comparison
+# to a subset is the wrong answer -- it would stop the assertion
+# noticing a channel qemu did drop, which is the property under test --
+# so wait for the set to stop changing before recording it.
 if ! python3 "${SCRIPT_DIR}/smoke-client.py" "${RYLL_SOCK}" 2>&1 | tee -a "${SMOKE_LOG}"; then
     fail "the first session never reported a display"
 fi
-BASELINE_CHANNELS="$(qmp spice-channels)" || fail "query-spice failed"
+BASELINE_CHANNELS="$(qmp spice-channels \
+    --settle-for "${BASELINE_SETTLE_SECONDS}" \
+    --settle-deadline "${BASELINE_DEADLINE}")" \
+    || fail "qemu's SPICE channel set never settled; see the error above"
 if [ -z "${BASELINE_CHANNELS}" ]; then
     fail "qemu lists no SPICE channels for the connected session"
 fi

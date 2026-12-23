@@ -12,17 +12,23 @@ Subcommands:
       QMP expire_password with protocol spice. TIME is anything qemu
       accepts: 'now', 'never', '+SECONDS' or an absolute epoch time.
 
-  spice-channels
+  spice-channels [--settle-for SECONDS [--settle-deadline SECONDS]]
       QMP query-spice, printing one line per SPICE channel qemu holds
       open, sorted: 'connection-id channel-type channel-id host:port'.
       The client-side host and port identify the TCP connection, so two
       snapshots that print the same lines describe the same connections.
 
+      --settle-for waits until the set has been unchanged for that long
+      before printing it, which is what a caller comparing a later
+      snapshot against this one needs: a client opens its channels one
+      at a time, so the set a session ends up with is not the set it
+      has the moment it can draw.
+
 A password is only ever read from a file and sent to qemu. It is never
 printed, and neither is a request that carries one.
 
-Exits 0 on success, 1 when qemu answers a command with an error, and 2
-on a socket or protocol error.
+Exits 0 on success, 1 when qemu answers a command with an error or the
+channel set never settles, and 2 on a socket or protocol error.
 
 References:
   - qemu/qapi/ui.json (set_password, expire_password, query-spice)
@@ -37,10 +43,15 @@ import argparse
 import json
 import socket
 import sys
+import time
 
 
 class QMPError(Exception):
     """qemu answered a command with an error object."""
+
+
+class ChannelsNotSettled(QMPError):
+    """qemu answered, but the SPICE channel set never held still."""
 
 
 class QMPClient:
@@ -124,8 +135,49 @@ def format_channels(info: dict) -> list:
     return sorted(lines)
 
 
+def settled_channels(qmp, settle_for, deadline, interval=0.5,
+                     now=time.monotonic, sleep=time.sleep) -> list:
+    """The channel set once it has held still for settle_for seconds.
+
+    A SPICE client opens its channels one by one, and not all of them
+    before it can draw: ryll brings up webdav and inputs after the
+    display is live. A caller that records the set as its baseline the
+    moment a session works therefore records a prefix of it, and every
+    later arrival reads as the session having changed.
+
+    Unchanged is measured from the second of two equal polls, so the
+    wait is at least settle_for and at most one interval longer. An
+    empty set never counts as settled: qemu lists no channels before
+    the first one links, and that is a session still arriving rather
+    than one that has stopped changing.
+    """
+    started = now()
+    previous = None
+    stable_since = None
+    while True:
+        current = format_channels(qmp.execute('query-spice'))
+        if current and current == previous:
+            if stable_since is None:
+                stable_since = now()
+            if now() - stable_since >= settle_for:
+                return current
+        else:
+            stable_since = None
+        if now() - started >= deadline:
+            raise ChannelsNotSettled(
+                'qemu\'s SPICE channel set did not hold still for %gs within '
+                '%gs; it last held %d channel(s)'
+                % (settle_for, deadline, len(current)))
+        previous = current
+        sleep(interval)
+
+
 def spice_channels(qmp: QMPClient, args: argparse.Namespace) -> None:
-    for line in format_channels(qmp.execute('query-spice')):
+    if args.settle_for:
+        lines = settled_channels(qmp, args.settle_for, args.settle_deadline)
+    else:
+        lines = format_channels(qmp.execute('query-spice'))
+    for line in lines:
         print(line)
 
 
@@ -145,6 +197,10 @@ def _parse_args(argv=None) -> argparse.Namespace:
     p.set_defaults(func=expire_spice_password)
 
     p = sub.add_parser('spice-channels', help='List the SPICE channels qemu holds open')
+    p.add_argument('--settle-for', type=float, default=0.0, metavar='SECONDS',
+                   help='Wait until the channel set has been unchanged this long')
+    p.add_argument('--settle-deadline', type=float, default=60.0, metavar='SECONDS',
+                   help='Give up waiting for --settle-for after this long (default 60; ignored without --settle-for)')
     p.set_defaults(func=spice_channels)
 
     return parser.parse_args(argv)
@@ -160,6 +216,9 @@ def main(argv=None) -> int:
 
     try:
         args.func(qmp, args)
+    except ChannelsNotSettled as exc:
+        print('[qmp] ERROR: %s: %s' % (args.command, exc), file=sys.stderr)
+        return 1
     except QMPError as exc:
         print('[qmp] ERROR: %s refused: %s' % (args.command, exc), file=sys.stderr)
         return 1

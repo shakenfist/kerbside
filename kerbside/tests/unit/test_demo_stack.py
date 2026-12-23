@@ -316,3 +316,66 @@ class DemoStackCouplingTestCase(testtools.TestCase):
             console.group(1), page,
             'docs/installation.md quotes a console uuid that '
             'demo/sources.yaml no longer defines')
+
+    def test_the_lane_asks_the_entrypoint_s_own_capability_question(self):
+        """The lane's expectation must follow what the entrypoint did.
+
+        demo/entrypoint.sh generates the local administrator's password
+        only when the installed kerbside carries the command that can
+        hash one. Its guard is a conjunction: no hash file yet, and
+        the command exists. The probe here matches the second half;
+        the first only suppresses regeneration over an existing state
+        volume, which a lane run never has (lane-up.sh builds fresh
+        ones). lane-assert.sh asserting its own guess
+        instead is what made every nightly run red from #863 to #867:
+        the nightly installs a release, the release had no such
+        command, and the lane called the absence a failure. The two
+        must ask the same question of the same binary, or the lane is
+        back to guessing.
+        """
+        entrypoint = _require('demo', 'entrypoint.sh')
+        lane = _require('tools', 'demo', 'lane-assert.sh')
+
+        probe = 'kerbside auth hash-password --help > /dev/null 2>&1'
+        self.assertIn(
+            probe, entrypoint,
+            'demo/entrypoint.sh no longer decides on %r, so '
+            'tools/demo/lane-assert.sh is asserting against a rule that '
+            'has moved' % probe)
+        self.assertIn(
+            probe, lane,
+            'tools/demo/lane-assert.sh must decide with the same probe '
+            'demo/entrypoint.sh generates on, not with an assumption '
+            'about which build the lane got')
+
+    def test_the_lane_and_lane_up_default_the_source_the_same_way(self):
+        """A hand run must assert against the image it just built.
+
+        lane-up.sh defaults KERBSIDE_SOURCE, builds on it, and exports
+        it; lane-assert.sh reads it to know the one case where the
+        capability probe's answer is known in advance. Two different
+        defaults would make a hand run assert the released behaviour of
+        a checkout build, or the reverse -- and since the probe would
+        then disagree with the cross-check, the symptom would be a
+        failure blaming the image.
+        """
+        up = _require('tools', 'demo', 'lane-up.sh')
+        lane = _require('tools', 'demo', 'lane-assert.sh')
+
+        up_default = re.search(
+            r'KERBSIDE_SOURCE="\$\{KERBSIDE_SOURCE:-([^}"]+)\}"', up)
+        self.assertIsNotNone(
+            up_default,
+            'tools/demo/lane-up.sh no longer defaults KERBSIDE_SOURCE in '
+            'the form this test reads')
+        lane_default = re.search(
+            r'"\$\{KERBSIDE_SOURCE:-([^}"]+)\}"', lane)
+        self.assertIsNotNone(
+            lane_default,
+            'tools/demo/lane-assert.sh should read '
+            '${KERBSIDE_SOURCE:-...} rather than assume a build')
+        self.assertEqual(
+            up_default.group(1), lane_default.group(1),
+            'tools/demo/lane-up.sh builds %r by default and '
+            'tools/demo/lane-assert.sh asserts against %r'
+            % (up_default.group(1), lane_default.group(1)))

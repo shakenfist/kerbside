@@ -8,7 +8,7 @@
 #   2. ryll opens a real SPICE session over the TLS port.
 #   3. The backend disappearing produces a bounded failure, not a hang.
 #   4. `kerbside demo token` refuses a non-static source list.
-#   5. The local administrator logs in, and a wrong password does not.
+#   5. Local login behaves as the image's kerbside can.
 #
 # 3 to 5 make this more than a smoke test. A proxy that hangs when its
 # backend vanishes is a real defect, and this is the cheapest lane to
@@ -434,21 +434,70 @@ fi
 # ── 5. The local administrator logs in ───────────────────────────────
 
 echo "[lane-assert] Logging in as the local administrator"
-# The lane builds this checkout, which has local login, so a missing
-# password file means the entrypoint skipped it: that is a failure here,
-# not the released-build case the entrypoint tolerates.
+# demo/entrypoint.sh generates the password only where the installed
+# kerbside carries `auth hash-password`, and the nightly run installs a
+# release on purpose (demo-compose.yml's two modes), which until the
+# first release after local login has no such command and so no local
+# account at all. So ask the container with the entrypoint's own
+# predicate and assert the half that applies. Both halves assert
+# something, so neither is a pass by default, and the release that does
+# carry the command is asserted the positive way with no edit here.
+# A probe that must always succeed comes first: a failing exec reads the
+# same as a missing command, and on the release build the /src
+# cross-check below does not apply to catch it.
+if ! docker compose exec -T kerbside kerbside --help > /dev/null 2>&1; then
+    bad 'cannot exec into the kerbside container'
+fi
+if docker compose exec -T kerbside \
+        kerbside auth hash-password --help > /dev/null 2>&1; then
+    LOCAL_LOGIN=yes
+else
+    LOCAL_LOGIN=no
+fi
+echo "[lane-assert] the image's kerbside has local login: ${LOCAL_LOGIN}"
+
+# The one case where the answer is known without the probe: a /src build
+# is this checkout, which has the command. Without this, a probe broken
+# by anything else -- an exec that cannot start at all -- would read as
+# a release and take the no-local-login path, passing while asserting
+# nothing. The default matches lane-up.sh's, so a hand run agrees with
+# the image it built.
+if [ "${KERBSIDE_SOURCE:-/src}" = '/src' ] && [ "${LOCAL_LOGIN}" = 'no' ]; then
+    bad 'a /src build has no auth hash-password command'
+fi
+
 ADMIN_PASSWORD="$(docker compose exec -T kerbside \
     cat /var/lib/kerbside-demo/admin-password.txt 2> /dev/null || true)"
-if [ -z "${ADMIN_PASSWORD}" ]; then
+
+# The password is hex from openssl rand, so it needs no JSON escaping.
+login_status() {
+    curl --silent --output /dev/null --write-out '%{http_code}' \
+        --header 'Content-Type: application/json' \
+        --data "{\"username\": \"admin\", \"password\": \"$1\"}" \
+        "http://127.0.0.1:${KERBSIDE_DEMO_HOST_API_PORT:-13002}/auth"
+}
+
+if [ "${LOCAL_LOGIN}" = 'no' ]; then
+    if [ -z "${ADMIN_PASSWORD}" ]; then
+        ok 'a kerbside without local login generated no administrator password'
+    else
+        bad 'a kerbside without local login generated an administrator password'
+    fi
+    # Any real HTTP refusal: which one a release gives ("admin" is no
+    # Keystone user in this stack either) is that release's business, but
+    # 000 means curl never got an answer, which refuses nothing.
+    login_result="$(login_status 'any-password')"
+    case "${login_result}" in
+        4??|5??)
+            ok 'a kerbside without local login refused the local administrator' ;;
+        200)
+            bad 'a kerbside without local login logged the local administrator in' ;;
+        *)
+            bad "a kerbside without local login gave no HTTP answer (got ${login_result})" ;;
+    esac
+elif [ -z "${ADMIN_PASSWORD}" ]; then
     bad 'the demo generated no local administrator password'
 else
-    # The password is hex from openssl rand, so it needs no JSON escaping.
-    login_status() {
-        curl --silent --output /dev/null --write-out '%{http_code}' \
-            --header 'Content-Type: application/json' \
-            --data "{\"username\": \"admin\", \"password\": \"$1\"}" \
-            "http://127.0.0.1:${KERBSIDE_DEMO_HOST_API_PORT:-13002}/auth"
-    }
     if [ "$(login_status "${ADMIN_PASSWORD}")" = '200' ]; then
         ok 'the local administrator logged in'
     else

@@ -23,6 +23,10 @@
     "exposure": "READS_PR_CODE",
     "reason": "Checks out the branch so a pinned dorny/paths-filter can read the diff, then echoes the filter's output. Nothing from the checkout executes."
   },
+  "functional-tests.yml:queue_freshness": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Runs tools/check-merge-group-superseded.sh from the checkout on the static runner with a contents: read token. The script only compares two shas, and off the merge queue it answers without asking GitHub anything, but the script itself is the branch's copy. It cannot be guarded, because a skipped job skips the four dependents that gate the pull request and would leave a fork's with no verdict; the mitigation is that a fork's run waits for approval (kerbside#797)."
+  },
   "functional-tests.yml:credential_scan": {
     "exposure": "RUNS_PR_CODE",
     "reason": "Installs a version-pinned, sha256-checked gitleaks binary, then runs tools/gitleaks-scan.sh from the checkout against the checkout's .gitleaks.toml. The binary is the base branch's choice, but the driver script and the rules it applies are the branch's. Unguarded; a fork's run waits for approval."

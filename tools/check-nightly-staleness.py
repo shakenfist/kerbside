@@ -49,13 +49,19 @@ reached `in_progress`, or reached `completed` with a conclusion that
 means the lane's own jobs ran: see UNRUN_CONCLUSIONS, and note which
 direction it errs in.
 
-The report's last two lines are machine-readable: `STALE_LANES=` is the
-lanes to file about, and `STALE_CRON_LANES=` is the subset of those
+The report's last three lines are machine-readable: `STALE_LANES=` is
+the lanes to file about, `STALE_CRON_LANES=` is the subset of those
 whose schedule lives in this repository rather than in the conductor's
-target list. The second exists because the triage advice differs and
-sending a demo-compose triager to a target list that does not carry the
-lane is worse than saying nothing; see
+target list, and `RECOVERED_LANES=` is the lanes whose newest run both
+happened recently and succeeded. The second exists because the triage
+advice differs and sending a demo-compose triager to a target list that
+does not carry the lane is worse than saying nothing; see
 tools/file-nightly-failure-issue.sh's --dispatch.
+
+A lane is recovered only when its run is both fresh and a success, so
+it is never stale and recovered in the same report. That half exists
+because nothing else closes a tracking issue once the lane is green,
+and the release gate in docs/development.md greps for those titles.
 
 Usage:
     tools/check-nightly-staleness.py [--max-age-hours N]
@@ -117,24 +123,29 @@ LANES = [
         'workflow': 'functional-tests.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['oVirt', 'OpenStack'],
+        'jobs': {'oVirt': 'oVirt 4.5 on Rocky 8',
+                 'OpenStack': 'OpenStack via Kolla-Ansible master on Debian 13'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'proxmox-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['proxmox'],
+        'jobs': {'proxmox': 'Proxmox VE end to end'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'direct-qemu-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['direct-qemu'],
+        'jobs': {'direct-qemu': 'direct-qemu-lane'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'sf-e2e-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['sf-e2e'],
+        'jobs': {'sf-e2e': 'sf-e2e'},
         'dispatch': 'conductor',
     },
     # The one lane with a cron of its own, and the one that needs two
@@ -163,6 +174,7 @@ LANES = [
         'workflow': 'demo-compose.yml',
         'events': ['schedule', 'workflow_dispatch'],
         'lanes': ['demo-compose'],
+        'jobs': {'demo-compose': 'compose up / SPICE session / negative cases'},
         'dispatch': 'cron',
     },
 ]
@@ -293,7 +305,7 @@ def _fetch_runs_for_event(workflow, event):
         '--branch', 'develop',
         '--event', event,
         '--limit', str(RUN_LIMIT),
-        '--json', 'event,status,conclusion,createdAt,url',
+        '--json', 'event,status,conclusion,createdAt,url,databaseId',
     ]
     try:
         completed = subprocess.run(
@@ -319,6 +331,37 @@ def _fetch_runs_for_event(workflow, event):
             'gh run list returned %s, not a list, for %s (%s)'
             % (type(runs).__name__, workflow, event))
     return runs
+
+
+def fetch_jobs(run_id):
+    """The (name, conclusion) of each job of one run, or [] if gh cannot say.
+
+    An empty answer recovers nothing, which is the safe direction.
+    """
+    try:
+        completed = subprocess.run(
+            ['gh', 'run', 'view', str(run_id), '--json', 'jobs'],
+            capture_output=True, text=True, timeout=120)
+        if completed.returncode != 0:
+            return []
+        return [(job.get('name'), job.get('conclusion'))
+                for job in json.loads(completed.stdout).get('jobs', [])]
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+        return []
+
+
+def lanes_that_ran_green(entry, run):
+    """The lanes of this entry with a successful job in this run.
+
+    A run's own conclusion cannot say this: a dispatch which selects one
+    target skips the others' jobs and still concludes `success`.
+    A run dict may carry `jobs` ahead of time (the fixtures do).
+    """
+    jobs = run.get('jobs')
+    if jobs is None:
+        jobs = fetch_jobs(run.get('databaseId'))
+    succeeded = {name for name, conclusion in jobs if conclusion == 'success'}
+    return [lane for lane in entry['lanes'] if entry['jobs'][lane] in succeeded]
 
 
 def run_actually_ran(run):
@@ -355,7 +398,7 @@ def newest_qualifying_run(runs, events):
 
 
 def build_report(entries, runs_by_workflow, now, max_age_hours):
-    """Return (report text, stale lane names).
+    """Return (report text, stale lane names, recovered lane names).
 
     One line per workflow, so the report says what the verdict was
     measured from rather than only what it was.
@@ -376,6 +419,7 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
              '']
     stale = []
     cron_stale = []
+    recovered = []
 
     def mark(entry):
         stale.extend(entry['lanes'])
@@ -396,6 +440,14 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
         verdict = 'STALE  ' if age > max_age_hours else 'fresh  '
         if age > max_age_hours:
             mark(entry)
+        elif run.get('conclusion') == 'success':
+            # Fresh and green: the lane is covering develop again, so
+            # whatever its tracking issue says about coverage having
+            # stopped is now out of date. The run must have succeeded
+            # and the lane's own job must have run green in it. A run
+            # red for either lane of a shared workflow leaves both
+            # issues open.
+            recovered.extend(lanes_that_ran_green(entry, run))
         lines.append(
             '%-32s %s %5.1fh ago  %s (%s)'
             % (workflow, verdict, age, run.get('conclusion') or run['status'],
@@ -419,7 +471,12 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
     # disagree about whether a lane is stale.
     lines.append('STALE_LANES=%s' % ' '.join(stale))
     lines.append('STALE_CRON_LANES=%s' % ' '.join(cron_stale))
-    return '\n'.join(lines), stale
+    # Disjoint from STALE_LANES by construction, since a lane is
+    # recovered only on a run that is both fresh and a success. Keeping
+    # it a third line rather than an inverted reading of the first is
+    # what lets "nothing to close" and "nothing to file" be told apart.
+    lines.append('RECOVERED_LANES=%s' % ' '.join(recovered))
+    return '\n'.join(lines), stale, recovered
 
 
 def load_runs(args):
@@ -451,7 +508,7 @@ def main():
         now = (parse_timestamp(args.now) if args.now
                else datetime.datetime.now(datetime.timezone.utc))
         runs_by_workflow = load_runs(args)
-        report, stale = build_report(
+        report, stale, _recovered = build_report(
             LANES, runs_by_workflow, now, args.max_age_hours)
     except Exception as exc:
         fail('FAIL: unexpected error producing the report: %r' % exc)

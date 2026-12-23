@@ -26,6 +26,7 @@ _ROOT = _repo_root()
 _FILER = 'tools/file-nightly-failure-issue.sh'
 
 _STALE_FILER = 'tools/file-stale-nightly-issues.sh'
+_CLOSE_LOOP = 'tools/close-nightly-failure-issues.sh'
 
 _RUN_SCRIPT = 'tools/run-nightly-staleness-check.sh'
 
@@ -94,7 +95,8 @@ class StalenessVerdictTestCase(testtools.TestCase):
                 entry['workflow'],
                 [{'event': entry['events'][0], 'status': 'completed',
                   'conclusion': 'success', 'createdAt': _hours_before(1),
-                  'url': 'https://example.invalid/1'}])
+                  'url': 'https://example.invalid/1',
+                  'jobs': [[job, 'success'] for job in entry['jobs'].values()]}])
         return datum
 
     def test_every_lane_fresh_exits_clear(self):
@@ -334,6 +336,88 @@ class StalenessVerdictTestCase(testtools.TestCase):
                  'url': 'https://example.invalid/new'}]}))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
+    def test_a_fresh_green_lane_is_recovered(self):
+        """The closing half of the mechanism, missing until #713.
+
+        Every tracking issue asks its reader to close it when the lane
+        is green again, and nothing did, so docs/development.md's
+        release gate went on being held by lanes that had recovered.
+        """
+        result = _run(self._all_lanes())
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn(
+            'RECOVERED_LANES=oVirt OpenStack proxmox direct-qemu sf-e2e '
+            'demo-compose', result.stdout)
+
+    def test_a_green_run_whose_lane_job_was_skipped_recovers_nothing(self):
+        """A single-target dispatch concludes success with the other lane skipped."""
+        result = _run(self._all_lanes(**{
+            'functional-tests.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'success', 'createdAt': _hours_before(1),
+                 'url': 'https://example.invalid/one-target',
+                 'jobs': [['oVirt 4.5 on Rocky 8', 'success'],
+                          ['OpenStack via Kolla-Ansible master on Debian 13',
+                           'skipped']]}]}))
+        recovered = [line for line in result.stdout.splitlines()
+                     if line.startswith('RECOVERED_LANES=')][0]
+        self.assertIn('oVirt', recovered)
+        self.assertNotIn('OpenStack', recovered)
+
+    def test_a_fresh_failing_lane_is_not_recovered(self):
+        """A lane that ran and broke is the thing the issue is about."""
+        result = _run(self._all_lanes(**{
+            'proxmox-functional.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'failure', 'createdAt': _hours_before(1),
+                 'url': 'https://example.invalid/red'}]}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        recovered = [line for line in result.stdout.splitlines()
+                     if line.startswith('RECOVERED_LANES=')][0]
+        self.assertNotIn('proxmox', recovered)
+        self.assertIn('oVirt', recovered)
+
+    def test_a_stale_lane_is_never_recovered(self):
+        """The two lists must not be able to name one lane.
+
+        A green run from outside the window says the lane used to work,
+        not that it is covering develop now, so closing on it would
+        clear the very issue the same report is filing.
+        """
+        result = _run(self._all_lanes(**{
+            'sf-e2e-functional.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'success', 'createdAt': _hours_before(72),
+                 'url': 'https://example.invalid/old-green'}]}))
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn('STALE_LANES=sf-e2e', result.stdout)
+        recovered = [line for line in result.stdout.splitlines()
+                     if line.startswith('RECOVERED_LANES=')][0]
+        self.assertNotIn('sf-e2e', recovered)
+
+    def test_the_newest_run_decides_recovery_and_not_the_worst(self):
+        """#713's own shape: red for weeks, then green for a month.
+
+        The issue is closed on what the lane is doing now, which is
+        what its body asks for, and not on whether it has ever failed.
+        """
+        result = _run(self._all_lanes(**{
+            'functional-tests.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'failure', 'createdAt': _hours_before(40),
+                 'url': 'https://example.invalid/red'},
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'success', 'createdAt': _hours_before(2),
+                 'url': 'https://example.invalid/green',
+                 'jobs': [['oVirt 4.5 on Rocky 8', 'success'],
+                          ['OpenStack via Kolla-Ansible master on Debian 13',
+                           'success']]}]}))
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        recovered = [line for line in result.stdout.splitlines()
+                     if line.startswith('RECOVERED_LANES=')][0]
+        self.assertIn('oVirt', recovered)
+        self.assertIn('OpenStack', recovered)
+
 
 class FetchQueryTestCase(testtools.TestCase):
     """What the watchdog actually asks gh for.
@@ -400,6 +484,19 @@ class FetchQueryTestCase(testtools.TestCase):
             runs = self.module.fetch_runs(
                 'demo-compose.yml', ['schedule', 'workflow_dispatch'])
         self.assertEqual(2, len(runs), runs)
+
+    def test_the_run_list_asks_for_the_id_recovery_needs(self):
+        """Recovery fetches jobs by databaseId, so the listing must ask for it.
+
+        Fixtures pre-seed `jobs`, which hides a listing that omits the id:
+        fetch_jobs(None) fails quietly and no lane is ever recovered.
+        """
+        with mock.patch.object(
+                self.module.subprocess, 'run', self._gh([])):
+            self.module.fetch_runs('demo-compose.yml', ['schedule'])
+        command = self.commands[0]
+        fields = command[command.index('--json') + 1].split(',')
+        self.assertIn('databaseId', fields)
 
     def test_every_watched_lane_is_queried_for_its_own_events(self):
         """The table's events reach gh, rather than a hardcoded pair."""
@@ -1138,7 +1235,8 @@ class ReportParsingTestCase(testtools.TestCase):
                 entry['workflow'],
                 [{'event': entry['events'][0], 'status': 'completed',
                   'conclusion': 'success', 'createdAt': _hours_before(1),
-                  'url': 'https://example.invalid/1'}])
+                  'url': 'https://example.invalid/1',
+                  'jobs': [[job, 'success'] for job in entry['jobs'].values()]}])
         return datum
 
     def test_every_lane_fresh_writes_a_positive_no(self):
@@ -1200,15 +1298,28 @@ class ReportParsingTestCase(testtools.TestCase):
 
     def test_a_verdict_report_is_the_report_and_not_the_log(self):
         """The negative control: stderr capture must not reshape a
-        verdict run's report, whose last two lines are parsed.
+        verdict run's report, whose last three lines are parsed.
         """
         result, _ = self._real_check(self._all_lanes())
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         with open(self.report) as f:
             lines = f.read().splitlines()
         self.assertIn('Nightly lane staleness', lines[0])
-        self.assertEqual('STALE_CRON_LANES=', lines[-1])
-        self.assertEqual('STALE_LANES=', lines[-2])
+        self.assertTrue(lines[-1].startswith('RECOVERED_LANES='), lines[-1])
+        self.assertEqual('STALE_CRON_LANES=', lines[-2])
+        self.assertEqual('STALE_LANES=', lines[-3])
+
+    def test_the_recovered_marker_is_held_to_the_same_rule(self):
+        """Or losing it would silently stop closing anything.
+
+        A report with no RECOVERED_LANES= line reads as "no lane has
+        recovered", which is indistinguishable from every lane still
+        being red -- and the symptom is a release gate held by issues
+        about lanes that are running.
+        """
+        result, _ = self._stand_in('STALE_LANES=\nSTALE_CRON_LANES=')
+        self.assertEqual(2, result.returncode, result.stdout)
+        self.assertIn('carries no RECOVERED_LANES= line', result.stderr)
 
     def test_a_report_that_lost_its_marker_is_a_broken_watchdog(self):
         """An absent marker is not an empty one.
@@ -1242,7 +1353,7 @@ class ReportParsingTestCase(testtools.TestCase):
         """
         result, written = self._stand_in(
             'STALE_LANES=oVirt\nSTALE_LANES=OpenStack\n'
-            'STALE_CRON_LANES=')
+            'STALE_CRON_LANES=\nRECOVERED_LANES=')
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertEqual(['lanes=OpenStack'],
                          [line for line in written
@@ -1333,6 +1444,42 @@ class WatchdogWorkflowShapeTestCase(testtools.TestCase):
         self.assertEqual(1, len(uploads))
         self.assertEqual(written, uploads[0]['with']['path'])
         self.assertEqual('always()', uploads[0]['if'])
+
+    def test_the_closing_job_is_wired_to_the_checks_verdict(self):
+        """The output, the guard and the environment, in one place.
+
+        Each of the three can fail silently on its own: an output the
+        check does not export is an empty string, an empty string makes
+        the guard false, and a job that never runs closes nothing --
+        which is indistinguishable from every lane still being red,
+        which is the state this job exists to end.
+        """
+        job = self.document['jobs']['recovered_issue']
+        self.assertEqual(
+            '${{ steps.run_check.outputs.recovered_lanes }}',
+            self.check['outputs']['recovered_lanes'])
+        self.assertEqual("needs.check.outputs.recovered_lanes != ''",
+                         job['if'])
+        self.assertIn(_CLOSE_LOOP, job['steps'][-1]['run'])
+        environment = job['steps'][-1]['env']
+        self.assertEqual('${{ needs.check.outputs.recovered_lanes }}',
+                         environment['RECOVERED_LANES'])
+        self.assertIn('github.run_id', environment['RUN_URL'])
+
+    def test_only_the_jobs_that_file_or_close_can_write_issues(self):
+        """issues: write goes to the smallest job that needs it.
+
+        The job that runs the check itself must never hold it: it is
+        the one that executes a script over gh output, and the
+        repository's pattern (pypi-storage-check.yml, the lanes' own
+        nightly_failure_issue jobs) is a separate job for the write.
+        """
+        writers = set()
+        for name, job in self.document['jobs'].items():
+            if job.get('permissions', {}).get('issues') == 'write':
+                writers.add(name)
+        self.assertEqual(
+            {'stale_issue', 'recovered_issue', 'broken_monitor'}, writers)
 
     def test_the_watchdog_queues_rather_than_cancelling(self):
         """A cancelled watchdog run is a silent one.
