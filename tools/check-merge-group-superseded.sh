@@ -4,17 +4,16 @@
 #
 # Say whether this merge-group run is building a base the queue has
 # already moved past, writing `superseded=true|false` for the jobs whose
-# concurrency group is shared across first-attempt queue runs. Why they
-# share one, and why arrival order makes that a race, is in "Merge queue
-# concurrency" in docs/testing.md (#636). It reads GITHUB_EVENT_NAME,
-# GITHUB_RUN_ATTEMPT, GITHUB_REPOSITORY and MERGE_GROUP_BASE_SHA, which
-# the workflow passes from the event.
+# concurrency group is shared across first-attempt queue runs ("Merge
+# queue concurrency" in docs/testing.md, #636). Reads GITHUB_EVENT_NAME,
+# GITHUB_RUN_ATTEMPT, GITHUB_REPOSITORY, MERGE_GROUP_BASE_SHA and
+# MERGE_GROUP_BASE_REF from the event; the ref is the branch the group
+# is keyed on, so its tip is the one compared.
 #
-# Fails to `false` on anything it cannot answer -- no gh, no token, an
-# API error, a missing base sha -- which is what the repository did
-# before this existed: the run joins the group and takes its chances on
-# arrival order. A wrong `true` would skip the verdicts of a run that
-# can still merge.
+# Fails to `false` on anything it cannot answer, which is what the
+# repository did before this existed: the run joins the group and takes
+# its chances on arrival order. A wrong `true` would skip the verdicts
+# of a run that can still merge.
 
 set -uo pipefail
 
@@ -37,26 +36,45 @@ if [ "${GITHUB_EVENT_NAME:-}" != 'merge_group' ] \
     verdict false
 fi
 
+# A sha is exactly 40 lowercase hex characters: a truncated one would
+# compare unequal to the real one and read as superseded, the wrong
+# direction to be wrong in.
+is_sha() {
+    [ "${#1}" -eq 40 ] && case "$1" in *[!0-9a-f]*) return 1 ;; esac
+}
+
 base_sha="${MERGE_GROUP_BASE_SHA:-}"
-if [ -z "${base_sha}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
-    echo '[queue-freshness] no base sha or repository in the environment' >&2
+base_ref="${MERGE_GROUP_BASE_REF:-}"
+if [ -z "${base_sha}" ] || [ -z "${base_ref}" ] \
+        || [ -z "${GITHUB_REPOSITORY:-}" ]; then
+    echo '[queue-freshness] no base sha, base ref or repository in the' \
+         'environment' >&2
     verdict false
 fi
-
-tip="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/develop" \
-    --jq '.object.sha' 2>/dev/null)" || tip=''
-case "${tip}" in
-    *[!0-9a-f]*|'')
-        echo "[queue-freshness] could not read develop's tip from the API" >&2
+if ! is_sha "${base_sha}"; then
+    echo "[queue-freshness] base sha '${base_sha}' is not a sha" >&2
+    verdict false
+fi
+case "${base_ref}" in
+    refs/heads/?*) branch="${base_ref#refs/heads/}" ;;
+    *)
+        echo "[queue-freshness] base ref '${base_ref}' is not a branch" >&2
         verdict false ;;
 esac
 
+tip="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" \
+    --jq '.object.sha' 2>/dev/null)" || tip=''
+if ! is_sha "${tip}"; then
+    echo "[queue-freshness] could not read ${branch}'s tip from the API" >&2
+    verdict false
+fi
+
 echo "[queue-freshness] this run was built on ${base_sha}"
-echo "[queue-freshness] develop is now at    ${tip}"
+echo "[queue-freshness] ${branch} is now at ${tip}"
 if [ "${tip}" = "${base_sha}" ]; then
     verdict false
 fi
 
-echo "[queue-freshness] develop has moved, so GitHub has rebuilt this" \
+echo "[queue-freshness] ${branch} has moved, so GitHub has rebuilt this" \
      'queue entry on the new base and abandoned this run'
 verdict true

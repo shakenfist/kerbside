@@ -322,8 +322,11 @@ class DemoStackCouplingTestCase(testtools.TestCase):
 
         demo/entrypoint.sh generates the local administrator's password
         only when the installed kerbside carries the command that can
-        hash one, so whether a password file exists is that predicate's
-        answer and nothing else. lane-assert.sh asserting its own guess
+        hash one. Its guard is a conjunction: no hash file yet, and
+        the command exists. The probe here matches the second half;
+        the first only suppresses regeneration over an existing state
+        volume, which a lane run never has (lane-up.sh builds fresh
+        ones). lane-assert.sh asserting its own guess
         instead is what made every nightly run red from #863 to #867:
         the nightly installs a release, the release had no such
         command, and the lane called the absence a failure. The two

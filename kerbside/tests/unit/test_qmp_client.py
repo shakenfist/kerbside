@@ -134,8 +134,33 @@ class SettledChannelsTestCase(testtools.TestCase):
     def test_a_set_that_never_settles_times_out(self):
         """And says so, rather than returning whatever it last saw."""
         churn = [[_MAIN], [_MAIN, _DISPLAY]] * 500
-        exc = self.assertRaises(TimeoutError, _settle, churn, 3.0, 10.0)
+        exc = self.assertRaises(qmp_client.ChannelsNotSettled, _settle, churn, 3.0, 10.0)
         self.assertIn('did not hold still', str(exc))
+
+    def test_unsettled_exits_1_and_a_socket_timeout_exits_2(self):
+        """The builtin TimeoutError is what a wedged qemu's socket
+        raises, and it must stay a broken socket, not a refusal.
+        """
+        import socket
+        from unittest import mock
+
+        class _Client(object):
+            def __init__(self, exc):
+                self.exc = exc
+
+            def execute(self, command, arguments=None):
+                raise self.exc
+
+            def close(self):
+                pass
+
+        for exc, code in ((qmp_client.ChannelsNotSettled('x'), 1),
+                          (socket.timeout('timed out'), 2)):
+            with mock.patch.object(qmp_client, 'QMPClient',
+                                   return_value=_Client(exc)):
+                self.assertEqual(
+                    code, qmp_client.main(
+                        ['--socket', '/x', 'spice-channels']))
 
     def test_an_empty_set_never_settles(self):
         """No channels at all is a session arriving, not a stable one.
@@ -145,7 +170,7 @@ class SettledChannelsTestCase(testtools.TestCase):
         back an empty baseline, which every later comparison would
         fail.
         """
-        self.assertRaises(TimeoutError, _settle, [[]], 3.0, 10.0)
+        self.assertRaises(qmp_client.ChannelsNotSettled, _settle, [[]], 3.0, 10.0)
 
     def test_the_rotation_check_asks_for_a_settled_baseline(self):
         """The fix is only in effect if the caller asks for it.

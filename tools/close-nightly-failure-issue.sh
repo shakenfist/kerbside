@@ -41,9 +41,11 @@ esac
 
 title="Nightly ${lane} lane failing"
 
+# No pipe: under pipefail a reader that closes early would fail the
+# substitution, and a failed close leaves the issue open.
 existing=$(gh issue list --state open --search "in:title \"${title}\"" \
     --json number,title \
-    --jq ".[] | select(.title == \"${title}\") | .number" | head -1)
+    --jq "first(.[] | select(.title == \"${title}\")) | .number")
 
 if [ -z "${existing}" ]; then
     echo "No open issue titled '${title}'; nothing to close."

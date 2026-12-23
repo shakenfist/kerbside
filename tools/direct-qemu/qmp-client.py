@@ -50,6 +50,10 @@ class QMPError(Exception):
     """qemu answered a command with an error object."""
 
 
+class ChannelsNotSettled(QMPError):
+    """qemu answered, but the SPICE channel set never held still."""
+
+
 class QMPClient:
     """A minimal synchronous QMP client over a Unix socket."""
 
@@ -160,7 +164,7 @@ def settled_channels(qmp, settle_for, deadline, interval=0.5,
         else:
             stable_since = None
         if now() - started >= deadline:
-            raise TimeoutError(
+            raise ChannelsNotSettled(
                 'qemu\'s SPICE channel set did not hold still for %gs within '
                 '%gs; it last held %d channel(s)'
                 % (settle_for, deadline, len(current)))
@@ -214,12 +218,6 @@ def main(argv=None) -> int:
         args.func(qmp, args)
     except QMPError as exc:
         print('[qmp] ERROR: %s refused: %s' % (args.command, exc), file=sys.stderr)
-        return 1
-    # Before the OSError clause below, which it is a subclass of: a set
-    # that never settles is qemu answering perfectly well about a
-    # session that is still moving, not a broken socket.
-    except TimeoutError as exc:
-        print('[qmp] ERROR: %s gave up: %s' % (args.command, exc), file=sys.stderr)
         return 1
     except (OSError, EOFError, ValueError) as exc:
         print('[qmp] ERROR: %s failed: %s' % (args.command, exc), file=sys.stderr)

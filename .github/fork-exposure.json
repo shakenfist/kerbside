@@ -25,7 +25,7 @@
   },
   "functional-tests.yml:queue_freshness": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Runs tools/check-merge-group-superseded.sh from the checkout on the static runner with a contents: read token. The script only compares two shas, and off the merge queue it answers without asking GitHub anything, but the script itself is the branch's copy. Unguarded, and it must stay that way: a skipped job skips its dependents, and the four jobs that gate on its output would leave a fork's pull request with no verdict at all. Unguarded; a fork's run waits for approval (kerbside#797)."
+    "reason": "Runs tools/check-merge-group-superseded.sh from the checkout on the static runner with a contents: read token. The script only compares two shas, and off the merge queue it answers without asking GitHub anything, but the script itself is the branch's copy. It cannot be guarded, because a skipped job skips the four dependents that gate the pull request and would leave a fork's with no verdict; the mitigation is that a fork's run waits for approval (kerbside#797)."
   },
   "functional-tests.yml:credential_scan": {
     "exposure": "RUNS_PR_CODE",

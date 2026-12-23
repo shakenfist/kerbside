@@ -26,7 +26,9 @@ _GATE = "needs.queue_freshness.outputs.superseded != 'true'"
 def _shared_group_jobs(document):
     shared = {}
     for name, job in document['jobs'].items():
-        group = str(job.get('concurrency', {}).get('group', ''))
+        concurrency = job.get('concurrency') or {}
+        group = str(concurrency if isinstance(concurrency, str)
+                    else concurrency.get('group', ''))
         if 'merge_group.base_ref' in group:
             shared[name] = job
     return shared
@@ -66,9 +68,13 @@ class SupersededCheckTestCase(testtools.TestCase):
         env['PATH'] = '%s:%s' % (self.bin, env['PATH'])
         env['GITHUB_OUTPUT'] = self.output
         for name in ('GITHUB_EVENT_NAME', 'GITHUB_RUN_ATTEMPT',
-                     'GITHUB_REPOSITORY', 'MERGE_GROUP_BASE_SHA'):
+                     'GITHUB_REPOSITORY', 'MERGE_GROUP_BASE_SHA',
+                     'MERGE_GROUP_BASE_REF'):
             env.pop(name, None)
         env.update(environment)
+        for path in (self.output, self.calls):
+            if os.path.exists(path):
+                os.unlink(path)
         result = subprocess.run(
             [str(_SCRIPT)], env=env, capture_output=True, text=True,
             timeout=60)
@@ -88,6 +94,7 @@ class SupersededCheckTestCase(testtools.TestCase):
             'GITHUB_RUN_ATTEMPT': '1',
             'GITHUB_REPOSITORY': 'shakenfist/kerbside',
             'MERGE_GROUP_BASE_SHA': _BASE,
+            'MERGE_GROUP_BASE_REF': 'refs/heads/develop',
         }
         environment.update(overrides)
         return self._run(**environment)
@@ -160,16 +167,37 @@ class SupersededCheckTestCase(testtools.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual('superseded=false\n', written)
 
+    def test_a_short_sha_is_not_superseded(self):
+        """Truncated hex would compare unequal to the real base."""
+        self._install_gh(sha='b' * 12)
+        result, written, _ = self._queue_run()
+        self.assertEqual('superseded=false\n', written)
+        result, written, _ = self._queue_run(MERGE_GROUP_BASE_SHA='a' * 12)
+        self.assertEqual('superseded=false\n', written)
+
     def test_it_asks_for_the_branch_the_group_is_keyed_on(self):
-        """develop, read through the API rather than from a checkout:
-        the checkout is this run's own, whose origin/develop is as old
-        as the base being tested.
+        """The event's base ref, read through the API rather than from a
+        checkout: the checkout is this run's own, whose origin tip is as
+        old as the base being tested. A branch other than develop must
+        be compared against its own tip.
         """
-        self._install_gh(sha=_BASE)
-        result, _, queried = self._queue_run()
+        self._install_gh(sha=_MOVED)
+        result, written, queried = self._queue_run(
+            MERGE_GROUP_BASE_REF='refs/heads/release/1.2')
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn('repos/shakenfist/kerbside/git/ref/heads/develop',
+        self.assertEqual('superseded=true\n', written)
+        self.assertIn('repos/shakenfist/kerbside/git/ref/heads/release/1.2',
                       queried)
+        self.assertNotIn('heads/develop', queried)
+
+    def test_a_ref_that_is_not_a_branch_is_not_superseded(self):
+        self._install_gh(sha=_MOVED)
+        for ref in ('', 'refs/tags/v1', 'develop', 'refs/heads/'):
+            result, written, queried = self._queue_run(
+                MERGE_GROUP_BASE_REF=ref)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual('superseded=false\n', written, ref)
+            self.assertEqual('', queried, ref)
 
 
 class SupersededWiringTestCase(testtools.TestCase):

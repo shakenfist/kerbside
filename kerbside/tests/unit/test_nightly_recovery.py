@@ -85,6 +85,14 @@ class CloserTestCase(FilerTestCase):
                          closer_searched)
         self.assertEqual(filer_searched, closer_searched)
 
+    def test_the_lookup_is_not_a_pipeline(self):
+        """Under pipefail, `| head -1` can SIGPIPE gh when several
+        issues match and abort the close, leaving the issue open.
+        """
+        with open(_CLOSER) as f:
+            text = f.read()
+        self.assertNotIn('| head', text)
+
     def test_no_open_issue_is_not_an_error(self):
         """The normal case on almost every run: every lane green and no
         issue to close. Failing here would make a healthy fleet red.

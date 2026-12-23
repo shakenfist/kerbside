@@ -619,13 +619,21 @@ having failed: the live run's `sanity_checks` was cancelled by a run
 already superseded by a `prune-reviews.yml` bot commit, and `Can merge`
 then failed in both. It is a race, so it recurred (#636).
 
-So a superseded run no longer enters the group. The `queue_freshness`
-job asks GitHub for develop's tip and compares it with the base sha in
+So a superseded run is kept out of the group. The `queue_freshness`
+job asks GitHub for the queue's base branch's tip (the event's
+`base_ref`, the branch the group is keyed on) and compares it with the base sha in
 this run's own event payload; the four gated jobs carry that verdict in
 their `if:`, and a job skipped by its `if:` never reaches the group to
 displace anything. Their heavy dependents skip with them, so the
 starvation the group exists to prevent is prevented by the same
 stroke.
+
+The verdict is a point-in-time read taken before the gated jobs start. A
+base that moves between the freshness job and the gated jobs still
+produces a run in the group, so the window is narrower than the one
+being fixed rather than absent. The run most likely to hit it is the
+slow one whose freshness job also ran late, which is the one that read
+the move.
 
 Two things about that follow, and both are deliberate. The check fails
 to "not superseded" on anything it cannot answer, which is what the

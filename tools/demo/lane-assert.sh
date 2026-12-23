@@ -442,6 +442,12 @@ echo "[lane-assert] Logging in as the local administrator"
 # predicate and assert the half that applies. Both halves assert
 # something, so neither is a pass by default, and the release that does
 # carry the command is asserted the positive way with no edit here.
+# A probe that must always succeed comes first: a failing exec reads the
+# same as a missing command, and on the release build the /src
+# cross-check below does not apply to catch it.
+if ! docker compose exec -T kerbside kerbside --help > /dev/null 2>&1; then
+    bad 'cannot exec into the kerbside container'
+fi
 if docker compose exec -T kerbside \
         kerbside auth hash-password --help > /dev/null 2>&1; then
     LOCAL_LOGIN=yes

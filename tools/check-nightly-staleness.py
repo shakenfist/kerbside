@@ -58,16 +58,10 @@ advice differs and sending a demo-compose triager to a target list that
 does not carry the lane is worse than saying nothing; see
 tools/file-nightly-failure-issue.sh's --dispatch.
 
-`RECOVERED_LANES=` is the closing half of the mechanism, and it was
-missing for as long as the filing half has existed. The issue bodies
-say "close this issue when the lane is green again" and nothing did:
-the OpenStack lane was green on develop for a month while its issue
-(#713) stayed open, saying that coverage of develop had stopped.
-docs/development.md's release gate greps for those titles, so a lane
-that recovered weeks ago went on blocking a tag until somebody closed
-its issue by hand. A lane is recovered only when the run is both fresh
-and a success, so a lane cannot be stale and recovered in the same
-report.
+A lane is recovered only when its run is both fresh and a success, so
+it is never stale and recovered in the same report. That half exists
+because nothing else closes a tracking issue once the lane is green,
+and the release gate in docs/development.md greps for those titles.
 
 Usage:
     tools/check-nightly-staleness.py [--max-age-hours N]

@@ -172,11 +172,12 @@ jobs:
       # In tools/ and not a run: block, per AGENTS.md, and because the
       # direction it fails in is the whole safety argument:
       # kerbside/tests/unit/test_merge_group_freshness.py drives it.
-      - name: Is this run's base still develop's tip
+      - name: Is this run's base still its branch's tip
         id: freshness
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
         run: tools/check-merge-group-superseded.sh
 
   # Scan git history for leaked credentials. Deliberately not gated on
