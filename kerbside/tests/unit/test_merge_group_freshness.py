@@ -247,7 +247,7 @@ class SupersededWiringTestCase(testtools.TestCase):
         for name, job in shared.items():
             self.assertIn(_GATE, ' '.join(str(job.get('if', '')).split()),
                           '%s shares the group without the gate' % name)
-            needs = job['needs']
+            needs = job.get('needs', [])
             needs = [needs] if isinstance(needs, str) else needs
             self.assertIn('queue_freshness', needs,
                           '%s gates on an output it does not need' % name)

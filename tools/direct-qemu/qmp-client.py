@@ -200,7 +200,7 @@ def _parse_args(argv=None) -> argparse.Namespace:
     p.add_argument('--settle-for', type=float, default=0.0, metavar='SECONDS',
                    help='Wait until the channel set has been unchanged this long')
     p.add_argument('--settle-deadline', type=float, default=60.0, metavar='SECONDS',
-                   help='Give up waiting for --settle-for after this long (default 60)')
+                   help='Give up waiting for --settle-for after this long (default 60; ignored without --settle-for)')
     p.set_defaults(func=spice_channels)
 
     return parser.parse_args(argv)
@@ -216,6 +216,9 @@ def main(argv=None) -> int:
 
     try:
         args.func(qmp, args)
+    except ChannelsNotSettled as exc:
+        print('[qmp] ERROR: %s: %s' % (args.command, exc), file=sys.stderr)
+        return 1
     except QMPError as exc:
         print('[qmp] ERROR: %s refused: %s' % (args.command, exc), file=sys.stderr)
         return 1

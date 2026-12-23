@@ -483,14 +483,18 @@ if [ "${LOCAL_LOGIN}" = 'no' ]; then
     else
         bad 'a kerbside without local login generated an administrator password'
     fi
-    # Any status but 200: which refusal such a release gives ("admin" is
-    # no Keystone user in this stack either) is that release's business,
-    # not a claim this lane should pin.
-    if [ "$(login_status 'any-password')" != '200' ]; then
-        ok 'a kerbside without local login refused the local administrator'
-    else
-        bad 'a kerbside without local login logged the local administrator in'
-    fi
+    # Any real HTTP refusal: which one a release gives ("admin" is no
+    # Keystone user in this stack either) is that release's business, but
+    # 000 means curl never got an answer, which refuses nothing.
+    login_result="$(login_status 'any-password')"
+    case "${login_result}" in
+        4??|5??)
+            ok 'a kerbside without local login refused the local administrator' ;;
+        200)
+            bad 'a kerbside without local login logged the local administrator in' ;;
+        *)
+            bad "a kerbside without local login gave no HTTP answer (got ${login_result})" ;;
+    esac
 elif [ -z "${ADMIN_PASSWORD}" ]; then
     bad 'the demo generated no local administrator password'
 else

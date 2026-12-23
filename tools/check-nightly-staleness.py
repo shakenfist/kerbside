@@ -123,24 +123,29 @@ LANES = [
         'workflow': 'functional-tests.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['oVirt', 'OpenStack'],
+        'jobs': {'oVirt': 'oVirt 4.5 on Rocky 8',
+                 'OpenStack': 'OpenStack via Kolla-Ansible master on Debian 13'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'proxmox-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['proxmox'],
+        'jobs': {'proxmox': 'Proxmox VE end to end'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'direct-qemu-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['direct-qemu'],
+        'jobs': {'direct-qemu': 'direct-qemu-lane'},
         'dispatch': 'conductor',
     },
     {
         'workflow': 'sf-e2e-functional.yml',
         'events': ['workflow_dispatch'],
         'lanes': ['sf-e2e'],
+        'jobs': {'sf-e2e': 'sf-e2e'},
         'dispatch': 'conductor',
     },
     # The one lane with a cron of its own, and the one that needs two
@@ -169,6 +174,7 @@ LANES = [
         'workflow': 'demo-compose.yml',
         'events': ['schedule', 'workflow_dispatch'],
         'lanes': ['demo-compose'],
+        'jobs': {'demo-compose': 'compose up / SPICE session / negative cases'},
         'dispatch': 'cron',
     },
 ]
@@ -327,6 +333,37 @@ def _fetch_runs_for_event(workflow, event):
     return runs
 
 
+def fetch_jobs(run_id):
+    """The (name, conclusion) of each job of one run, or [] if gh cannot say.
+
+    An empty answer recovers nothing, which is the safe direction.
+    """
+    try:
+        completed = subprocess.run(
+            ['gh', 'run', 'view', str(run_id), '--json', 'jobs'],
+            capture_output=True, text=True, timeout=120)
+        if completed.returncode != 0:
+            return []
+        return [(job.get('name'), job.get('conclusion'))
+                for job in json.loads(completed.stdout).get('jobs', [])]
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+        return []
+
+
+def lanes_that_ran_green(entry, run):
+    """The lanes of this entry with a successful job in this run.
+
+    A run's own conclusion cannot say this: a dispatch which selects one
+    target skips the others' jobs and still concludes `success`.
+    A run dict may carry `jobs` ahead of time (the fixtures do).
+    """
+    jobs = run.get('jobs')
+    if jobs is None:
+        jobs = fetch_jobs(run.get('databaseId'))
+    succeeded = {name for name, conclusion in jobs if conclusion == 'success'}
+    return [lane for lane in entry['lanes'] if entry['jobs'][lane] in succeeded]
+
+
 def run_actually_ran(run):
     """Whether this run is evidence the lane ran.
 
@@ -406,10 +443,11 @@ def build_report(entries, runs_by_workflow, now, max_age_hours):
         elif run.get('conclusion') == 'success':
             # Fresh and green: the lane is covering develop again, so
             # whatever its tracking issue says about coverage having
-            # stopped is now out of date. Only a wholly successful run
-            # counts, which is conservative where one dispatch carries
-            # two lanes: a run red for either leaves both issues open.
-            recovered.extend(entry['lanes'])
+            # stopped is now out of date. The run must have succeeded
+            # and the lane's own job must have run green in it. A run
+            # red for either lane of a shared workflow leaves both
+            # issues open.
+            recovered.extend(lanes_that_ran_green(entry, run))
         lines.append(
             '%-32s %s %5.1fh ago  %s (%s)'
             % (workflow, verdict, age, run.get('conclusion') or run['status'],

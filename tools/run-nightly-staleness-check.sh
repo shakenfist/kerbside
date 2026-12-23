@@ -55,7 +55,7 @@ fi
 # that run -- was uploaded empty, and the one thing worth reading was
 # only in the step log. tee still passes it through to the log, so
 # nothing is lost there. A verdict run writes nothing to stderr (the
-# check captures gh's), so the report's machine-readable last two lines
+# check captures gh's), so the report's machine-readable last three lines
 # are unaffected -- and the extraction below refuses a report whose
 # markers have gone missing rather than reading past them.
 set +e

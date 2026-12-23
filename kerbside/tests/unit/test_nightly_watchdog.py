@@ -95,7 +95,8 @@ class StalenessVerdictTestCase(testtools.TestCase):
                 entry['workflow'],
                 [{'event': entry['events'][0], 'status': 'completed',
                   'conclusion': 'success', 'createdAt': _hours_before(1),
-                  'url': 'https://example.invalid/1'}])
+                  'url': 'https://example.invalid/1',
+                  'jobs': [[job, 'success'] for job in entry['jobs'].values()]}])
         return datum
 
     def test_every_lane_fresh_exits_clear(self):
@@ -348,6 +349,21 @@ class StalenessVerdictTestCase(testtools.TestCase):
             'RECOVERED_LANES=oVirt OpenStack proxmox direct-qemu sf-e2e '
             'demo-compose', result.stdout)
 
+    def test_a_green_run_whose_lane_job_was_skipped_recovers_nothing(self):
+        """A single-target dispatch concludes success with the other lane skipped."""
+        result = _run(self._all_lanes(**{
+            'functional-tests.yml': [
+                {'event': 'workflow_dispatch', 'status': 'completed',
+                 'conclusion': 'success', 'createdAt': _hours_before(1),
+                 'url': 'https://example.invalid/one-target',
+                 'jobs': [['oVirt 4.5 on Rocky 8', 'success'],
+                          ['OpenStack via Kolla-Ansible master on Debian 13',
+                           'skipped']]}]}))
+        recovered = [line for line in result.stdout.splitlines()
+                     if line.startswith('RECOVERED_LANES=')][0]
+        self.assertIn('oVirt', recovered)
+        self.assertNotIn('OpenStack', recovered)
+
     def test_a_fresh_failing_lane_is_not_recovered(self):
         """A lane that ran and broke is the thing the issue is about."""
         result = _run(self._all_lanes(**{
@@ -392,7 +408,10 @@ class StalenessVerdictTestCase(testtools.TestCase):
                  'url': 'https://example.invalid/red'},
                 {'event': 'workflow_dispatch', 'status': 'completed',
                  'conclusion': 'success', 'createdAt': _hours_before(2),
-                 'url': 'https://example.invalid/green'}]}))
+                 'url': 'https://example.invalid/green',
+                 'jobs': [['oVirt 4.5 on Rocky 8', 'success'],
+                          ['OpenStack via Kolla-Ansible master on Debian 13',
+                           'success']]}]}))
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         recovered = [line for line in result.stdout.splitlines()
                      if line.startswith('RECOVERED_LANES=')][0]
@@ -1203,7 +1222,8 @@ class ReportParsingTestCase(testtools.TestCase):
                 entry['workflow'],
                 [{'event': entry['events'][0], 'status': 'completed',
                   'conclusion': 'success', 'createdAt': _hours_before(1),
-                  'url': 'https://example.invalid/1'}])
+                  'url': 'https://example.invalid/1',
+                  'jobs': [[job, 'success'] for job in entry['jobs'].values()]}])
         return datum
 
     def test_every_lane_fresh_writes_a_positive_no(self):
