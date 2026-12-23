@@ -778,6 +778,14 @@
     {
       "path": ".github/workflows",
       "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/add-database-migration/SKILL.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/add-database-migration",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

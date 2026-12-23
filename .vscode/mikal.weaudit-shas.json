@@ -1,6 +1,10 @@
 {
   "version": 1,
   "files": {
+    ".claude/skills/add-database-migration/SKILL.md": {
+      "sha": "a084a9280dd274b3f2df505d8459512b19fe3178",
+      "date": "2026-12-24"
+    },
     ".github/actionlint.yaml": {
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
