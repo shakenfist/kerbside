@@ -794,6 +794,102 @@
     {
       "path": "kerbside/migrations",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/__init__.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_ansible_role.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_consoletoken.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_demo_token.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_localauth.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_main.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_migrations.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_proxy_floor.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_proxy_supervisor.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_rpc_logging.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_rpc.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sf_token.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_base.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_minting.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_ovirt.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_proxmox.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_registry.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_shakenfist.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_sources_static.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_systemd_units.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_timestamp_precision.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_util.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

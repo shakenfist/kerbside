@@ -509,9 +509,17 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
+    "kerbside/tests/unit/kerbside/__init__.py": {
+      "sha": "2fc8e6cfe895f00535a0ebd0b3a565184efc897f",
+      "date": "2026-12-24"
+    },
     "kerbside/tests/unit/kerbside/offline_migration.py": {
       "sha": "246be9d9e398cb3916d61d2f957b702ef49ff5a1",
       "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_ansible_role.py": {
+      "sha": "9ac76d5f8f6b15d1c6aa7619cd740bef171e247d",
+      "date": "2026-12-24"
     },
     "kerbside/tests/unit/kerbside/test_api.py": {
       "sha": "062a380d5a8cd10430a0bcf03bfd478d28a88928",
@@ -529,6 +537,14 @@
       "sha": "71f57bac0c702ef87457bad14fd5fd48b3f61733",
       "date": "2026-12-23"
     },
+    "kerbside/tests/unit/kerbside/test_config.py": {
+      "sha": "1f11539368b347606a3015dc42fae4a9812885e8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_consoletoken.py": {
+      "sha": "ef59cb9b6b732edf4000e20cdcbcf721924d64eb",
+      "date": "2026-12-24"
+    },
     "kerbside/tests/unit/kerbside/test_contract.py": {
       "sha": "dbda2727d7852704179d70d6cf646cf3c2eb5fa1",
       "date": "2026-12-23"
@@ -536,6 +552,82 @@
     "kerbside/tests/unit/kerbside/test_db.py": {
       "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
       "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/kerbside/test_demo_token.py": {
+      "sha": "a4a1e1b3bf43e75cbcd23cce5aee0c99272ef492",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_localauth.py": {
+      "sha": "6c5a5ba7420e8a7003cb91450125ed98782ef12d",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_main.py": {
+      "sha": "2d0179b1fce368dea03b5ca08f2b94e61902772f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_migrations.py": {
+      "sha": "eddd7e84f79dd30316632cd1ccfa1a6e8cf96a01",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_proxy_floor.py": {
+      "sha": "a37bc55aa07561557a941db8b258ffba00115f1f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_proxy_supervisor.py": {
+      "sha": "e324df49bb882d26df71424b468c19afa05ab13a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_rpc.py": {
+      "sha": "a07a3ad6a13672644ec24aef3027f8697f8500c4",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_rpc_logging.py": {
+      "sha": "e33f01e1ec613009698c907e953c584158ccc0ba",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sf_token.py": {
+      "sha": "1b91fb00d0dd86a396fa8b029c77bd8ea758d3df",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_base.py": {
+      "sha": "56ebf5cdc5a9954889cc488cfc7b4b1831541139",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_minting.py": {
+      "sha": "01ef0dbaf0bf202054cbeb14f0da53550deae5d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_ovirt.py": {
+      "sha": "540cd0ac9ff62b4f8bba1bc248538af01aa27cec",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_proxmox.py": {
+      "sha": "54f6047744f677abf20be77d63a131f09ba5e3ef",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_registry.py": {
+      "sha": "ef65776df9fb514dbb41da11dd58c19859fa8340",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_shakenfist.py": {
+      "sha": "5b2edbe53b905d43c80a2e850618b8bdc5a095b3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_sources_static.py": {
+      "sha": "020d0a03395a8d90e19c0a85ce2447f61584d27a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_systemd_units.py": {
+      "sha": "9cdffdb7e033c37b54bf35cb1b3235f47a24c6d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_timestamp_precision.py": {
+      "sha": "0d29887bd07ebb979796941dc83ee79ed05fc7b7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_util.py": {
+      "sha": "dc2b542946e791ef765c24ca72d1d3b5d030c9d8",
+      "date": "2026-12-24"
     },
     "loadtests/latency/Dockerfile": {
       "sha": "4ce52d2283f7437d22803b9ecf56f2bf81b81895",
