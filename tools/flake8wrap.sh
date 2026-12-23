@@ -16,6 +16,9 @@
 # Originally from the OpenStack project.
 
 FLAKE_COMMAND="flake8 --max-line-length=120"
+# I250 is flake8-tidy-imports' alias style rule, which is on by default;
+# only its relative import ban is wanted here.
+FLAKE_COMMAND="${FLAKE_COMMAND} --ban-relative-imports=true --extend-ignore=I250"
 
 # lint_files <description> <file...>
 #

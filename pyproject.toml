@@ -186,6 +186,7 @@ test = [
     "stestr",              # apache2
     "tox",                 # mit
     "flake8",              # mit
+    "flake8-tidy-imports==4.12.0",     # mit
 
     # protobuf / gRPC code generation (tox -egenprotos). Pinned to
     # match the runtime grpcio/protobuf so regeneration is deterministic.

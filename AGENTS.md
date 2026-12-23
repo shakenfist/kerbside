@@ -241,6 +241,8 @@ https://www.spice-space.org/spice-protocol.html.
 
 - Follow PEP 8 style guidelines
 - Use single quotes for strings (except docstrings)
+- Use absolute imports (`from kerbside import db`), never relative ones;
+  the lint gate refuses `from . import db`
 - Wrap lines at 120 characters, which is what the lint gate
   enforces (`flake8 --max-line-length=120`, in
   `tools/flake8wrap.sh`). Much of the tree sits nearer 80 by
