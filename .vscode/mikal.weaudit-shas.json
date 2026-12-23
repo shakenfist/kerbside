@@ -409,13 +409,117 @@
       "sha": "97f5b1499cb3dc5671289aec846b88debf1811f9",
       "date": "2026-12-23"
     },
+    "kerbside/sources/base.py": {
+      "sha": "c8921cd0805221b6fb95ddcf9aac72b632f95fbe",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/minting.py": {
+      "sha": "7fb2b14c5b1e11aa5b27a2d02debb2a3837c9e72",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/ovirt.py": {
+      "sha": "23d1956d8fa96907b84606b11b260c94640d8d2a",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/proxmox.py": {
+      "sha": "f364d6e3d1f933da88a954d1ad88e170209e3528",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/shakenfist.py": {
+      "sha": "99a5b5a1ce269a960ecd22931179dcf7c9b32534",
+      "date": "2026-12-23"
+    },
+    "kerbside/sources/static.py": {
+      "sha": "96e9399fc9e58ee666575b6cb10b44a27dfa9364",
+      "date": "2026-12-23"
+    },
     "kerbside/tests/functional/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
+    "kerbside/tests/functional/ryll_helper.py": {
+      "sha": "65efd097eeb5cda00e0cdeab582a000567020705",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/sql_database.py": {
+      "sha": "9fae48cba6dcdcf9d4274f8335e7a8ebeb427d21",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_column_widths.py": {
+      "sha": "6558bb73191e48cb7ec07c9e5f70302319584c5c",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_openstack.py": {
+      "sha": "11a4b7b1ca477a0f2598cd46feb20eb87e945d61",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_session_ticket_lock.py": {
+      "sha": "09c2c6f8008e7a8f47fc1e44fc10dd855c0951da",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/functional/test_shakenfist.py": {
+      "sha": "65e443abb9234ffc58ebc65d68a73762e6965394",
+      "date": "2026-12-23"
+    },
     "kerbside/tests/unit/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
+    },
+    "kerbside/tests/unit/offline_migration.py": {
+      "sha": "246be9d9e398cb3916d61d2f957b702ef49ff5a1",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_ansible_role.py": {
+      "sha": "8e3bd521591f2f6c0d031d61f27105b97e616a4a",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_api.py": {
+      "sha": "062a380d5a8cd10430a0bcf03bfd478d28a88928",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_api_auth.py": {
+      "sha": "6d902171f242bcf7e8437bfb4059843a973f28ec",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_api_html.py": {
+      "sha": "de98e7a788f4c36b89c0ac20ecf40a1e415ab5f6",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_bound_runners.py": {
+      "sha": "4e39b5f1a7ab7889bb2f769d12eeb525ea09a612",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_check_backend_tls_claims.py": {
+      "sha": "85b8561b298799e55d2d25e429c42ac3e9906695",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_check_pypi_storage.py": {
+      "sha": "23b9f1e7fc2c2bef1f01c5b0c8781129e4e51d1c",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_conf_example.py": {
+      "sha": "71f57bac0c702ef87457bad14fd5fd48b3f61733",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_config.py": {
+      "sha": "13d4b191faabbc111ac4109511c8c610d55c82c2",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_consoletoken.py": {
+      "sha": "def1cc76c9467b7a066cff5bf5076bfa53a686f5",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_contract.py": {
+      "sha": "dbda2727d7852704179d70d6cf646cf3c2eb5fa1",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_create_ovirt_vnc_vm.py": {
+      "sha": "9e8cb6c3fddcae5498b36da6d1317e353e9d60fa",
+      "date": "2026-12-23"
+    },
+    "kerbside/tests/unit/test_db.py": {
+      "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
+      "date": "2026-12-23"
     },
     "loadtests/latency/cleanupconsoles.sh": {
       "sha": "181480700807e60a8b1ae31bbee4c175794375c6",

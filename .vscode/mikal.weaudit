@@ -610,6 +610,118 @@
     {
       "path": "kerbside/sources/__init__.py",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/base.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/minting.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/ovirt.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/proxmox.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/shakenfist.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources/static.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/sources",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/ryll_helper.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/sql_database.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/test_column_widths.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/test_openstack.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/test_session_ticket_lock.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional/test_shakenfist.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/functional",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/offline_migration.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_ansible_role.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_api_auth.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_api_html.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_api.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_bound_runners.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_check_backend_tls_claims.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_check_pypi_storage.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_conf_example.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_consoletoken.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_contract.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_create_ovirt_vnc_vm.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/test_db.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
