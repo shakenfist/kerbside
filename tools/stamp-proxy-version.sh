@@ -43,6 +43,8 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=tools/lib/proxy-version.sh
+. "${repo_root}/tools/lib/proxy-version.sh"
 cargo_toml="${repo_root}/rust/kerbside-proxy/Cargo.toml"
 proxy_py_toml="${repo_root}/rust/kerbside-proxy/pyproject.toml"
 py_toml="${repo_root}/pyproject.toml"
@@ -51,7 +53,7 @@ version="${1:-}"
 if [ -z "${version}" ]; then
     # Derive from the tag the same way the kerbside wheel does. Requires the
     # setuptools_scm module (a build dependency).
-    version="$( { cd "${repo_root}" && python3 -m setuptools_scm; } 2>/dev/null || true)"
+    version="$(proxy_version_from_scm "${repo_root}")"
 fi
 
 if [ -z "${version}" ]; then
@@ -91,8 +93,8 @@ sed -i -E "s/^version = \"[^\"]*\"$/version = \"${version}\"/" "${cargo_toml}"
 #    build-proxy-wheel.sh's dev auto-stamp guard). Re-stamping a tree that
 #    already carries a static version just rewrites it, mirroring the
 #    Cargo.toml behaviour above.
-if grep -q '^dynamic = \["version"\]$' "${proxy_py_toml}"; then
-    sed -i "s/^dynamic = \[\"version\"\]$/version = \"${version}\"/" "${proxy_py_toml}"
+if proxy_pyproject_is_dynamic "${proxy_py_toml}"; then
+    proxy_pyproject_stamp "${proxy_py_toml}" "${version}"
 elif grep -Eq '^version = "[^"]*"$' "${proxy_py_toml}"; then
     sed -i -E "s/^version = \"[^\"]*\"$/version = \"${version}\"/" "${proxy_py_toml}"
 else

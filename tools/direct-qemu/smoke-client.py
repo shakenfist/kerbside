@@ -26,7 +26,7 @@ Exits 0 on success, 1 on assertion failure, 2 on socket/RPC error.
 
 References:
   - Protocol: ryll/docs/control-socket-protocol.md
-  - Framing helpers lifted from loadtests/latency/orchestrator.py
+  - Client: tools/lib/ryll_client.py, the shared control-socket client
 
 Usage:
     python3 smoke-client.py [--require-agent [--agent-timeout S]] \
@@ -35,58 +35,19 @@ Usage:
 
 import argparse
 import base64
-import json
-import socket
+import os
 import sys
 import time
-import threading
 
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 
-# ── Protocol framing (lifted from loadtests/latency/orchestrator.py) ─────────
-
-_next_id = 0
-_id_lock = threading.Lock()
-
-
-def _new_id() -> int:
-    """Return a monotonically-increasing request id (thread-safe)."""
-    global _next_id
-    with _id_lock:
-        _next_id += 1
-        return _next_id
-
-
-def _send(sock: socket.socket, method: str, params: dict) -> int:
-    """Serialise and write one NDJSON request; return the request id."""
-    req_id = _new_id()
-    line = json.dumps({'id': req_id, 'method': method, 'params': params}) + '\n'
-    sock.sendall(line.encode('utf-8'))
-    return req_id
-
-
-def _recv_line(buf: bytearray, sock: socket.socket) -> dict:
-    """Read bytes from sock until a newline arrives, then parse and return the JSON object."""
-    while b'\n' not in buf:
-        chunk = sock.recv(4096)
-        if not chunk:
-            raise EOFError('server closed the connection')
-        buf.extend(chunk)
-    nl = buf.index(b'\n')
-    line = buf[:nl].decode('utf-8')
-    del buf[:nl + 1]
-    return json.loads(line)
-
-
-def _request(sock: socket.socket, buf: bytearray, method: str, params: dict,
-             timeout: float = 10.0) -> dict:
-    """Send a request and read responses until the matching one arrives."""
-    req_id = _send(sock, method, params)
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        msg = _recv_line(buf, sock)
-        if msg.get('id') == req_id:
-            return msg
-    raise TimeoutError(f'no response to request {req_id!r} within {timeout:.0f}s')
+from ryll_client import (  # noqa: E402
+    RyllClient,
+    RyllError,
+    RyllRpcError,
+    parse_protocol_version,
+)
 
 
 # ── Smoke checks ──────────────────────────────────────────────────────────────
@@ -94,24 +55,28 @@ def _request(sock: socket.socket, buf: bytearray, method: str, params: dict,
 _PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 
 
-def _check_hello(sock: socket.socket, buf: bytearray) -> None:
+def _check_hello(client: RyllClient) -> None:
     """Assert hello succeeds and the server speaks protocol major version 1.
 
     The control-socket protocol negotiates at the major-version level:
-    the server replies with its own version, and a v1.0 client remains
-    valid against any v1.x server (ryll is at 1.1).
+    the client requests the shared CLIENT_PROTOCOL_VERSION, the server
+    replies with its own, and a minor mismatch either way is valid.
     Asserting the exact minor version here would break the lane on
     every compatible minor bump.
     """
-    resp = _request(sock, buf, 'hello', {
-        'client_name': 'kerbside-ci-smoke',
-        'protocol_version': '1.0',
-    })
-    if not resp.get('ok'):
-        print(f'[smoke] ERROR: hello failed: {resp.get("error", resp)}', file=sys.stderr)
+    try:
+        result = client.hello(client_name='kerbside-ci-smoke')
+    except RyllRpcError as exc:
+        print(f'[smoke] ERROR: hello failed: {exc}', file=sys.stderr)
+        # A contended socket is a harness fault (2), not a refusal by the product (1).
+        sys.exit(2 if exc.code == 'busy' else 1)
+    proto = result.get('protocol_version', '')
+    try:
+        major = parse_protocol_version(proto)[0]
+    except ValueError as exc:
+        print(f'[smoke] ASSERT FAIL: {exc}', file=sys.stderr)
         sys.exit(1)
-    proto = resp.get('result', {}).get('protocol_version', '')
-    if not proto.startswith('1.'):
+    if major != 1:
         print(
             f'[smoke] ASSERT FAIL: expected protocol major version 1, got {proto!r}',
             file=sys.stderr,
@@ -134,7 +99,7 @@ SURFACE_BUDGET = 30.0
 AGENT_BUDGET = 90.0
 
 
-def _check_status(sock: socket.socket, buf: bytearray,
+def _check_status(client: RyllClient,
                   require_agent: bool = False,
                   agent_budget: float = AGENT_BUDGET) -> None:
     """Poll status; assert non-empty surfaces, and the agent if asked.
@@ -164,14 +129,14 @@ def _check_status(sock: socket.socket, buf: bytearray,
     agent_deadline = None
     surfaces_ok = False
     while True:
-        resp = _request(sock, buf, 'status', {}, timeout=5.0)
-        if not resp.get('ok'):
+        try:
+            result = client.call('status', {}, timeout=5.0)
+        except RyllError as exc:
             print(
-                f'[smoke] ERROR: status RPC failed: {resp.get("error", resp)}',
+                f'[smoke] ERROR: status RPC failed: {exc}',
                 file=sys.stderr,
             )
             sys.exit(2)
-        result = resp.get('result', {})
         agent_connected = result.get('agent_connected', False)
         surfaces = result.get('surfaces', [])
         print(
@@ -211,16 +176,17 @@ def _check_status(sock: socket.socket, buf: bytearray,
         time.sleep(1.0)
 
 
-def _check_screenshot(sock: socket.socket, buf: bytearray) -> None:
+def _check_screenshot(client: RyllClient) -> None:
     """Take a screenshot of surface 0 and assert non-empty PNG."""
-    resp = _request(sock, buf, 'screenshot', {'surface_id': 0, 'format': 'png'}, timeout=30.0)
-    if not resp.get('ok'):
+    try:
+        result = client.call(
+            'screenshot', {'surface_id': 0, 'format': 'png'}, timeout=30.0)
+    except RyllError as exc:
         print(
-            f'[smoke] ERROR: screenshot RPC failed: {resp.get("error", resp)}',
+            f'[smoke] ERROR: screenshot RPC failed: {exc}',
             file=sys.stderr,
         )
         sys.exit(2)
-    result = resp.get('result', {})
     b64_data = result.get('data_base64', '')
     if not b64_data:
         print('[smoke] ASSERT FAIL: screenshot returned empty data_base64', file=sys.stderr)
@@ -272,31 +238,32 @@ def _parse_args() -> argparse.Namespace:
 def main() -> None:
     args = _parse_args()
 
+    client = RyllClient(args.socket_path)
     try:
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.connect(args.socket_path)
-    except (FileNotFoundError, ConnectionRefusedError, OSError) as exc:
-        print(f'[smoke] ERROR: could not connect to {args.socket_path}: {exc}', file=sys.stderr)
+        client.connect()
+    except RyllError as exc:
+        print(f'[smoke] ERROR: {exc}', file=sys.stderr)
         sys.exit(2)
 
-    buf: bytearray = bytearray()
-
+    # Every protocol fault the client raises is exit 2: a wedged or
+    # broken control socket is a harness fault, and the lane reads the
+    # code to tell it from a failed assertion, which is exit 1.
     try:
-        _check_hello(sock, buf)
-        _check_status(sock, buf, require_agent=args.require_agent,
+        _check_hello(client)
+        _check_status(client, require_agent=args.require_agent,
                       agent_budget=args.agent_timeout)
-        _check_screenshot(sock, buf)
-    except (EOFError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        _check_screenshot(client)
+    except RyllError as exc:
+        print(f'[smoke] ERROR: {exc}', file=sys.stderr)
+        sys.exit(2)
+    except (ValueError, UnicodeDecodeError) as exc:
         print(f'[smoke] ERROR: protocol error: {exc}', file=sys.stderr)
         sys.exit(2)
     except OSError as exc:
         print(f'[smoke] ERROR: socket error: {exc}', file=sys.stderr)
         sys.exit(2)
-    except TimeoutError as exc:
-        print(f'[smoke] ERROR: timeout: {exc}', file=sys.stderr)
-        sys.exit(2)
     finally:
-        sock.close()
+        client.close()
 
     print('[smoke] all checks passed', file=sys.stderr)
     sys.exit(0)

@@ -412,6 +412,13 @@ demo/                  # Three-container compose demo: MariaDB, a
                        #   running both processes. The worked example
                        #   behind docs/installation.md
 tools/                 # Utility scripts (incl. run-tempest-tests)
+  lib/                 # Sourced and imported by the scripts below,
+                       #   so one copy is the only copy
+    proxy-version.sh   # Derive and stamp the proxy wheel's version
+    ryll_client.py     # Import path to the one control-socket client
+    e2e.py             # Lane-driver helpers every e2e driver shares: env
+                       #   file, JWT mint, log tail, ryll launch,
+                       #   smoke-client run
   direct-qemu/         # Direct-QEMU CI lane glue scripts
     generate-tls.sh    # Mint ephemeral self-signed CA + proxy cert
     start-qemu.sh      # Launch a QEMU guest with SPICE + OVMF
@@ -450,7 +457,9 @@ tests/
     uncalibrated-sextant.qcow2  # Sextant UEFI guest image for CI
 tempest-plugin/        # Kerbside Tempest plugin (separate releasable)
   kerbside_tempest_plugin/
-    ryll_client.py     # Stdlib NDJSON control-socket client
+    ryll_client.py     # Stdlib NDJSON control-socket client: the one
+                       #   implementation, reached from tools/ and
+                       #   loadtests/ through tools/lib/ryll_client.py
     config.py          # [kerbside] tempest options incl. scenario opts
     tests/
       api/             # OpenStack lane tests (require live cloud)

@@ -25,22 +25,16 @@ import subprocess
 import sys
 import threading
 import time
-import uuid as uuidlib
+
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+
+from e2e import launch_ryll  # noqa: E402
+from e2e import load_env_file as _load_env_file  # noqa: E402
+from e2e import make_logger, mint_auth_jwt, run_smoke_client  # noqa: E402
 
 
-def _load_env_file(path):
-    """Load a KEY=VALUE env file into os.environ (skipping blanks)."""
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith('#') or '=' not in line:
-                continue
-            key, value = line.split('=', 1)
-            os.environ[key] = value
-
-
-def _log(msg):
-    print('[sf-e2e] %s' % msg, file=sys.stderr)
+_log = make_logger('sf-e2e')
 
 
 def _wait_for_console(db, source, instance_uuid, timeout=180):
@@ -60,38 +54,15 @@ def _wait_for_console(db, source, instance_uuid, timeout=180):
 
 
 def _launch_ryll(ryll_bin, vv_path, sock_path, run_dir):
-    """Launch ryll headless and wait for its control socket."""
-    stdout = open(os.path.join(run_dir, 'ryll.stdout'), 'wb')
-    stderr = open(os.path.join(run_dir, 'ryll.stderr'), 'wb')
-    _log('launching ryll headless')
-    proc = subprocess.Popen(
-        [ryll_bin, '--verbose', '--headless', '--file', vv_path,
-         '--control-socket', sock_path, '--enable-paste-as-keystrokes'],
-        stdout=stdout, stderr=stderr)
-
-    deadline = time.time() + 30
-    while time.time() < deadline:
-        if os.path.exists(sock_path):
-            _log('ryll control socket is ready')
-            return proc
-        if proc.poll() is not None:
-            raise SystemExit(
-                'ryll exited (code %s) before its control socket appeared'
-                % proc.returncode)
-        time.sleep(0.5)
-    proc.terminate()
-    raise SystemExit('ryll control socket did not appear within 30s')
-
-
-def _run_smoke_client(smoke_client, sock_path):
-    """Reuse the direct-qemu smoke client to assert a live proxied surface."""
-    _log('running smoke-client.py (surfaces + screenshot)')
-    result = subprocess.run(
-        [sys.executable, smoke_client, sock_path])
-    if result.returncode != 0:
-        raise SystemExit(
-            'smoke-client.py failed (exit %d)' % result.returncode)
-    _log('smoke-client.py passed')
+    """Launch ryll, pasting as keystrokes: the Sextant guest has no agent."""
+    proc, _ = launch_ryll(
+        ryll_bin, vv_path, sock_path,
+        os.path.join(run_dir, 'ryll.stdout'),
+        os.path.join(run_dir, 'ryll.stderr'),
+        _log, extra_args=('--enable-paste-as-keystrokes',),
+        on_failure=lambda proc, reason: (
+            proc.terminate() if reason == 'timeout' else None))
+    return proc
 
 
 class _ConsoleDataPump(threading.Thread):
@@ -133,32 +104,6 @@ def _assert_banner(wait_for_banner, serial_log):
     if result.returncode != 0:
         raise SystemExit('Sextant boot banner not seen')
     _log('Sextant boot banner seen')
-
-
-def _mint_auth_jwt(seed_path):
-    """Mint an HS256 API JWT from the auth seed (never printed).
-
-    Mirrors lane-up.sh: the kerbside verify_token decorator only checks the
-    signature and expiry, so any string identity is fine.
-    """
-    import jwt as pyjwt
-
-    with open(seed_path) as f:
-        seed = f.read().strip()
-    now = int(time.time())
-    payload = {
-        'fresh': False,
-        'iat': now,
-        'nbf': now,
-        'jti': uuidlib.uuid4().hex,
-        'type': 'access',
-        'sub': 'sf-e2e-driver',
-        'exp': now + 3600,
-    }
-    token = pyjwt.encode(payload, seed, algorithm='HS256')
-    if isinstance(token, bytes):
-        token = token.decode('utf-8')
-    return token
 
 
 def _session_present(db, source, instance_uuid):
@@ -224,7 +169,8 @@ def main():
     pump = _ConsoleDataPump(client, instance_uuid, serial_log)
     pump.start()
     try:
-        _run_smoke_client(smoke_client, sock_path)
+        run_smoke_client(smoke_client, sock_path, _log,
+                         log_file=os.path.join(run_dir, 'smoke-client.log'))
         _assert_banner(wait_for_banner, serial_log)
 
         # 3. Assert a session audit row exists.
@@ -247,7 +193,7 @@ def main():
 
     # 4. Terminate the console via the live REST API and assert teardown.
     _log('terminating the console via the kerbside REST API')
-    jwt_token = _mint_auth_jwt(seed_path)
+    jwt_token = mint_auth_jwt(seed_path, 'sf-e2e-driver')
     url = 'http://127.0.0.1:%s/console/%s/%s/terminate' % (
         api_port, source, instance_uuid)
     resp = requests.post(

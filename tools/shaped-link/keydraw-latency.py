@@ -35,11 +35,22 @@ directory, because the two probe failures below mean opposite things:
 
 import argparse
 import json
+import os
 import random
 import socket
 import sys
 import threading
 import time
+
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+
+from ryll_client import (  # noqa: E402
+    RyllConnectionClosed,
+    frame_request,
+    hello_params,
+    read_frame,
+)
 
 
 # Exit codes run-matrix.sh reads; it carries its own copy of these numbers
@@ -72,10 +83,20 @@ def _parse_args():
 
 
 class Client:
+    """The rig's own threading around the shared protocol framing.
+
+    RyllClient is single-threaded by contract -- one unsynchronised
+    receive buffer -- and this rig sends key presses from the main
+    thread while a reader thread drains surface_drawn events, so it
+    keeps its own locking and shares only the framing (#679).
+    """
+
     def __init__(self, path, box):
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.connect(path)
-        self.rfile = self.sock.makefile('rb', buffering=1 << 20)
+        # Owned by whichever thread is reading: the main thread until the
+        # reader starts, which is after the last request() returns.
+        self.buf = bytearray()
         self.box = box
         self.next_id = 0
         self.send_lock = threading.Lock()
@@ -90,15 +111,14 @@ class Client:
     def send(self, method, params):
         with self.send_lock:
             self.next_id += 1
-            line = json.dumps({'id': self.next_id, 'method': method,
-                               'params': params}) + '\n'
-            self.sock.sendall(line.encode())
+            self.sock.sendall(
+                frame_request(self.next_id, method, params))
             return self.next_id
 
     def request(self, method, params):
         req = self.send(method, params)
         while True:
-            msg = json.loads(self.rfile.readline())
+            msg = read_frame(self.sock, self.buf)
             if msg.get('id') == req:
                 return msg
 
@@ -107,8 +127,11 @@ class Client:
         return r[0] < br and r[2] > bl and r[1] < bb and r[3] > bt
 
     def reader(self):
-        for raw in self.rfile:
-            msg = json.loads(raw)
+        while True:
+            try:
+                msg = read_frame(self.sock, self.buf)
+            except RyllConnectionClosed:
+                break
             ev = msg.get('event')
             if ev == 'surface_drawn':
                 data = msg['data']
@@ -155,10 +178,11 @@ def main():
     box = tuple(int(v) for v in args.box.split(','))
     c = Client(args.socket, box)
 
-    # 1.1 is the oldest protocol with surface_drawn, the only event this
-    # needs; ryll accepts a lower minor version than it speaks.
-    resp = c.request('hello', {'client_name': 'kerbside-shaped-link',
-                               'protocol_version': '1.1'})
+    # The shared CLIENT_PROTOCOL_VERSION, which must stay at or above
+    # 1.1: that is the oldest protocol with surface_drawn, the only event
+    # this rig needs. A minor mismatch either way is valid, so a server
+    # ahead of it is not a problem.
+    resp = c.request('hello', hello_params('kerbside-shaped-link'))
     if not resp.get('ok'):
         sys.exit(f'hello failed: {resp}')
     resp = c.request('subscribe', {'events': ['surface_drawn', 'dropped']})
