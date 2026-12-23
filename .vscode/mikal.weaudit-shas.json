@@ -309,6 +309,10 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-06"
     },
+    "kerbside/api.py": {
+      "sha": "385d7c6fea5f88529083926bd40bb2d21e9e0c48",
+      "date": "2026-12-24"
+    },
     "kerbside/api/templates/audit.html": {
       "sha": "df9c49a7d8649b41d437b8fd880bc8da4500a82c",
       "date": "2026-11-28"
@@ -352,6 +356,26 @@
     "kerbside/api/templates/sources.html": {
       "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
+    },
+    "kerbside/config.py": {
+      "sha": "dfc444f77b38b6e70d08fb4e8e2bd47e299a682c",
+      "date": "2026-12-24"
+    },
+    "kerbside/consoletoken.py": {
+      "sha": "bbccd91f9c822bcc0d15732b11b95ad40f9deba6",
+      "date": "2026-12-24"
+    },
+    "kerbside/db.py": {
+      "sha": "4e59ce807e6ec232eb2964586785220bafe3958c",
+      "date": "2026-12-24"
+    },
+    "kerbside/localauth.py": {
+      "sha": "478c627215fdd6563d77086e359b886ebd4ce0d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/main.py": {
+      "sha": "a888eb9a5495991cc29d613d375fd16a6492854d",
+      "date": "2026-12-24"
     },
     "kerbside/migrations/alembic.ini": {
       "sha": "2274b60aa0109dc16dae25b78a93279fd67beb01",
@@ -429,6 +453,10 @@
       "sha": "be35c384ab3ce8217a894c1a5861810b95b8cf3d",
       "date": "2026-08-18"
     },
+    "kerbside/proxy_supervisor.py": {
+      "sha": "0879fae48e8bcc5c1c3d8cf405eee7efd88a870f",
+      "date": "2026-12-24"
+    },
     "kerbside/rpc/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-07"
@@ -448,6 +476,10 @@
     "kerbside/rpc/servicer.py": {
       "sha": "8165e9a9ac9a20aa690f9813ce4595912202ae02",
       "date": "2026-12-23"
+    },
+    "kerbside/sf_token.py": {
+      "sha": "d1bd361d19639e9b344dc62c6fc31803ec9d3154",
+      "date": "2026-12-24"
     },
     "kerbside/sources/__init__.py": {
       "sha": "97f5b1499cb3dc5671289aec846b88debf1811f9",
@@ -763,6 +795,10 @@
     },
     "kerbside/tests/unit/tools/test_tox_config.py": {
       "sha": "5e31c86fa931a22690653ac16fa7e8349114dcb5",
+      "date": "2026-12-24"
+    },
+    "kerbside/util.py": {
+      "sha": "4b6a82d2c0c256799a7d61a63cd03ec0a260dd24",
       "date": "2026-12-24"
     },
     "loadtests/latency/Dockerfile": {
