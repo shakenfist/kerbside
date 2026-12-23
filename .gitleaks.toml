@@ -52,7 +52,7 @@ useDefault = true
 [allowlist]
 description = "Test fixtures, not credentials"
 regexes = [
-  # tools/ansible/ci-test-ansible-role.sh's throwaway credentials. The role test
+  # tools/ansible/role-test/harness.sh's throwaway credentials. The role test
   # plants one invented secret per source type, plus a system key, a
   # second cluster's key, a static console's ticket, a seed, the SQL
   # URL's password and a package index's password, and searches the

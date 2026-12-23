@@ -223,7 +223,7 @@ https://www.spice-space.org/spice-protocol.html.
   on a real key. Do not silence one by widening `.gitleaks.toml`;
   suppression has two mechanisms and picking the wrong one blinds the
   scanner to future leaks. Its allowlist holds nothing but the
-  invented secrets `tools/ansible/ci-test-ansible-role.sh` plants, and
+  invented secrets `tools/ansible/role-test/harness.sh` plants, and
   `kerbside/tests/unit/tools/test_gitleaks_config.py` holds the two in step:
   a new fixture needs an allowlist entry in the same commit. See "The
   credential scan" in [`docs/testing.md`](docs/testing.md).

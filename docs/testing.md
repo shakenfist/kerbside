@@ -769,7 +769,7 @@ There are two mechanisms and they are not interchangeable:
 The history is clean as scanned: `.gitleaksignore` does not exist,
 because no credential has ever had to be accepted, and the
 `.gitleaks.toml` allowlist holds nothing but the invented secrets
-`tools/ansible/ci-test-ansible-role.sh` plants to prove the ansible role leaks
+`tools/ansible/role-test/harness.sh` plants to prove the ansible role leaks
 none of them. Those are listed in full rather than one at a time,
 because which of them `generic-api-key` reports turns on its entropy
 threshold and gitleaks' stopword list rather than on anything visible

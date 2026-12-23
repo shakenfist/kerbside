@@ -12,4 +12,3 @@
 
 1896 kerbside/tests/unit/kerbside/test_api.py
 1587 kerbside/tests/unit/tools/test_proxmox_e2e_tools.py
-1977 tools/ansible/ci-test-ansible-role.sh

@@ -51,7 +51,6 @@
 74 30 tools/nightly/check-nightly-staleness.py
 16 16 tools/ci/check-required-checks.sh
 31 31 tools/ansible/ci-check-ansible-collection.sh
-58 58 tools/ansible/ci-test-ansible-role.sh
 41 41 tools/demo/install-docker.sh
 43 22 tools/demo/lane-assert.sh
 42 42 tools/demo/lane-up.sh

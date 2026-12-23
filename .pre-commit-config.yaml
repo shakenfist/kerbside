@@ -239,5 +239,5 @@ repos:
         description: Drive the kerbside role's validate, bootstrap and config entry points, rootless
         entry: tools/ansible/ci-test-ansible-role.sh
         language: system
-        files: ^(ansible/|tools/ansible/ci-test-ansible-role\.sh$)
+        files: ^(ansible/|tools/ansible/(ci-test-ansible-role\.sh$|role-test/))
         pass_filenames: false
