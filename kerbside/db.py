@@ -751,6 +751,17 @@ def reap_expired_tokens():
         return reaped
 
 
+def _ticket_reusable(token, stored_tunnel, reuse_margin):
+    """Whether the ticket stored on a token row can serve another channel."""
+    if token.backend_ticket is None or token.backend_ticket_expires is None:
+        return False
+    if token.backend_ticket_expires - time.time() < reuse_margin:
+        return False
+
+    # No tunnel at all is a console dialled directly; a partial one is not.
+    return stored_tunnel is None or tunnel_complete(stored_tunnel)
+
+
 def session_ticket(session_id, mint, lifetime, reuse_margin):
     """Return the backend console ticket for a session, minting it if need be.
 
@@ -764,8 +775,9 @@ def session_ticket(session_id, mint, lifetime, reuse_margin):
     channels contends for it.
 
     A stored ticket is reused while at least reuse_margin seconds of it
-    remain, unless its tunnel is only partly stored. Otherwise mint(lifetime) is called with the lock held and must
-    return a MintedTicket; its ticket, expiry, tunnel and host subject are
+    remain, unless its tunnel is only partly stored. Otherwise
+    mint(lifetime) is called with the lock held and must return a
+    MintedTicket; its ticket, expiry, tunnel and host subject are
     stored and returned. A ticket minted without a tunnel clears any tunnel
     stored with the previous one, and one minted without a host subject
     clears any subject stored with it, so a reusing channel pins against
@@ -794,10 +806,7 @@ def session_ticket(session_id, mint, lifetime, reuse_margin):
             stored_tunnel = Tunnel(token.backend_proxy_uri,
                                    token.backend_connect_host,
                                    token.backend_port)
-        if (token.backend_ticket is not None and
-                token.backend_ticket_expires is not None and
-                token.backend_ticket_expires - time.time() >= reuse_margin and
-                (stored_tunnel is None or tunnel_complete(stored_tunnel))):
+        if _ticket_reusable(token, stored_tunnel, reuse_margin):
             return MintedTicket(token.backend_ticket,
                                 token.backend_ticket_expires, stored_tunnel,
                                 token.backend_host_subject)
