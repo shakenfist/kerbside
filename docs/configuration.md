@@ -179,6 +179,13 @@ Values tracked include:
 - Bytes relayed per direction
   (`kerbside_proxy_bytes_relayed_total{direction}`)
 - Firewall verdicts (`kerbside_proxy_firewall_verdicts_total{...}`)
+- Connections refused before the handshake because the proxy was already
+  holding its bound of un-authorized connections, by reason
+  (`kerbside_proxy_preauth_refused_total{reason}`, where `reason` is
+  `global` or `per_address`). A deployment that has started turning clients
+  away at either bound can see that it has; the queueing this replaced
+  showed up nowhere. See
+  [what a connection may hold before it is authorized](proxy-architecture.md#what-a-connection-may-hold-before-it-is-authorized).
 - The health of this node's control-plane link to the daemon: whether its
   `ProxyControl` event stream is open (`kerbside_proxy_control_stream_up`,
   1 or 0) and how many times that stream has been opened

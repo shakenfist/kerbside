@@ -25,6 +25,13 @@
 //! Every path that gets as far as a successful `RegisterChannel`
 //! deregisters on teardown, and no path panics: a hostile or broken client
 //! must never affect other connections.
+//!
+//! Two concurrency bounds sit on that sequence, one either side of step 6.
+//! Admission to the handshake is checked before step 1 (`crate::limits`),
+//! and refuses rather than queues. The session cap is taken once step 6 has
+//! authorized the connection and held until the relay ends, which is why an
+//! unauthenticated peer can no longer pin it by stalling: the two used to be
+//! one permit, taken at accept.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -33,6 +40,7 @@ use std::time::Duration;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use crate::limits::{PreauthGuard, PreauthLimiter};
 use anyhow::{Context, Result};
 use shakenfist_spice_protocol::link::{
     generate_ticket_keypair, read_auth_ticket, read_link_mess, send_auth_result, send_link_reply,
@@ -135,6 +143,13 @@ pub struct SharedState {
     /// `Arc` so it can be cloned into the ProxyControl consumer task and the
     /// shutdown drain independently of the rest of `SharedState`.
     pub sessions: Arc<SessionRegistry>,
+    /// Admission control for connections that are not yet authorized: the
+    /// bound on concurrent handshakes, globally and per source address.
+    pub preauth: Arc<PreauthLimiter>,
+    /// Permits for concurrently-relayed sessions (`MAX_CONCURRENT_SESSIONS`),
+    /// taken after authorization rather than at accept. Shared as an `Arc` so
+    /// a permit can outlive the borrow of `SharedState` that took it.
+    pub session_slots: Arc<tokio::sync::Semaphore>,
     /// `SO_RCVBUF` cap applied to each backend-leg socket once connected
     /// (`--backend-rcvbuf-bytes`); 0 leaves the kernel's autotuning alone.
     pub backend_rcvbuf_bytes: u32,
@@ -164,6 +179,22 @@ pub async fn handle_connection(state: Arc<SharedState>, mut stream: SpiceStream,
     // covers every exit path below (early `return`s included).
     metrics::inc_connections();
     let _connection_guard = metrics::connection_guard();
+
+    // Admission to the handshake, before a single byte is read from an
+    // unauthenticated peer. A refusal closes the connection at once instead
+    // of queueing it, so one client that opens connections and stalls them
+    // costs the next client nothing but its own refusal.
+    let preauth = match state.preauth.admit(peer.ip()) {
+        Ok(guard) => guard,
+        Err(refusal) => {
+            info!(
+                %peer, %connection_ref,
+                reason = refusal.as_str(),
+                "refusing a connection at the pre-authorization bound"
+            );
+            return;
+        }
+    };
 
     // Read the client's link message under a time bound (the driver bounds
     // memory but not time).
@@ -260,6 +291,7 @@ pub async fn handle_connection(state: Arc<SharedState>, mut stream: SpiceStream,
         link.channel_id,
         channel_type_name,
         &client_caps,
+        preauth,
     )
     .await;
     if let Err(e) = result {
@@ -291,6 +323,7 @@ async fn serve(
     channel_id: u8,
     channel_type_name: &str,
     client_caps: &ClientCaps,
+    preauth: PreauthGuard,
 ) -> Result<()> {
     // Fresh per-connection RSA keypair for the ticket exchange. The private
     // key never leaves this function (the `rsa` types are not a direct
@@ -407,6 +440,25 @@ async fn serve(
                     return Ok(());
                 }
             }
+
+            // Authorized and channel permitted, so the connection may now
+            // take one of the session cap's permits, held until the relay
+            // ends. Waiting here is the backpressure the cap has always
+            // applied; what has changed is who waits, since a connection
+            // that has authorized has proved it belongs to a console.
+            //
+            // The permit is taken before the handshake slot is released, so
+            // the connection is never accounted nowhere, and the slot is
+            // released as soon as it is: the per-address bound is small and
+            // a whole office can share one address, so a live session must
+            // not keep holding one.
+            let _session_permit = state
+                .session_slots
+                .clone()
+                .acquire_owned()
+                .await
+                .expect("the session-cap semaphore is never closed");
+            drop(preauth);
 
             // Authorized and channel permitted: tell the client, then hand the
             // stream to the backend leg + relay with the policy the control
@@ -531,6 +583,7 @@ mod handshake_tests {
     use tokio::net::{TcpListener, TcpStream};
     use tokio::sync::oneshot;
 
+    use crate::limits::PreauthLimiter;
     use crate::pb;
     use crate::rpc::tests::{spawn_mock_with, MockService};
 
@@ -609,6 +662,26 @@ mod handshake_tests {
         tokio::task::JoinHandle<()>,
         tempfile::TempDir,
     ) {
+        let (addr, _state, audit, task, dir) = spawn_proxy_with_bounds(mock, 100, 100, 1).await;
+        (addr, audit, task, dir)
+    }
+
+    /// As `spawn_proxy`, but with the concurrency bounds under the test's
+    /// control and the shared state returned so a test can read them, and
+    /// accepting `connections` connections rather than one. The returned task
+    /// finishes when every accepted connection has been handled.
+    async fn spawn_proxy_with_bounds(
+        mock: MockService,
+        session_slots: usize,
+        max_per_address: usize,
+        connections: usize,
+    ) -> (
+        SocketAddr,
+        Arc<SharedState>,
+        Arc<Mutex<Vec<String>>>,
+        tokio::task::JoinHandle<()>,
+        tempfile::TempDir,
+    ) {
         // A TLS backend connect needs the process-default crypto provider,
         // which main.rs installs at startup. Install it here too, or a test
         // that dials over TLS passes only when another test ran first.
@@ -619,17 +692,31 @@ mod handshake_tests {
             rpc,
             node_name: "test-node".to_string(),
             sessions: Arc::new(SessionRegistry::default()),
+            preauth: PreauthLimiter::new(100, max_per_address),
+            session_slots: Arc::new(tokio::sync::Semaphore::new(session_slots)),
             backend_rcvbuf_bytes: 0,
             #[cfg(feature = "transcode")]
             transcode: None,
         });
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind proxy");
         let addr = listener.local_addr().expect("proxy addr");
-        let task = tokio::spawn(async move {
-            let (tcp, peer) = listener.accept().await.expect("proxy accept");
-            handle_connection(state, SpiceStream::Plain(tcp), peer).await;
+        let task = tokio::spawn({
+            let state = Arc::clone(&state);
+            async move {
+                let mut handled = Vec::new();
+                for _ in 0..connections {
+                    let (tcp, peer) = listener.accept().await.expect("proxy accept");
+                    let state = Arc::clone(&state);
+                    handled.push(tokio::spawn(async move {
+                        handle_connection(state, SpiceStream::Plain(tcp), peer).await;
+                    }));
+                }
+                for one in handled {
+                    one.await.expect("connection task");
+                }
+            }
         });
-        (addr, audit, task, dir)
+        (addr, state, audit, task, dir)
     }
 
     /// A control plane that authorizes "good-token" to the fake hypervisor
@@ -728,6 +815,136 @@ mod handshake_tests {
                     .any(|m| m == "Hypervisor connection successful"),
                 "audit events: {audit:?}"
             );
+        })
+        .await
+        .expect("handshake test timed out");
+    }
+
+    /// The capabilities an ordinary client offers, enough to get past the
+    /// caps check and into the ticket exchange.
+    fn ordinary_client_caps() -> [u32; 1] {
+        [capabilities::AUTH_SELECTION | capabilities::AUTH_SPICE | capabilities::MINI_HEADER]
+    }
+
+    /// A client that has linked but not yet sent its ticket holds no session
+    /// permit: the cap counts authorized sessions, so stalling here costs a
+    /// legitimate client nothing. With the permit taken at accept, as it used
+    /// to be, a peer that opened connections and stopped could pin the pool
+    /// (issue #135).
+    #[tokio::test]
+    async fn no_session_permit_is_held_before_authorization() {
+        tokio::time::timeout(TEST_TIMEOUT, async {
+            let (proxy_addr, state, _audit, proxy_task, _dir) =
+                spawn_proxy_with_bounds(MockService::default(), 1, 100, 1).await;
+
+            let mut client = TcpStream::connect(proxy_addr)
+                .await
+                .expect("client connect");
+            let caps = ordinary_client_caps();
+            let reply =
+                perform_link_with_caps(&mut client, 0x1234_5678, ChannelType::Main, 0, &caps, &[0])
+                    .await
+                    .expect("client link");
+            assert_eq!(reply.error, SpiceError::Ok);
+
+            // The reply is proof the proxy is past accept and waiting on the
+            // ticket, which is as far as an unauthenticated peer gets.
+            assert_eq!(
+                state.session_slots.available_permits(),
+                1,
+                "a connection that has authorized nothing must hold no session permit"
+            );
+
+            // Hanging up fails the ticket read, so the task ends without the
+            // test waiting out the handshake timeout.
+            drop(client);
+            proxy_task.await.expect("proxy connection task");
+            assert_eq!(
+                state.session_slots.available_permits(),
+                1,
+                "the permit count must survive a connection that never authorized"
+            );
+        })
+        .await
+        .expect("handshake test timed out");
+    }
+
+    /// An authorized session does hold one, for as long as it relays: the cap
+    /// still caps, it just counts the right thing.
+    #[tokio::test]
+    async fn an_authorized_session_holds_a_session_permit() {
+        tokio::time::timeout(TEST_TIMEOUT, async {
+            let (backend_port, _backend_saw) =
+                spawn_fake_backend(caps::REPLY_COMMON_CAPS.to_vec(), vec![0]).await;
+            let (proxy_addr, state, _audit, proxy_task, _dir) =
+                spawn_proxy_with_bounds(mock_for_backend(backend_port), 1, 100, 1).await;
+
+            let mut client = TcpStream::connect(proxy_addr)
+                .await
+                .expect("client connect");
+            let caps = ordinary_client_caps();
+            let reply =
+                perform_link_with_caps(&mut client, 0x1234_5678, ChannelType::Main, 0, &caps, &[0])
+                    .await
+                    .expect("client link");
+            perform_auth(&mut client, &reply.pub_key, Some("good-token"))
+                .await
+                .expect("client auth through the proxy");
+
+            // The permit is taken before the auth result is sent, so reading
+            // that result is proof it has been taken -- no polling needed.
+            assert_eq!(
+                state.session_slots.available_permits(),
+                0,
+                "an authorized session must hold a session permit"
+            );
+
+            drop(client);
+            proxy_task.await.expect("proxy connection task");
+            assert_eq!(
+                state.session_slots.available_permits(),
+                1,
+                "the permit must come back when the session ends"
+            );
+        })
+        .await
+        .expect("handshake test timed out");
+    }
+
+    /// A second concurrent connection from an address already holding its
+    /// share is closed before the link, rather than queued behind the first
+    /// one's handshake.
+    #[tokio::test]
+    async fn a_connection_over_the_address_bound_is_closed_before_the_link() {
+        tokio::time::timeout(TEST_TIMEOUT, async {
+            // One handshake per address, and two connections to accept.
+            let (proxy_addr, _state, _audit, proxy_task, _dir) =
+                spawn_proxy_with_bounds(MockService::default(), 10, 1, 2).await;
+
+            let mut first = TcpStream::connect(proxy_addr)
+                .await
+                .expect("first client connect");
+            let caps = ordinary_client_caps();
+            perform_link_with_caps(&mut first, 0x1111_1111, ChannelType::Main, 0, &caps, &[0])
+                .await
+                .expect("first client link");
+
+            // The first connection is in its ticket read, holding this
+            // address's only handshake slot.
+            let mut second = TcpStream::connect(proxy_addr)
+                .await
+                .expect("second client connect");
+            let refused =
+                perform_link_with_caps(&mut second, 0x2222_2222, ChannelType::Main, 0, &caps, &[0])
+                    .await;
+            assert!(
+                refused.is_err(),
+                "a connection over the address bound must be closed, not served"
+            );
+
+            drop(first);
+            drop(second);
+            proxy_task.await.expect("proxy connection tasks");
         })
         .await
         .expect("handshake test timed out");

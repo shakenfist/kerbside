@@ -234,6 +234,41 @@ The connection registers in the session registry (`session.rs`) under its
 `session_id` after authorization and deregisters on teardown, so the control
 plane can drop it (see "Session termination" below).
 
+### What a connection may hold before it is authorized
+
+Two concurrency bounds sit on that sequence, one either side of step 3,
+and they behave differently on purpose.
+
+| Bound | Covers | Over the bound | Default |
+|---|---|---|---|
+| Handshake admission (`limits.rs`), per source address | accept through step 3 | closed at once | 64 |
+| Handshake admission, global | accept through step 3 | closed at once | 1000 |
+| Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits for a permit | 1000 |
+
+It used to be one permit, taken at accept and held for the whole
+connection, which meant an unauthenticated peer held one through TLS, the
+link message, the link reply and the ticket read — up to a minute of it on
+the timeouts alone. Opening connections and then stalling them therefore
+pinned the pool, and every legitimate client past the cap queued behind
+connections that had proved nothing about themselves. Deferring the permit
+to authorization is what the cap's name always implied; the admission bound
+is what keeps the deferral from making un-authorized connections unbounded
+instead.
+
+The per-address bound is the one that does the work: one remote client can
+occupy only its own share, so filling the global bound takes sixteen
+addresses rather than one. It is deliberately generous, because a SPICE
+session opens a connection per channel and a whole office behind one NAT is
+an ordinary VDI deployment that shares a single address. A handshake is
+bounded at about a minute by the timeouts either side of it, so the slots
+turn over.
+
+Admission refuses rather than queues, which is also what makes it visible:
+a refusal is counted by reason in
+`kerbside_proxy_preauth_refused_total{reason}` (`global` or `per_address`),
+where queueing behind someone else's stalled handshake showed up nowhere at
+all. Both bounds are compiled in, as the session cap has always been.
+
 ### Link capabilities
 
 The client leg's link reply has to be sent before the backend is known: it
@@ -694,9 +729,12 @@ For every framed message the relay's `pump` runs:
   are left to future body (L2) validation; L1 checks only the type and
   whether the channel is permitted.
 - **The idle-read timeout (15 minutes) is a backstop** against a silent
-  client holding a connection permit forever. A client that trickles
+  client holding a session permit forever. A client that trickles
   bytes slowly is bounded instead by the size of the permit pool and the
-  16 MiB absolute frame guard.
+  16 MiB absolute frame guard. A client that goes silent *before*
+  authorizing holds no session permit at all, only a handshake slot with
+  its own bound (see "What a connection may hold before it is
+  authorized").
 
 The rules were checked against real traffic before they shipped
 enforcing. On 2026-07-07 a remote-viewer session through the proxy in

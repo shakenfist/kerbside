@@ -258,6 +258,19 @@ static RPC_TIMEOUTS_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     )
 });
 
+/// Connections closed before the handshake because the proxy was already
+/// holding its bound of un-authorized connections, by `reason` (`global` or
+/// `per_address`). Refusing is visible where the old behaviour -- queueing
+/// behind connections that had proved nothing -- was not: a deployment
+/// turning clients away at either bound shows up here and nowhere else.
+static PREAUTH_REFUSED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
+    int_counter_vec(
+        "kerbside_proxy_preauth_refused_total",
+        "Connections refused before the handshake by a pre-authorization bound, by reason",
+        &["reason"],
+    )
+});
+
 /// Map a relay [`Direction`] to its Prometheus label value.
 fn direction_label(dir: Direction) -> &'static str {
     match dir {
@@ -364,6 +377,18 @@ pub fn inc_control_stream_opens() {
 /// method name, a fixed set of six.
 pub fn inc_rpc_timeout(rpc: &str) {
     RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).inc();
+}
+
+/// Count one connection refused by a pre-authorization bound. `reason` is
+/// `global` or `per_address`.
+pub fn inc_preauth_refused(reason: &str) {
+    PREAUTH_REFUSED_TOTAL.with_label_values(&[reason]).inc();
+}
+
+/// Connections refused for `reason` so far, for tests.
+#[cfg(test)]
+pub fn preauth_refused(reason: &str) -> u64 {
+    PREAUTH_REFUSED_TOTAL.with_label_values(&[reason]).get()
 }
 
 /// Whether the control stream is currently recorded as up, for tests.

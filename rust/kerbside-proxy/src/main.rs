@@ -41,6 +41,9 @@ mod tls;
 /// The per-connection client-facing handshake + authorization.
 mod session;
 
+/// Admission control for connections that are not yet authorized.
+mod limits;
+
 /// The link capabilities offered to clients and forwarded to backends.
 mod caps;
 
@@ -71,12 +74,31 @@ mod metrics;
 #[cfg(feature = "transcode")]
 mod transcode;
 
-/// A coarse cap on concurrently-handled secure connections, enforced by a
-/// `tokio::sync::Semaphore` in `main`'s secure-connection handler. This is a
-/// blunt process-wide limit to bound resource use under load; it could later
-/// become configurable (a CLI flag) or be replaced with finer-grained
-/// backpressure.
+/// A coarse cap on concurrently-relayed secure connections, enforced by a
+/// `tokio::sync::Semaphore` taken in `session.rs` once the control plane has
+/// authorized the connection. This is a blunt process-wide limit to bound
+/// resource use under load; it could later become configurable (a CLI flag)
+/// or be replaced with finer-grained backpressure. A connection that reaches
+/// the cap waits for a permit (backpressure) rather than being refused.
 const MAX_CONCURRENT_SESSIONS: usize = 1000;
+
+/// A cap on connections in the client handshake -- accepted but not yet
+/// authorized -- at once. Equal to [`MAX_CONCURRENT_SESSIONS`], since that
+/// is what bounded them when the one pool covered both. Unlike that cap this
+/// one refuses rather than queues: a connection that has proved nothing
+/// should not make a legitimate client wait out someone else's handshake
+/// timeout.
+const MAX_PREAUTH_CONNECTIONS: usize = 1000;
+
+/// A cap on connections in the handshake from any one source address. This
+/// is the bound that stops a single remote client pinning the pool, so
+/// filling [`MAX_PREAUTH_CONNECTIONS`] now takes sixteen addresses rather
+/// than one. Deliberately generous: a SPICE session opens a connection per
+/// channel (around half a dozen), a whole office behind one NAT is an
+/// ordinary VDI deployment and shares one address, and a handshake is
+/// bounded at a minute by the timeouts either side of it, so the slots turn
+/// over quickly.
+const MAX_PREAUTH_CONNECTIONS_PER_ADDRESS: usize = 64;
 
 /// Kerbside SPICE proxy configuration. Defaults mirror `kerbside/config.py`
 /// so the Python daemon can pass matching values when it spawns the proxy.
@@ -311,27 +333,16 @@ async fn main() -> Result<()> {
         .with_context(|| format!("parsing --metrics-address {}", args.metrics_address))?;
     let metrics_addr = SocketAddr::new(metrics_ip, args.prometheus_port);
 
-    // Coarse cap on concurrently-handled secure connections. A permit is
-    // acquired before a session runs and held for its whole lifetime; when
-    // the cap is reached, new connections simply wait for a permit
-    // (backpressure) rather than being rejected.
-    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_SESSIONS));
-
     // Per accepted (TLS-terminated) connection, run the client-facing
     // handshake + authorization (and, on success, the backend handoff).
     // `run_secure` clones this handler per connection, so each spawned task
-    // owns its own `Arc` clone of the shared state and the semaphore.
+    // owns its own `Arc` clone of the shared state. Both concurrency bounds
+    // live in `session.rs` with the phases they bound: admission to the
+    // handshake at the top of `handle_connection`, and the session cap once
+    // the control plane has authorized the connection.
     let secure_handler = move |stream: SpiceStream, peer: SocketAddr| {
         let state = state.clone();
-        let semaphore = semaphore.clone();
         async move {
-            // Never closed, so acquiring a permit only fails if the
-            // semaphore itself is dropped -- which it isn't while `main` is
-            // running.
-            let _permit = semaphore
-                .acquire_owned()
-                .await
-                .expect("concurrency-cap semaphore is never closed");
             session::handle_connection(state, stream, peer).await;
         }
     };
@@ -444,6 +455,11 @@ fn shared_state(args: &Args) -> session::SharedState {
         rpc: rpc::KerbsideRpc::connect(&args.api_socket),
         node_name: args.node_name.clone(),
         sessions: Arc::new(session::SessionRegistry::default()),
+        preauth: limits::PreauthLimiter::new(
+            MAX_PREAUTH_CONNECTIONS,
+            MAX_PREAUTH_CONNECTIONS_PER_ADDRESS,
+        ),
+        session_slots: Arc::new(Semaphore::new(MAX_CONCURRENT_SESSIONS)),
         backend_rcvbuf_bytes: args.backend_rcvbuf_bytes,
         #[cfg(feature = "transcode")]
         transcode: transcode::Options::from_args(&args.transcode).map(Arc::new),
