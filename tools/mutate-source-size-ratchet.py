@@ -3,7 +3,7 @@
 """Prove the source size ratchet's wiring test by breaking it on purpose.
 
 A suite that passes tells you the tests pass, not that they would have
-failed. `kerbside/tests/unit/test_source_size_ratchet.py` claims four
+failed. `kerbside/tests/unit/tools/test_source_size_ratchet.py` claims four
 properties: that every file spelling the 1,500-line threshold in prose
 agrees with `THRESHOLD` in `tools/source-size-ratchet.py`, that the
 files spelling the comment-block length agree with `BLOCK_THRESHOLD`,

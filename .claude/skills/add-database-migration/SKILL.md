@@ -25,7 +25,7 @@ When creating a new Alembic database migration for Kerbside:
 5. If the migration adds or modifies tables, update `docs/schema.md`
    to reflect the new schema.
 
-6. Add or update unit tests in `kerbside/tests/unit/` to cover any
-   new database operations.
+6. Add or update unit tests in `kerbside/tests/unit/kerbside/` to
+   cover any new database operations.
 
 7. Run `tox -e py3` to verify tests pass with the schema change.

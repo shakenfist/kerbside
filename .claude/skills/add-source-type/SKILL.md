@@ -82,10 +82,10 @@ When adding a new cloud source type to Kerbside:
      they need to build. An empty list is the answer for a type whose
      driver imports none, and a type missing from either mapping is
      refused by `validate` rather than deployed without its client;
-   - add cases to `kerbside/tests/unit/test_ansible_role.py`.
+   - add cases to `kerbside/tests/unit/kerbside/test_ansible_role.py`.
 
 9. Add tests. Unit tests mock the platform's API at the driver's
-   boundary (`kerbside/tests/unit/`); functional tests go in
+   boundary (`kerbside/tests/unit/kerbside/`); functional tests go in
    `kerbside/tests/functional/` following the pattern of
    `test_openstack.py` or `test_shakenfist.py`.
 

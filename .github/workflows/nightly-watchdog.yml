@@ -85,7 +85,7 @@ jobs:
       # not here: shell in YAML cannot be tested, and the step between
       # the check's verdict and the issues filed from it is the last
       # place to leave untested in a workflow whose whole purpose is to
-      # be noticed. kerbside/tests/unit/test_nightly_watchdog.py drives
+      # be noticed. kerbside/tests/unit/tools/test_nightly_watchdog.py drives
       # it against fixtures.
       - name: Run the staleness check
         id: run_check

@@ -171,7 +171,7 @@ jobs:
 
       # In tools/ and not a run: block, per AGENTS.md, and because the
       # direction it fails in is the whole safety argument:
-      # kerbside/tests/unit/test_merge_group_freshness.py drives it.
+      # kerbside/tests/unit/tools/test_merge_group_freshness.py drives it.
       - name: Is this run's base still its branch's tip
         id: freshness
         env:
