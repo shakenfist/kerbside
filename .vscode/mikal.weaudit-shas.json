@@ -5,9 +5,25 @@
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
     },
+    ".github/fork-exposure.json": {
+      "sha": "6018a0a8ee248d274def494ef36b0ec9d54ea7ba",
+      "date": "2026-12-24"
+    },
+    ".github/fork-posture.json": {
+      "sha": "8eb6ce35adc025a06a3d1ee940b8e28300134f16",
+      "date": "2026-12-24"
+    },
     ".github/workflows/codeql-analysis.yml": {
       "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
       "date": "2026-12-11"
+    },
+    ".github/workflows/demo-compose.yml": {
+      "sha": "d1b3d3f82f562a25ad10f60edf39b356d22534b9",
+      "date": "2026-12-24"
+    },
+    ".github/workflows/dev-proxy-wheel.yml": {
+      "sha": "4b645f15f6c227e5ca3aa35f6de5644369dac167",
+      "date": "2026-12-24"
     },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "01fd24dfe056ca917dde4ab12e33a7bcc1a5cac8",
@@ -17,9 +33,17 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
+    ".github/workflows/functional-tests.yml": {
+      "sha": "218e0d0215329b4dbe0c5ebdb60742631bbed3c9",
+      "date": "2026-12-24"
+    },
     ".github/workflows/mermaid-lint.yml": {
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
+    },
+    ".github/workflows/nightly-watchdog.yml": {
+      "sha": "88fe8a689432a6f86cabe042242edbf77821f0db",
+      "date": "2026-12-24"
     },
     ".github/workflows/pin-indirect-dependencies.yml": {
       "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
@@ -33,6 +57,10 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
+    ".github/workflows/proxmox-functional.yml": {
+      "sha": "f86574b758099c075f95eeb0e53aa00cc1a91a28",
+      "date": "2026-12-24"
+    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
@@ -44,6 +72,14 @@
     ".github/workflows/release.yml": {
       "sha": "7af44df87878dc8cadaca7fb840dde140377874a",
       "date": "2026-12-11"
+    },
+    ".github/workflows/rust.yml": {
+      "sha": "3f136d61be27469f013566d79eb884d698f63cb2",
+      "date": "2026-12-24"
+    },
+    ".github/workflows/sf-e2e-functional.yml": {
+      "sha": "05ed9b03cdd1ca5e7591d88980fbebaa9aca9b70",
+      "date": "2026-12-24"
     },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
@@ -557,6 +593,26 @@
       "sha": "d8236748e9cf32128f61d8cbf6bb19780520523e",
       "date": "2026-11-24"
     },
+    "tools/build-collection.sh": {
+      "sha": "f0510fa7642d3c51aa43c2e7022dffef92ee6302",
+      "date": "2026-12-24"
+    },
+    "tools/build-proxy-wheel.sh": {
+      "sha": "b24363bcccd040979550818f545375026b4a86e0",
+      "date": "2026-12-24"
+    },
+    "tools/check-backend-tls-claims.py": {
+      "sha": "60c87d6bdb0c7b74996b7cc49c3942344765e1a5",
+      "date": "2026-12-24"
+    },
+    "tools/check-bidi.sh": {
+      "sha": "ea49772b88ff3027b29a79149814af4c0ca262e9",
+      "date": "2026-12-24"
+    },
+    "tools/check-bound-runners.py": {
+      "sha": "43192a9fc89d64d47501777079cd3c35afc3db45",
+      "date": "2026-12-24"
+    },
     "tools/check-pypi-storage.py": {
       "sha": "0b9338af495617ba437b95feda3d9519126bed7c",
       "date": "2026-09-18"
@@ -564,6 +620,10 @@
     "tools/check-required-checks.sh": {
       "sha": "dc86bff62d2de280a5da40d61385de27367b775d",
       "date": "2026-08-15"
+    },
+    "tools/check-wheel.py": {
+      "sha": "5bc7f0234724a953c4785b505b30beb20be9df6c",
+      "date": "2026-12-24"
     },
     "tools/create-ovirt-vnc-vm.py": {
       "sha": "ab5640046d9d6f4827e0e61db0dc16fdfe41c7dd",
