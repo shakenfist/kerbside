@@ -505,7 +505,6 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                             continue
                         sent.add(session_id)
                         log.with_fields({
-                            'node': config.NODE_NAME,
                             'session_id': session_id
                         }).info('ProxyControl terminating session')
                         yield kerbside_pb2.ProxyControlEvent(

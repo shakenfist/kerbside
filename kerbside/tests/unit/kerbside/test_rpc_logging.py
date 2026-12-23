@@ -52,8 +52,10 @@ class RequestLogContextTestCase(testtools.TestCase):
                 kerbside_pb2.AuthorizeConnectionRequest(
                     token='sekrit-token', **CLIENT), timeout=5)
         self.assertEqual('denied', reply.WhichOneof('result'))
+        self.assertNotIn('sekrit-token', repr(captured.output))
+        self.assertNotIn(
+            'sekrit-token', repr([r.__dict__ for r in captured.records]))
         fields = test_rpc.log_fields(captured, message)
-        self.assertNotIn('sekrit-token', repr(fields))
         return fields
 
     @mock.patch('kerbside.db.get_token_by_token', return_value=None)
@@ -111,7 +113,8 @@ class RequestLogContextTestCase(testtools.TestCase):
 
     def test_audit_failure_log_names_the_connection(self):
         self.assertEqual(
-            dict(test_rpc.SESSION, node='n', connection_ref='cr', channel_type='main'),
+            dict(test_rpc.SESSION, node='n', connection_ref='cr',
+                 channel_type='main'),
             self._failed_log_fields(
                 'RecordAuditEvent',
                 kerbside_pb2.AuditEventRequest(
@@ -163,7 +166,7 @@ class RequestLogContextTestCase(testtools.TestCase):
             {'node': 'n'},
             self._stream_log_fields('ProxyControl stream opened', 1))
         self.assertEqual(
-            {'node': 'test-node', 'session_id': 'sess-1'},
+            {'node': 'n', 'session_id': 'sess-1'},
             self._stream_log_fields('ProxyControl terminating session', 2))
 
     @mock.patch('kerbside.db.get_terminations_for_node',

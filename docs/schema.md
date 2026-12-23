@@ -284,7 +284,7 @@ Active SPICE channel connections being proxied.
 | Column | Type | Description |
 |--------|------|-------------|
 | node | string | Primary key part, proxy node hostname |
-| pid | string | Primary key part, worker process ID |
+| pid | string | Primary key part. Holds the proxy-supplied `connection_ref` (the per-connection identifier that replaced the per-worker pid), and is logged under that name |
 | created | datetime | Connection establishment time |
 | client_ip | string | Client IP address |
 | client_port | integer | Client source port |
@@ -305,7 +305,7 @@ Audit log for console access and protocol events.
 | channel | string | Channel type or "session" for session events |
 | timestamp | datetime | Event time with microsecond precision (PK part) |
 | node | string | Proxy node that recorded the event |
-| pid | string | Worker process ID |
+| pid | string | The proxy-supplied `connection_ref` of the connection, logged under that name |
 | message | text | Event description, with control characters (and backslash) written as escapes so that one event is always one row and one log line |
 
 ### sf_token_jtis
