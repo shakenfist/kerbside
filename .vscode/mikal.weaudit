@@ -890,6 +890,154 @@
     {
       "path": "kerbside/tests/unit/kerbside",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/__init__.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_bound_runners.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_check_backend_tls_claims.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_check_pypi_storage.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_demo_lane_mode.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_demo_stack.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_developer_paths.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_docs_links.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_e2e_lane_helpers.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_flake8wrap.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_gitleaks_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_merge_group_freshness.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_failure_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_failure_issues.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_recovery.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_watchdog.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_ovirt_precache_image.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_plan_range.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_proxy_version_lib.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_qmp_client.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_quic_bench_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_quic_bench_summarise.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_release_workflow.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_ryll_client_shared.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_sf_e2e_tools.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_shaped_link_tools.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_smoke_client_agent.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_source_size_ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_test_layout.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_tox_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/checkout.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/__init__.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

@@ -477,6 +477,10 @@
       "sha": "96e9399fc9e58ee666575b6cb10b44a27dfa9364",
       "date": "2026-12-23"
     },
+    "kerbside/tests/__init__.py": {
+      "sha": "cc950296a86c2192b394ccaa7cb523f2132798c6",
+      "date": "2026-12-24"
+    },
     "kerbside/tests/functional/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
@@ -508,6 +512,10 @@
     "kerbside/tests/unit/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
+    },
+    "kerbside/tests/unit/checkout.py": {
+      "sha": "226d97a6921d00ff10f98ed634fa4a92807ee63c",
+      "date": "2026-12-24"
     },
     "kerbside/tests/unit/kerbside/__init__.py": {
       "sha": "2fc8e6cfe895f00535a0ebd0b3a565184efc897f",
@@ -627,6 +635,134 @@
     },
     "kerbside/tests/unit/kerbside/test_util.py": {
       "sha": "dc2b542946e791ef765c24ca72d1d3b5d030c9d8",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/__init__.py": {
+      "sha": "7760795bda44f09ead37e7d646bfdde9bb622973",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_bound_runners.py": {
+      "sha": "bf49f5c1473f54851d99f92d01fa37f734373ac2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_check_backend_tls_claims.py": {
+      "sha": "7c5e9985798b1dc3d9ec7a509af48e8b9aef89a3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_check_pypi_storage.py": {
+      "sha": "24d5073a652d6733565f809aa786ca319e96c9d3",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py": {
+      "sha": "66bdc71f01681dbe1f2f09f80bd8207165044dc7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_demo_lane_mode.py": {
+      "sha": "23cecf2751dedfc9a75807a88897c7e95349e4af",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_demo_stack.py": {
+      "sha": "a40492278627dad1e3ea3f3c6bddfc091a7a68f5",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_developer_paths.py": {
+      "sha": "010533c789542438d220cb1b06617f0a943789c7",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_docs_links.py": {
+      "sha": "96286529551a19bf11c2c3a9ad8930bb1d47d2c9",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_e2e_lane_helpers.py": {
+      "sha": "75e2135bb26362ad843bfd4180973e6231c79d35",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_flake8wrap.py": {
+      "sha": "55303b41dae90a95cbf043d617d4e5c07869301e",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_gitleaks_config.py": {
+      "sha": "d6c9b5c26d2c6ecfe44addc2edd86540bfb5c72e",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_merge_group_freshness.py": {
+      "sha": "046fa82a4de4c922a2232a584a6b46f04e0e30f1",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_guards.py": {
+      "sha": "a860af33ce1fa65a22aca90540e3417749958deb",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_issues.py": {
+      "sha": "421ba4066bf6d6db777dfb594b7b5e9aa23b345a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_recovery.py": {
+      "sha": "dae4980bd491b00b121c12f9059eb26a11002038",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_nightly_watchdog.py": {
+      "sha": "38752624933578e4010765c52febc8699e8f81fe",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_ovirt_precache_image.py": {
+      "sha": "f429ed372ce58e5fbfd930a0897f6895ab277675",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_plan_range.py": {
+      "sha": "0de5ed53c00b21f8d735e1290a2be0765d48619f",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py": {
+      "sha": "e60b4fe42cf7f8a64c3c5bc758e609da133c8231",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_proxy_version_lib.py": {
+      "sha": "c1d19436e562a5e0e0349876ea36ffdb50213dc9",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_qmp_client.py": {
+      "sha": "71e5d811ca6daa45f4cdccd19c890a11c0dcfdef",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_quic_bench_guards.py": {
+      "sha": "978fd16376677b4c1738b6182f8745b20a652b81",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_quic_bench_summarise.py": {
+      "sha": "6b80c34945473db0bd11639b5fdd46f9e3ead363",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_release_workflow.py": {
+      "sha": "1fd1badbae755d0322060ab6c98bf2c90076db67",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_ryll_client_shared.py": {
+      "sha": "025a850bd760d8a1769cbbd92dc81a1ae9d1f111",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_sf_e2e_tools.py": {
+      "sha": "5f3721242c67d26479000d297e7e512c64568d1a",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_shaped_link_tools.py": {
+      "sha": "b900f6bb6653fde50dda24bb40c33a71a4565273",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_smoke_client_agent.py": {
+      "sha": "9d53394ce9bf4f62ef40d3f930d0864545df88a2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_source_size_ratchet.py": {
+      "sha": "2069750eac8006975192c5f47405145d23ddc350",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_test_layout.py": {
+      "sha": "f95eaf45926c9111e418a0edd25889b6077589b2",
+      "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_tox_config.py": {
+      "sha": "5e31c86fa931a22690653ac16fa7e8349114dcb5",
       "date": "2026-12-24"
     },
     "loadtests/latency/Dockerfile": {
