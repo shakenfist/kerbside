@@ -259,11 +259,11 @@ static RPC_TIMEOUTS_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     )
 });
 
-/// Connections closed before the handshake because the proxy was already
-/// holding its bound of un-authorized connections, by `reason` (`global` or
-/// `per_address`). Refusing is visible where the old behaviour -- queueing
-/// behind connections that had proved nothing -- was not: a deployment
-/// turning clients away at either bound shows up here and nowhere else.
+/// Connections refused by a concurrency bound, by `reason`: `global` or
+/// `per_address` before the handshake, where the old behaviour -- queueing
+/// behind connections that had proved nothing -- showed up nowhere, or
+/// `session_cap` for an authorized client that waited out the handshake
+/// timeout for a session permit.
 static PREAUTH_REFUSED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     int_counter_vec(
         "kerbside_proxy_preauth_refused_total",
@@ -391,7 +391,7 @@ pub fn inc_rpc_timeout(rpc: &str) {
 }
 
 /// Count one connection refused by a pre-authorization bound. `reason` is
-/// `global` or `per_address`.
+/// `global`, `per_address` or `session_cap` (the last after authorization).
 pub fn inc_preauth_refused(reason: &str) {
     PREAUTH_REFUSED_TOTAL.with_label_values(&[reason]).inc();
 }

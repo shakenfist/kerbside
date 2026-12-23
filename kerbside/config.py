@@ -299,6 +299,7 @@ class Config(BaseSettings):
     PROXY_PREAUTH_PER_ADDRESS: int | None = Field(
         None,
         ge=0,
+        le=2**31 - 1,
         description=('Connections one source address may hold in the proxy\'s '
                      'pre-authorization handshake, refused beyond that. 0 '
                      'disables the bound, which a deployment behind a '

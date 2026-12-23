@@ -53,6 +53,10 @@ pub enum Refusal {
     Global,
     /// This source address already holds its share of it.
     PerAddress,
+    /// An authorized connection waited out the handshake timeout for a
+    /// session-cap permit. Unlike the other two, taken after authorization,
+    /// and never returned by the limiter: `session.rs` counts it.
+    SessionCap,
 }
 
 impl Refusal {
@@ -61,6 +65,7 @@ impl Refusal {
         match self {
             Refusal::Global => "global",
             Refusal::PerAddress => "per_address",
+            Refusal::SessionCap => "session_cap",
         }
     }
 }
@@ -140,6 +145,12 @@ impl PreauthLimiter {
             address,
             _permit: permit,
         })
+    }
+
+    /// Addresses currently holding any handshake slot, for tests.
+    #[cfg(test)]
+    pub fn live_addresses(&self) -> usize {
+        lock_map(&self.per_address).len()
     }
 
     /// Admit one connection from `address`, counting a refusal by reason.

@@ -37,20 +37,27 @@ use hyper_util::rt::TokioIo;
 use tokio::net::UnixStream;
 use tower::service_fn;
 
-/// Deadline applied to each unary control-plane RPC and to the opening of the
-/// `ProxyControl` stream (not to the stream's lifetime).
+/// Deadline applied to each unary control-plane RPC except
+/// `AuthorizeConnection` (see [`AUTHORIZE_TIMEOUT`]), and to the opening of
+/// the `ProxyControl` stream (not to the stream's lifetime).
 ///
 /// Per call, never on the channel: a channel-wide timeout would also bound
 /// the open stream, which is meant to last the life of the process. A daemon
 /// that is hung rather than crashed answers nothing, and the calling
 /// connection task would otherwise wait for ever. It is longer than the
 /// 10-second shutdown drain, so against a hung daemon a draining proxy's
-/// teardown RPCs run out the drain rather than finishing inside it. Fifteen seconds is well
-/// clear of what a loaded daemon takes to answer an `AuthorizeConnection`
-/// (a token lookup and an audit write) and well inside the proxy's own
-/// 30-second handshake bound, so a call that reaches it has stopped making
-/// progress rather than being slow.
+/// teardown RPCs run out the drain rather than finishing inside it, and
+/// well inside the proxy's own 30-second handshake bound, so a call that
+/// reaches it has stopped making progress rather than being slow.
 const RPC_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// Deadline for `AuthorizeConnection`, which is not a cheap call: for a
+/// ticket-minting source the daemon mints under
+/// `kerbside/sources/minting.py::MINT_DEADLINE` (20 seconds), and a channel
+/// queued behind another's row lock can wait longer. This must stay above
+/// that value plus a queued turn, or the proxy abandons mints the daemon
+/// would have completed and fails sessions that would have connected.
+const AUTHORIZE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// First delay between attempts to reopen the `ProxyControl` stream.
 const CONTROL_RECONNECT_MIN: Duration = Duration::from_secs(1);
@@ -124,22 +131,26 @@ fn check_status(reply: pb::StatusReply, what: &str) -> Result<()> {
     }
 }
 
-/// Call one unary RPC under [`RPC_TIMEOUT`].
+/// Call one unary RPC under `limit`.
 ///
 /// `what` is the method name: it goes into the error context and, when the
 /// deadline is reached, into the `rpc` label of
 /// `kerbside_proxy_rpc_timeouts_total`. Dropping the call future resets the
 /// HTTP/2 stream, so an abandoned call costs the daemon nothing beyond the
 /// work it had already done.
-async fn with_deadline<F, T>(what: &'static str, call: F) -> Result<tonic::Response<T>>
+async fn with_deadline<F, T>(
+    what: &'static str,
+    limit: Duration,
+    call: F,
+) -> Result<tonic::Response<T>>
 where
     F: std::future::Future<Output = std::result::Result<tonic::Response<T>, tonic::Status>>,
 {
-    match tokio::time::timeout(RPC_TIMEOUT, call).await {
+    match tokio::time::timeout(limit, call).await {
         Ok(result) => result.with_context(|| format!("{what} RPC failed")),
         Err(_) => {
             metrics::inc_rpc_timeout(what);
-            bail!("{what} RPC exceeded its {:?} deadline", RPC_TIMEOUT)
+            bail!("{what} RPC exceeded its {:?} deadline", limit)
         }
     }
 }
@@ -241,9 +252,13 @@ impl KerbsideRpc {
         };
 
         let mut client = self.client.clone();
-        let reply = with_deadline("AuthorizeConnection", client.authorize_connection(request))
-            .await?
-            .into_inner();
+        let reply = with_deadline(
+            "AuthorizeConnection",
+            AUTHORIZE_TIMEOUT,
+            client.authorize_connection(request),
+        )
+        .await?
+        .into_inner();
 
         // Present only on the success path; an absent policy falls back to the
         // enforcing compiled default (handles an older daemon that never sets
@@ -290,9 +305,13 @@ impl KerbsideRpc {
         };
 
         let mut client = self.client.clone();
-        let reply = with_deadline("RegisterChannel", client.register_channel(request))
-            .await?
-            .into_inner();
+        let reply = with_deadline(
+            "RegisterChannel",
+            RPC_TIMEOUT,
+            client.register_channel(request),
+        )
+        .await?
+        .into_inner();
 
         check_status(reply, "RegisterChannel")
     }
@@ -320,9 +339,13 @@ impl KerbsideRpc {
         };
 
         let mut client = self.client.clone();
-        let reply = with_deadline("RecordAuditEvent", client.record_audit_event(request))
-            .await?
-            .into_inner();
+        let reply = with_deadline(
+            "RecordAuditEvent",
+            RPC_TIMEOUT,
+            client.record_audit_event(request),
+        )
+        .await?
+        .into_inner();
 
         check_status(reply, "RecordAuditEvent")
     }
@@ -335,9 +358,13 @@ impl KerbsideRpc {
         };
 
         let mut client = self.client.clone();
-        let reply = with_deadline("DeregisterChannel", client.deregister_channel(request))
-            .await?
-            .into_inner();
+        let reply = with_deadline(
+            "DeregisterChannel",
+            RPC_TIMEOUT,
+            client.deregister_channel(request),
+        )
+        .await?
+        .into_inner();
 
         check_status(reply, "DeregisterChannel")
     }
@@ -349,9 +376,13 @@ impl KerbsideRpc {
         };
 
         let mut client = self.client.clone();
-        let reply = with_deadline("ClearNodeChannels", client.clear_node_channels(request))
-            .await?
-            .into_inner();
+        let reply = with_deadline(
+            "ClearNodeChannels",
+            RPC_TIMEOUT,
+            client.clear_node_channels(request),
+        )
+        .await?
+        .into_inner();
 
         check_status(reply, "ClearNodeChannels")
     }
@@ -373,7 +404,7 @@ impl KerbsideRpc {
         let request = pb::ProxyControlRequest { node: node.clone() };
 
         let mut client = self.client.clone();
-        let stream = with_deadline("ProxyControl", client.proxy_control(request))
+        let stream = with_deadline("ProxyControl", RPC_TIMEOUT, client.proxy_control(request))
             .await?
             .into_inner();
 
@@ -467,6 +498,9 @@ pub(crate) mod tests {
         /// is hung rather than crashed, which answers nothing and closes
         /// nothing.
         pub(crate) register_channel_hang: Option<Duration>,
+        /// Delay `AuthorizeConnection` by this long before answering: a
+        /// slow mint, rather than a hung daemon.
+        pub(crate) authorize_delay: Option<Duration>,
         /// Opens of the `ProxyControl` stream, so a test can watch the
         /// supervisor reopen one.
         pub(crate) control_opens: Arc<AtomicUsize>,
@@ -485,6 +519,9 @@ pub(crate) mod tests {
             &self,
             request: Request<pb::AuthorizeConnectionRequest>,
         ) -> std::result::Result<Response<pb::AuthorizeConnectionReply>, Status> {
+            if let Some(delay) = self.authorize_delay {
+                tokio::time::sleep(delay).await;
+            }
             let req = request.into_inner();
             // On success, deliver a WarnOnly policy permitting only main+inputs,
             // so the client-side proto->FirewallPolicy mapping is exercised.
@@ -738,6 +775,23 @@ pub(crate) mod tests {
             before + 1,
             "an abandoned call must be counted, since nothing else reports it"
         );
+    }
+
+    /// A mint that outlasts `RPC_TIMEOUT` but not the daemon's own
+    /// `MINT_DEADLINE` must still be waited for.
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_authorize_is_waited_for_past_the_ordinary_deadline() {
+        let (client, _dir) = spawn_mock_with(MockService {
+            authorize_delay: Some(Duration::from_secs(18)),
+            ..MockService::default()
+        })
+        .await;
+
+        assert!(RPC_TIMEOUT < Duration::from_secs(18));
+        client
+            .authorize_connection("good-token", "ref", "1.2.3.4", 6000, 1, "main", 0)
+            .await
+            .expect("an 18-second mint is within the daemon's deadline and must succeed");
     }
 
     #[tokio::test]

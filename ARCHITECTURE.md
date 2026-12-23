@@ -371,6 +371,9 @@ metrics are:
 - `kerbside_proxy_authorized_total` / `kerbside_proxy_denied_total`
 - `kerbside_proxy_bytes_relayed_total{direction}`
 - `kerbside_proxy_firewall_verdicts_total{...}`
+- `kerbside_proxy_preauth_refused_total{reason}`
+- `kerbside_proxy_control_stream_up` / `kerbside_proxy_control_stream_opens_total`
+- `kerbside_proxy_rpc_timeouts_total{rpc}`
 
 ## Directory Structure
 

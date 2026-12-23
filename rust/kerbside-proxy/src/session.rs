@@ -39,7 +39,7 @@ use std::time::Duration;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use crate::limits::{PreauthGuard, PreauthLimiter};
+use crate::limits::{PreauthGuard, PreauthLimiter, Refusal};
 use anyhow::{Context, Result};
 use shakenfist_spice_protocol::link::{
     generate_ticket_keypair, read_auth_ticket, read_link_mess, send_auth_result, send_link_reply,
@@ -180,17 +180,24 @@ pub async fn handle_connection(state: Arc<SharedState>, mut stream: SpiceStream,
     let _connection_guard = metrics::connection_guard();
 
     // Admission to the handshake, before a byte is read from the peer. A
-    // refusal closes the connection at once instead
-    // of queueing it, so one client that opens connections and stalls them
-    // costs the next client nothing but its own refusal.
+    // refusal closes the connection at once instead of queueing it, so one
+    // client that opens connections and stalls them costs the next client
+    // nothing but its own refusal.
     let preauth = match state.preauth.admit(peer.ip()) {
         Ok(guard) => guard,
         Err(refusal) => {
-            debug!(
-                %peer, %connection_ref,
-                reason = refusal.as_str(),
-                "refusing a connection at the pre-authorization bound"
-            );
+            // The global bound means legitimate clients are being turned away
+            // process-wide, so it is visible at default log levels. A
+            // per-address refusal can be one NAT'd client and stays quiet.
+            if matches!(refusal, Refusal::Global) {
+                warn!(%peer, %connection_ref, "refusing a connection: the global pre-authorization bound is full");
+            } else {
+                debug!(
+                    %peer, %connection_ref,
+                    reason = refusal.as_str(),
+                    "refusing a connection at the pre-authorization bound"
+                );
+            }
             return;
         }
     };
@@ -454,7 +461,7 @@ async fn serve(
             {
                 Ok(permit) => permit.expect("the session-cap semaphore is never closed"),
                 Err(_) => {
-                    metrics::inc_preauth_refused("session_cap");
+                    metrics::inc_preauth_refused(Refusal::SessionCap.as_str());
                     warn!(%connection_ref, "no session permit within the handshake timeout; closing");
                     send_auth_result(&mut stream, SpiceError::Error).await.ok();
                     return Ok(());
@@ -869,6 +876,46 @@ mod handshake_tests {
         })
         .await
         .expect("handshake test timed out");
+    }
+
+    /// The one path that refuses an authenticated client: no session-cap
+    /// permit within the handshake timeout. The client is told, the refusal
+    /// is counted, and both the handshake slot and the channel registration
+    /// are released. Time is paused so the 30-second wait is virtual.
+    #[tokio::test(start_paused = true)]
+    async fn a_full_session_cap_refuses_an_authorized_client() {
+        let _serialised = crate::metrics::PREAUTH_METRICS.lock().await;
+        let (backend_port, _backend_saw) =
+            spawn_fake_backend(caps::REPLY_COMMON_CAPS.to_vec(), vec![0]).await;
+        let (proxy_addr, state, _audit, proxy_task, _dir) =
+            spawn_proxy_with_bounds(mock_for_backend(backend_port), 0, 100, 1).await;
+        let before = crate::metrics::preauth_refused("session_cap");
+
+        let mut client = TcpStream::connect(proxy_addr)
+            .await
+            .expect("client connect");
+        let caps = ordinary_client_caps();
+        let reply =
+            perform_link_with_caps(&mut client, 0x1234_5678, ChannelType::Main, 0, &caps, &[0])
+                .await
+                .expect("client link");
+        let refused = perform_auth(&mut client, &reply.pub_key, Some("good-token")).await;
+        assert!(
+            refused.is_err(),
+            "an authorized client with no session permit available must be refused"
+        );
+
+        proxy_task.await.expect("proxy connection task");
+        assert_eq!(
+            crate::metrics::preauth_refused("session_cap"),
+            before + 1,
+            "the refusal must be counted under the session_cap label"
+        );
+        assert_eq!(
+            state.preauth.live_addresses(),
+            0,
+            "the handshake slot must be released on the refusal path"
+        );
     }
 
     /// An authorized session does hold one, for as long as it relays: the cap

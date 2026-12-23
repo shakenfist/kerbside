@@ -241,8 +241,8 @@ and they behave differently on purpose.
 
 | Bound | Covers | Over the bound | Default |
 |---|---|---|---|
-| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3 | closed at once | off (`PROXY_PREAUTH_PER_ADDRESS`, 0 disables) |
-| Handshake admission, global | TLS accept complete through step 3 | closed at once | 1000 |
+| Handshake admission (`limits.rs`), per source address | TLS accept complete through step 3, plus the session-permit wait | closed at once | off (`PROXY_PREAUTH_PER_ADDRESS`, 0 disables) |
+| Handshake admission, global | TLS accept complete through step 3, plus the session-permit wait | closed at once | 1000 |
 | Session cap (`MAX_CONCURRENT_SESSIONS`) | steps 4–5, once authorized | waits up to 30 seconds for a permit, then the client is refused | 1000 |
 
 The admission bound does not cover the TLS handshake itself: a connection
@@ -254,9 +254,10 @@ memory for the sum.
 
 The 30-second handshake timeout applies to each step, not to the whole
 handshake. The permit wait is bounded by it alone; a slot's total lifetime is
-the sum of the steps, up to about two minutes (link read 30s, reply and
-ticket 30s, RegisterChannel 15s, AuthorizeConnection 15s, permit wait 30s),
-of which roughly 75 seconds can be spent by a peer that never authenticates.
+the sum of the steps, up to about two and a quarter minutes (link read 30s,
+reply and ticket 30s, RegisterChannel 15s, AuthorizeConnection 30s, permit
+wait 30s), of which roughly 75 seconds can be spent by a peer that never
+authenticates.
 Size the global bound for that turnover, not for 30 seconds.
 
 The per-address bound is what stops one remote client pinning the global
@@ -277,10 +278,11 @@ start), and every other deployment relies on the global bound.
 
 Admission refuses rather than queues, which is also what makes it visible:
 a refusal is counted by reason in
-`kerbside_proxy_preauth_refused_total{reason}` (`global`, `per_address`, or `session_cap` for an authorized client that
-waited out the handshake timeout for a session-cap permit),
-where queueing behind someone else's stalled handshake showed up nowhere at
-all. The global bounds are compiled in, as the session cap has always been.
+`kerbside_proxy_preauth_refused_total{reason}` (`global`, `per_address`, or
+`session_cap` for an authorized client that waited out the handshake timeout
+for a session-cap permit), where queueing behind someone else's stalled
+handshake showed up nowhere at all. A refusal at the global bound is also
+logged at warning level. The global bounds are compiled in, as the session cap has always been.
 
 ### Link capabilities
 
@@ -1069,10 +1071,11 @@ what makes a node with no stream something a deployment can alert on.
 
 **Every unary control-plane RPC, and the opening of the `ProxyControl`
 stream, carries its own deadline** (15 seconds,
-`rpc.rs::RPC_TIMEOUT`), counted by
-`kerbside_proxy_rpc_timeouts_total{rpc}` when it is reached; for `rpc="ProxyControl"` that counts failed opens, not
-a dropped stream. A daemon that
-has crashed fails calls at once; one that is hung answers nothing, and
+`rpc.rs::RPC_TIMEOUT`; `AuthorizeConnection` gets 30 seconds,
+`rpc.rs::AUTHORIZE_TIMEOUT`, because the daemon may be minting a ticket for
+up to `MINT_DEADLINE`), counted by `kerbside_proxy_rpc_timeouts_total{rpc}`
+when it is reached; for `rpc="ProxyControl"` that counts failed opens, not a
+dropped stream. A daemon that has crashed fails calls at once; one that is hung answers nothing, and
 without a deadline the calling connection task waits for as long as that
 lasts, holding the concurrency permit it was given. The deadline is per
 call and never channel-wide, because a channel-wide timeout would also
