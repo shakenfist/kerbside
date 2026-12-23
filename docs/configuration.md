@@ -179,6 +179,17 @@ Values tracked include:
 - Bytes relayed per direction
   (`kerbside_proxy_bytes_relayed_total{direction}`)
 - Firewall verdicts (`kerbside_proxy_firewall_verdicts_total{...}`)
+- The health of this node's control-plane link to the daemon: whether its
+  `ProxyControl` event stream is open (`kerbside_proxy_control_stream_up`,
+  1 or 0) and how many times that stream has been opened
+  (`kerbside_proxy_control_stream_opens_total`, which counts reconnections,
+  so a climbing value is a daemon restarting or a stream flapping). The
+  stream is the only path a session termination has to a proxy node, so a
+  node sitting at 0 is one where a terminated session keeps relaying --
+  worth an alert rather than a dashboard. Control-plane calls abandoned at
+  their per-call deadline are counted separately, by method
+  (`kerbside_proxy_rpc_timeouts_total{rpc}`): a daemon that has crashed
+  fails calls outright, while one that is merely hung shows up only here.
 - spice-server's ACK window on display and cursor channels, followed from
   the relayed `SET_ACK`, `ACK_SYNC` and `ACK` messages without changing them:
   `SET_ACK`s seen by window size

@@ -983,7 +983,7 @@ Concretely:
    (no explicit termination) is never pushed — expiry only blocks new
    connections.
 3. **Rust proxy** (`session.rs::SessionRegistry`, `rpc.rs::
-   run_proxy_control`): a `Mutex<HashMap<session_id, CancellationToken>>`
+   run_proxy_control_forever`): a `Mutex<HashMap<session_id, CancellationToken>>`
    refcounted across the session's live channels (one entry per session,
    incremented on each channel's registration, decremented and removed on
    the last channel's teardown). Receiving `TerminateSession` cancels the
@@ -1000,6 +1000,30 @@ Concretely:
 A merely-expired (not explicitly terminated) token is never pushed as a
 `TerminateSession`, so natural token expiry does not tear a live session
 down mid-use — only an explicit API terminate does.
+
+**The stream is supervised, because losing it is silent.** Nothing else
+about a proxy node changes when its `ProxyControl` stream goes away: it
+keeps accepting connections, authorizing them and relaying them, and the
+only difference is that terminations no longer arrive. Until #684 the
+consumer ran exactly once, so a daemon that was not up yet when the proxy
+started, or a restart that dropped the stream later, left that node deaf to
+`TerminateSession` for the life of the process. `run_proxy_control_forever`
+reopens it instead, with backoff from one second to thirty, reset once a
+stream has lasted a minute (heartbeats keep a working stream well past
+that, while a daemon that accepts and immediately drops the stream does
+not, so the backoff grows rather than spinning a reconnect per second).
+`kerbside_proxy_control_stream_up` exports the state and
+`kerbside_proxy_control_stream_opens_total` counts the reopens, which is
+what makes a node with no stream something a deployment can alert on.
+
+**Every unary control-plane RPC carries its own deadline** (15 seconds,
+`rpc.rs::RPC_TIMEOUT`), counted by
+`kerbside_proxy_rpc_timeouts_total{rpc}` when it is reached. A daemon that
+has crashed fails calls at once; one that is hung answers nothing, and
+without a deadline the calling connection task waits for as long as that
+lasts, holding the concurrency permit it was given. The deadline is per
+call and never channel-wide, because a channel-wide timeout would also
+bound the `ProxyControl` stream, which is meant to stay open.
 
 ### Graceful drain on shutdown
 

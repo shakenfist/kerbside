@@ -211,6 +211,53 @@ static TRANSCODE_UNSUPPORTED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     )
 });
 
+/// Whether this node's `ProxyControl` event stream to the daemon is open
+/// (1) or not (0). That stream is the only path a `TerminateSession` has to
+/// this proxy, so a node sitting at 0 is a node where a session the API has
+/// terminated keeps relaying. It is a gauge rather than a log line because
+/// the failure is otherwise silent: nothing else about the proxy changes
+/// when the stream is gone.
+static CONTROL_STREAM_UP: LazyLock<IntGauge> = LazyLock::new(|| {
+    let gauge = IntGauge::new(
+        "kerbside_proxy_control_stream_up",
+        "1 while the ProxyControl event stream to the daemon is open, 0 otherwise",
+    )
+    .expect("static metric name/help are valid");
+    REGISTRY
+        .register(Box::new(gauge.clone()))
+        .expect("control_stream_up registers exactly once");
+    gauge
+});
+
+/// Times the `ProxyControl` stream has been opened, reconnections included.
+/// Steady state is 1 for the life of the process; a climbing count is a
+/// daemon restarting or a stream flapping, which the gauge alone cannot
+/// show because each reconnection returns it to 1.
+static CONTROL_STREAM_OPENS_TOTAL: LazyLock<IntCounter> = LazyLock::new(|| {
+    let counter = IntCounter::new(
+        "kerbside_proxy_control_stream_opens_total",
+        "Times the ProxyControl event stream has been opened, including reconnections",
+    )
+    .expect("static metric name/help are valid");
+    REGISTRY
+        .register(Box::new(counter.clone()))
+        .expect("control_stream_opens_total registers exactly once");
+    counter
+});
+
+/// Control-plane RPCs abandoned at their per-call deadline, by `rpc`. A
+/// daemon that has crashed fails calls immediately and loudly; this counts
+/// the one that is merely hung, which is the failure that would otherwise
+/// hold a connection task -- and its concurrency permit -- for as long as
+/// the daemon stayed that way.
+static RPC_TIMEOUTS_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
+    int_counter_vec(
+        "kerbside_proxy_rpc_timeouts_total",
+        "Control-plane RPCs abandoned at their per-call deadline, by RPC name",
+        &["rpc"],
+    )
+});
+
 /// Map a relay [`Direction`] to its Prometheus label value.
 fn direction_label(dir: Direction) -> &'static str {
     match dir {
@@ -299,6 +346,42 @@ pub fn inc_transcode_unsupported(kind: &str) {
 #[cfg(all(feature = "transcode", test))]
 pub fn transcode_unsupported(kind: &str) -> u64 {
     TRANSCODE_UNSUPPORTED_TOTAL.with_label_values(&[kind]).get()
+}
+
+/// Record whether the `ProxyControl` stream is open. Called by the stream's
+/// supervisor on each open and on each end, so the gauge tracks the stream
+/// and not the process.
+pub fn set_control_stream_up(up: bool) {
+    CONTROL_STREAM_UP.set(i64::from(up));
+}
+
+/// Count one successful open of the `ProxyControl` stream.
+pub fn inc_control_stream_opens() {
+    CONTROL_STREAM_OPENS_TOTAL.inc();
+}
+
+/// Count one control-plane RPC abandoned at its deadline. `rpc` is the
+/// method name, a fixed set of six.
+pub fn inc_rpc_timeout(rpc: &str) {
+    RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).inc();
+}
+
+/// Whether the control stream is currently recorded as up, for tests.
+#[cfg(test)]
+pub fn control_stream_up() -> i64 {
+    CONTROL_STREAM_UP.get()
+}
+
+/// Opens of the control stream so far, for tests.
+#[cfg(test)]
+pub fn control_stream_opens() -> u64 {
+    CONTROL_STREAM_OPENS_TOTAL.get()
+}
+
+/// Deadline-abandoned calls of `rpc` so far, for tests.
+#[cfg(test)]
+pub fn rpc_timeouts(rpc: &str) -> u64 {
+    RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).get()
 }
 
 /// An RAII guard that increments `active_connections` on creation and

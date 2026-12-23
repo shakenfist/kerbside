@@ -268,19 +268,18 @@ async fn main() -> Result<()> {
 
     // Consume the ProxyControl event stream in the background: heartbeats are
     // logged, TerminateSession cancels the session's in-flight channels via the
-    // shared registry. A failure to even open the stream (e.g. the daemon is
-    // not up yet) is logged and the task simply ends; it is not reconnected.
+    // shared registry. The supervisor reopens the stream for the life of the
+    // process, so the daemon not being up yet at proxy start, and a restart
+    // that drops the stream later, are the same recoverable event rather than
+    // the end of this node's only path to a termination.
     {
         let state = state.clone();
         tokio::spawn(async move {
             let sessions = state.sessions.clone();
-            if let Err(e) = state
+            state
                 .rpc
-                .run_proxy_control(state.node_name.clone(), sessions)
-                .await
-            {
-                warn!(error = %e, "ProxyControl consumer task ended with an error");
-            }
+                .run_proxy_control_forever(state.node_name.clone(), sessions)
+                .await;
         });
     }
 
