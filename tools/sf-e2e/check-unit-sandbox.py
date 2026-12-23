@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that systemd applied the sandbox Kerbside's units ask for.
 
-kerbside/tests/unit/test_systemd_units.py holds the sandbox directives in
+kerbside/tests/unit/kerbside/test_systemd_units.py holds the sandbox directives in
 the unit *text*. systemd ignores a directive it does not recognise -- a
 misspelling, or one newer than the host's systemd -- with a warning in the
 journal, and starts the unit anyway. The confinement then disappears while

@@ -147,7 +147,7 @@ jobs:
 
       # The lane publishes on moved ports, so the host-side settings are
       # exercised rather than only asserted textually by
-      # kerbside/tests/unit/test_demo_stack.py. Every host-side consumer
+      # kerbside/tests/unit/tools/test_demo_stack.py. Every host-side consumer
       # -- get-console.sh's advertisement check, lane-assert.sh's /auth
       # call and its `ss` port census, probe-runner.sh's probes -- reads
       # these, and the defaults are what a developer gets locally, so
@@ -301,7 +301,7 @@ jobs:
   # a tracking issue, the same way the four heavy lanes do.
   #
   # The guard is pinned byte for byte across every lane that files, and
-  # kerbside/tests/unit/test_nightly_failure_guards.py holds it there --
+  # kerbside/tests/unit/tools/test_nightly_failure_guards.py holds it there --
   # it discovers the lanes from the run: line below, so this job was
   # covered the moment it was written. A pull request's failure files
   # nothing: its author is already looking at it.

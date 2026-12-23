@@ -34,7 +34,7 @@ sys.path.insert(0, REPO_ROOT)
 
 try:
     from kerbside import api  # noqa: E402
-    from kerbside.tests.unit.test_api_html import (  # noqa: E402
+    from kerbside.tests.unit.kerbside.test_api_html import (  # noqa: E402
         AUDIT_EVENT, CONSOLE, SESSIONS, SOURCE)
 except ImportError as e:
     # kerbside's dependencies are not installed system wide, so a bare

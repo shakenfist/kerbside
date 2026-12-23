@@ -15,7 +15,7 @@ comma escaped in values, joined by a comma with no space.
 
 This is a copy of that function's rules rather than an import of it, because
 it runs with Kerbside's virtualenv on a host which need not have Shaken Fist
-installed. kerbside/tests/unit/test_ansible_role.py holds it to
+installed. kerbside/tests/unit/kerbside/test_ansible_role.py holds it to
 tests/fixtures/host-subject-renderings.json, the renderings and refusals
 node.py produced, recorded with the commit they came from.
 

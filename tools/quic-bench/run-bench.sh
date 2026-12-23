@@ -68,7 +68,7 @@ BENCH_BIN="${BENCH_BIN:-${DQ}/target/release/quic-bench}"
 
 # The guards and the pure arithmetic live in lib.sh so they can be tested;
 # this script is not sourceable and must not become so. See lib.sh and
-# kerbside/tests/unit/test_quic_bench_guards.py (#724). Sourced before the
+# kerbside/tests/unit/tools/test_quic_bench_guards.py (#724). Sourced before the
 # re-exec below, so both halves have them -- the inner half runs this same
 # file through unshare.
 # shellcheck source=tools/quic-bench/lib.sh

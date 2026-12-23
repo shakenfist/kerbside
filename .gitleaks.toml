@@ -65,7 +65,7 @@ regexes = [
   # and not the two with the highest entropy -- so a new fixture is
   # otherwise a coin toss resolved in CI. Listing all of them also
   # means a gitleaks upgrade that moves the threshold cannot newly fail
-  # the scan. kerbside/tests/unit/test_gitleaks_config.py holds this
+  # the scan. kerbside/tests/unit/tools/test_gitleaks_config.py holds this
   # list equal to the script's, and refuses an entry that no longer
   # occurs anywhere in the tree, so widening it beyond the fixtures
   # takes a deliberate edit to the test as well.
@@ -92,7 +92,7 @@ regexes = [
 # The SPICE console token kerbside/consoletoken.py mints: kbt_, 32 random
 # base62 characters and a 6-character base62 CRC32. The rule matches the
 # shape only, so it fires on examples too; the checksum-aware check is
-# kerbside/tests/unit/test_consoletoken.py, which also holds this rule
+# kerbside/tests/unit/kerbside/test_consoletoken.py, which also holds this rule
 # and the generator to each other. Not a bare "kbt_": documentation
 # names the prefix, and a rule which fires on its own docs gets disabled.
 [[rules]]

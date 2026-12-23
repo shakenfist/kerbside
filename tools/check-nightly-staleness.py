@@ -95,7 +95,7 @@ import sys
 # to the one the lane's own failure files, or a stale lane and a failing
 # lane would open two issues about one lane and the release gate in
 # docs/development.md -- which greps for these exact titles -- would
-# only know about one of them. kerbside/tests/unit/test_nightly_watchdog.py
+# only know about one of them. kerbside/tests/unit/tools/test_nightly_watchdog.py
 # holds every name here against the arguments the workflows really pass
 # to tools/file-nightly-failure-issue.sh.
 #
@@ -109,7 +109,7 @@ import sys
 # dispatch is one absence, and listing all four would put four issues on
 # it. Detection is unaffected -- the workflow is watched as a whole --
 # and test_the_table_omits_only_the_lanes_it_means_to in
-# kerbside/tests/unit/test_nightly_watchdog.py holds that omission
+# kerbside/tests/unit/tools/test_nightly_watchdog.py holds that omission
 # explicitly, so a fifth lane added to that workflow is not quietly
 # unwatched.
 #

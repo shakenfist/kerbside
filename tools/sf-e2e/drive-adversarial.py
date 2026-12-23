@@ -56,7 +56,7 @@ _log = make_logger('sf-e2e')
 def _generate_keypair():
     """A fresh Ed25519 keypair as (private_pem, public_pem) strings.
 
-    Mirrors kerbside/tests/unit/test_sf_token.py's helper: unencrypted PKCS8
+    Mirrors kerbside/tests/unit/kerbside/test_sf_token.py's helper: unencrypted PKCS8
     private PEM, SubjectPublicKeyInfo public PEM.
     """
     private_key = ed25519.Ed25519PrivateKey.generate()

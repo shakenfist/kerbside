@@ -224,7 +224,7 @@ https://www.spice-space.org/spice-protocol.html.
   suppression has two mechanisms and picking the wrong one blinds the
   scanner to future leaks. Its allowlist holds nothing but the
   invented secrets `tools/ci-test-ansible-role.sh` plants, and
-  `kerbside/tests/unit/test_gitleaks_config.py` holds the two in step:
+  `kerbside/tests/unit/tools/test_gitleaks_config.py` holds the two in step:
   a new fixture needs an allowlist entry in the same commit. See "The
   credential scan" in [`docs/testing.md`](docs/testing.md).
 
@@ -253,6 +253,10 @@ https://www.spice-space.org/spice-protocol.html.
   message text.
 - Add audit events for security-sensitive operations
 - Use mypy type hints
+- Unit tests for what an operator runs go in
+  `kerbside/tests/unit/kerbside/`; tests of `tools/`, the workflows and
+  other development or CI machinery go in `kerbside/tests/unit/tools/`.
+  See "Running the test suite" in [`docs/testing.md`](docs/testing.md).
 - A source file over 1,500 lines is listed in
   `tools/source-size-baseline` with its length and may not grow past
   it: growing one, or pushing a new file over the line, means editing
@@ -267,7 +271,7 @@ https://www.spice-space.org/spice-protocol.html.
   file size" in [`docs/development.md`](docs/development.md).
 - No absolute path from your own machine in a tracked file: derive it,
   usually from the script's location. The `developer-paths` hook and
-  `kerbside/tests/unit/test_developer_paths.py` both refuse one. See
+  `kerbside/tests/unit/tools/test_developer_paths.py` both refuse one. See
   "Paths from one machine" in
   [`docs/development.md`](docs/development.md).
 - Diagrams in `docs/` are mermaid fenced blocks, not ASCII art, and

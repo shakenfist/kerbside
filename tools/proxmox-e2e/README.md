@@ -303,7 +303,7 @@ bar.
 
 The pure parts of these scripts, the access log and proxy log parsers,
 the verdicts and the scan, are unit tested in
-`kerbside/tests/unit/test_proxmox_e2e_tools.py`. Everything that talks to
+`kerbside/tests/unit/tools/test_proxmox_e2e_tools.py`. Everything that talks to
 the node or to a running kerbside is exercised only by the lane itself,
 against a real node. That includes the text of the ryll crate's debug
 lines as the proxy writes them, and the `<user>` PVE logs for a token's

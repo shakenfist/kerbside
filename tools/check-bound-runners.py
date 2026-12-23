@@ -25,7 +25,7 @@ failures from "discovered when merges stop working" into a red smoke
 check.
 
 The checks are pure functions of the tree so that the unit tests can
-drive them over fixtures: see kerbside/tests/unit/test_bound_runners.py.
+drive them over fixtures: see kerbside/tests/unit/tools/test_bound_runners.py.
 """
 
 import pathlib

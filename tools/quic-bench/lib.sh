@@ -6,7 +6,7 @@
 # sourceable as written and must not become so: its outer half re-executes
 # itself under `unshare -rn` and its matrix runs at file scope, so sourcing it
 # runs the whole bench. Extracting the pure functions is the only way to reach
-# them from a test, which kerbside/tests/unit/test_quic_bench_guards.py does.
+# them from a test, which kerbside/tests/unit/tools/test_quic_bench_guards.py does.
 # Issue #724.
 #
 # Nothing here may have a side effect at source time, or the test harness

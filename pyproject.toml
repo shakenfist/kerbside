@@ -64,7 +64,7 @@ dependencies = [
     # requests is imported by the API and the oVirt source, PyJWT (as
     # "jwt") by the Shaken Fist token verifier. packaging and urllib3
     # are imported only by the test suite
-    # (kerbside/tests/unit/test_proxy_floor.py) and the oVirt end to end
+    # (kerbside/tests/unit/kerbside/test_proxy_floor.py) and the oVirt end to end
     # harness (tools/ovirt-e2e/gen-sources.py); they are declared here
     # rather than in the test extra because [project] dependencies is
     # the only array the undeclared direct dependency audit reads, and
@@ -75,7 +75,7 @@ dependencies = [
     "urllib3==2.8.1",                   # mit
 
     # Jinja2 is imported directly only by the test suite
-    # (kerbside/tests/unit/test_systemd_units.py), which renders the
+    # (kerbside/tests/unit/kerbside/test_systemd_units.py), which renders the
     # Ansible role's unit templates with jinja2 itself to compare them
     # with etc/systemd/. Flask requires it too, so an ordinary install
     # carries it either way; it is declared here for the same reasons as

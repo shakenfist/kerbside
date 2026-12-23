@@ -24,5 +24,5 @@ Last refreshed: 2026-07-16.
 subjects it refuses, with the short-name table it uses. The `_source` key
 names the Shaken Fist commit it was generated from. The ansible role's
 `kerbside-host-subject.py` must render the same way, and
-`kerbside/tests/unit/test_ansible_role.py` holds it to this file. Do not
+`kerbside/tests/unit/kerbside/test_ansible_role.py` holds it to this file. Do not
 edit it by hand; regenerate it from node.py if Shaken Fist's rules change.

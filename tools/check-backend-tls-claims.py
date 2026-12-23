@@ -59,7 +59,7 @@ certificate subject it was given" names no condition at all and was
 passing, and these pages say "configured cloud" and "configured
 source" constantly. `should` and `none` went with it for the same
 reason. Do not add a word here without appending a case to
-kerbside/tests/unit/test_check_backend_tls_claims.py that fails
+kerbside/tests/unit/tools/test_check_backend_tls_claims.py that fails
 without it.
 
 Fenced blocks are skipped: the mermaid diagrams label an edge with the

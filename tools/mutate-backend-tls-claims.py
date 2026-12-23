@@ -5,7 +5,7 @@
 A suite that passes tells you the tests pass, not that they would have
 failed. Each mutation below removes one property the guard actually
 lost at some point during review of pull request #469, and the run
-asserts kerbside/tests/unit/test_check_backend_tls_claims.py notices.
+asserts kerbside/tests/unit/tools/test_check_backend_tls_claims.py notices.
 
 Add a mutation whenever you add a rule to the guard. Run it with:
 
