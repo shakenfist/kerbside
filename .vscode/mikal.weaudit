@@ -80,10 +80,6 @@
       "author": "mikal"
     },
     {
-      "path": "loadtests/latency/makeconsole.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/wait-for-banner.sh",
       "author": "mikal"
     },
@@ -217,14 +213,6 @@
     },
     {
       "path": "tools/gen-protos.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/stamp-dev-proxy-version.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/stamp-proxy-version.sh",
       "author": "mikal"
     },
     {
@@ -380,10 +368,6 @@
       "author": "mikal"
     },
     {
-      "path": "loadtests/latency/orchestrator.py",
-      "author": "mikal"
-    },
-    {
       "path": "tempest-plugin/pyproject.toml",
       "author": "mikal"
     },
@@ -397,10 +381,6 @@
     },
     {
       "path": "tempest-plugin/kerbside_tempest_plugin/tests",
-      "author": "mikal"
-    },
-    {
-      "path": "tempest-plugin/kerbside_tempest_plugin/ryll_client.py",
       "author": "mikal"
     },
     {
@@ -493,10 +473,6 @@
     },
     {
       "path": ".github/workflows/mermaid-lint.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/proxmox-functional.yml",
       "author": "mikal"
     },
     {
