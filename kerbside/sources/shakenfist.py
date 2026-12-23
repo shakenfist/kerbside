@@ -58,13 +58,14 @@ class ShakenFistSource(base.BaseSource):
         self.args = kwargs
         self.discovered_ca_cert = None
         self.errored = False
+        log = LOG.with_fields({'source': self.args.get('source')})
 
         if not SHAKENFIST_CLIENT:
             try:
                 SHAKENFIST_CLIENT = importlib.import_module(
                     'shakenfist_client.apiclient')
             except Exception as e:
-                LOG.error('Failed to import Shaken Fist client: %s' % e)
+                log.error(f'Failed to import Shaken Fist client: {e}')
                 self.errored = True
                 return
 
@@ -74,10 +75,9 @@ class ShakenFistSource(base.BaseSource):
 
         # Check we agree on CA certificates
         if self.discovered_ca_cert.rstrip() != self.args['ca_cert'].rstrip():
-            LOG.warning('CA certificate verification failed for source %s.'
-                        % self.args['source'])
-            LOG.warning('Discovered: %s' % self.discovered_ca_cert.replace('\n', '\\n'))
-            LOG.warning('Configured: %s' % self.args['ca_cert'].replace('\n', '\\n'))
+            log.warning('CA certificate verification failed for source.')
+            log.warning('Discovered: %s' % self.discovered_ca_cert.replace('\n', '\\n'))
+            log.warning('Configured: %s' % self.args['ca_cert'].replace('\n', '\\n'))
             self.errored = True
             return
 
@@ -99,14 +99,12 @@ class ShakenFistSource(base.BaseSource):
             self.fetch_signing_keys()
         except Exception as e:
             if _signing_keys_absent(e):
-                LOG.info('Source %s publishes no VDI console token signing '
-                         'keys, so token exchange is unavailable for it: %s'
-                         % (self.args['source'], e))
+                log.info('Source publishes no VDI console token signing '
+                         f'keys, so token exchange is unavailable for it: {e}')
             else:
-                LOG.warning('Failed to fetch signing keys for source %s, so '
+                log.warning('Failed to fetch signing keys for source, so '
                             'token exchange is unavailable for it until a '
-                            'later fetch succeeds: %s'
-                            % (self.args['source'], e))
+                            f'later fetch succeeds: {e}')
 
     def _make_client(self, namespace):
         return _build_client(self.args, namespace)
@@ -121,8 +119,8 @@ class ShakenFistSource(base.BaseSource):
 
     def __call__(self):
         if not SHAKENFIST_CLIENT:
-            LOG.warning('Ignoring source %s due to missing shakenfist-client.'
-                        % self.args['source'])
+            LOG.with_fields({'source': self.args['source']}).warning(
+                'Ignoring source due to missing shakenfist-client.')
             return
 
         # We need to be an admin user to lookup the hypervisors
@@ -154,6 +152,7 @@ class ShakenFistSource(base.BaseSource):
 
         for inst in instances:
             log = LOG.with_fields({
+                    'source': self.args['source'],
                     'uuid': inst['uuid'],
                     'state': inst['state'],
                     'video': inst['video']
@@ -252,5 +251,5 @@ def refresh_all_signing_keys():
             db.upsert_sf_token_keys(
                 source['source'], json.dumps(keys), time.time())
         except Exception as e:
-            LOG.warning('Failed to refresh signing keys for source %s: %s'
-                        % (source.get('source'), e))
+            LOG.with_fields({'source': source.get('source')}).warning(
+                f'Failed to refresh signing keys for source: {e}')

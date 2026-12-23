@@ -187,12 +187,13 @@ class ProxmoxSource(base.BaseSource):
         self.args = kwargs
         self.errored = False
         self.ca_tempfile = None
+        log = LOG.with_fields({'source': self.args.get('source')})
 
         missing = [k for k in ('url', 'username', 'password', 'ca_cert')
                    if not self.args.get(k)]
         if missing:
-            LOG.warning('Ignoring source %s as it is missing %s'
-                        % (self.args.get('source'), ', '.join(missing)))
+            log.with_fields({'missing': missing}).warning(
+                'Ignoring source as it is missing required settings')
             self.errored = True
             return
 
@@ -203,16 +204,14 @@ class ProxmoxSource(base.BaseSource):
         url = urllib.parse.urlsplit(self.args['url'])
         self.proxy_host = url.hostname
         if not self.proxy_host:
-            LOG.warning('Ignoring source %s as its url names no host'
-                        % self.args.get('source'))
+            log.warning('Ignoring source as its url names no host')
             self.errored = True
             return
 
         # Over http the token travels in the clear and requests never checks
         # the CA, so nothing but https is accepted.
         if url.scheme != 'https':
-            LOG.warning('Ignoring source %s as its url is not https'
-                        % self.args.get('source'))
+            log.warning('Ignoring source as its url is not https')
             self.errored = True
             return
 
@@ -296,7 +295,8 @@ class ProxmoxSource(base.BaseSource):
 
     def __call__(self):
         if self.errored:
-            LOG.warning('Ignoring source %s as it is not usable' % self.args.get('source'))
+            LOG.with_fields({'source': self.args.get('source')}).warning(
+                'Ignoring source as it is not usable')
             return
 
         # A request which fails, for the guest list, a node's certificates or

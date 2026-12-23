@@ -193,6 +193,7 @@ def _parse_sources():
     for source in sources:
         source_count = 0
         lookup = None
+        source_log = LOG.with_fields({'source': source['source']})
         configured_sources.add(source['source'])
 
         if source['source'] in extra_sources:
@@ -205,7 +206,7 @@ def _parse_sources():
         # If this source is new, record it with the configured CA cert
         # (if any).
         if not stored_source:
-            LOG.info('Creating new source %s' % source['source'])
+            source_log.info('Creating new source')
             kerbside_db.add_source(
                 source['source'], source['type'], source.get('url'),
                 source.get('username'), source.get('password'),
@@ -254,16 +255,15 @@ def _parse_sources():
                         # yaml has no such key at all.
                         new_logged = new_value
 
-                    LOG.with_fields({
+                    source_log.with_fields({
                         'field': field,
                         'old': old_logged,
                         'new': new_logged
-                        }).info('Source configuration changed for source %s'
-                                % source['source'])
+                        }).info('Source configuration changed')
                     dirty = True
 
             if dirty:
-                LOG.info('Updating source %s' % source['source'])
+                source_log.info('Updating source')
                 kerbside_db.add_source(
                     source['source'], source['type'], source.get('url'),
                     source.get('username'), source.get('password'),
@@ -284,13 +284,14 @@ def _parse_sources():
             try:
                 driver = source_driver_class(source['type'])
             except KeyError:
-                LOG.error('Unknown source type %s' % source['type'])
+                source_log.with_fields({'type': source['type']}).error(
+                    'Unknown source type')
                 kerbside_db.set_source_error_state(source['source'], True)
                 continue
             lookup = driver(**source)
 
             if lookup.errored:
-                LOG.error('Source initialization failed for source %s' % source['source'])
+                source_log.error('Source initialization failed')
                 kerbside_db.set_source_error_state(source['source'], True)
                 continue
 
@@ -355,8 +356,7 @@ def _parse_sources():
             # is what distinguishes a ConnectionError from a KeyError,
             # which is what this line is read for; the driver logs the
             # detail it has already decided is safe to log.
-            LOG.with_fields({
-                'source': source['source'],
+            source_log.with_fields({
                 'error': type(e).__name__,
                 'error_module': type(e).__module__
                 }).warning('Exception while querying source')
@@ -367,7 +367,8 @@ def _parse_sources():
             if lookup:
                 lookup.close()
 
-        LOG.info('Source %s yielded %d consoles' % (source['source'], source_count))
+        source_log.with_fields({'consoles': source_count}).info(
+            'Source enumerated')
         kerbside_db.set_source_error_state(source['source'], False)
 
         # Reached only by falling off the end of the try block, so this

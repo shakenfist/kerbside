@@ -451,7 +451,7 @@ class TestDiscovery(_ProxmoxTestCase):
             self._scrape(_answers(configs={100: _config(smbios1='manufacturer=QEMU')}))
         self.assertEqual(1, len(records))
         self.assertIn('SMBIOS', records[0])
-        self.assertEqual(100, with_fields.call_args_list[0].args[0]['vmid'])
+        self.assertIn(100, [c.args[0].get('vmid') for c in with_fields.call_args_list])
 
     def test_name_falls_back_to_the_guest_list_then_the_vmid(self):
         guests = [_guest(100, name='listed'), _guest(101, name=None)]

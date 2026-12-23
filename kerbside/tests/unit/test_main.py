@@ -16,6 +16,12 @@ _REAL_STATIC_SOURCE = static_source.StaticSource
 _STATIC_CONSOLE_UUID = 'cccccccc-0000-0000-0000-000000000001'
 
 
+def _logged_fields(mock_log):
+    """The fields given to a mocked LOG, and to any logger bound from it."""
+    return [c.args[0] for c in mock_log.mock_calls
+            if c[0].split('.')[-1] == 'with_fields']
+
+
 class FakeConfig:
     SOURCES_PATH = None
     NODE_NAME = 'test-node'
@@ -207,7 +213,7 @@ class ParseSourcesTestCase(testtools.TestCase):
             with mock.patch.object(main, 'LOG') as mock_log:
                 main._parse_sources()
 
-            logged = [c.args[0] for c in mock_log.with_fields.call_args_list]
+            logged = _logged_fields(mock_log)
 
             # The change is reported...
             self.assertIn(
@@ -255,7 +261,7 @@ class ParseSourcesTestCase(testtools.TestCase):
             with mock.patch.object(main, 'LOG') as mock_log:
                 main._parse_sources()
 
-            logged = [c.args[0] for c in mock_log.with_fields.call_args_list]
+            logged = _logged_fields(mock_log)
 
             self.assertIn(
                 {'field': 'deleted', 'old': True, 'new': False}, logged)
@@ -298,7 +304,7 @@ class ParseSourcesTestCase(testtools.TestCase):
             with mock.patch.object(main, 'LOG') as mock_log:
                 main._parse_sources()
 
-            logged = [c.args[0] for c in mock_log.with_fields.call_args_list]
+            logged = _logged_fields(mock_log)
             ca = [fields for fields in logged
                   if fields.get('field') == 'ca_cert']
 
@@ -490,10 +496,10 @@ class ParseSourcesTestCase(testtools.TestCase):
 
         # The failure is still reported, and still identifies the source
         # and what went wrong...
-        fields = [c.args[0] for c in mock_log.with_fields.call_args_list
-                  if c.args and c.args[0].get('source') == 'test-sf'
-                  and 'error' in c.args[0]]
-        self.assertEqual(1, len(fields), mock_log.with_fields.call_args_list)
+        logged = _logged_fields(mock_log)
+        self.assertIn({'source': 'test-sf'}, logged)
+        fields = [f for f in logged if 'error' in f]
+        self.assertEqual(1, len(fields), logged)
         self.assertEqual('ConnectionError', fields[0]['error'])
 
         # ...without quoting the message.
@@ -563,7 +569,7 @@ class ParseSourcesTestCase(testtools.TestCase):
             with mock.patch.object(main, 'LOG') as mock_log:
                 main._parse_sources()
 
-            logged = [c.args[0] for c in mock_log.with_fields.call_args_list]
+            logged = _logged_fields(mock_log)
 
             # The cleanup is still reported, identifiably...
             cleaned = [fields for fields in logged
