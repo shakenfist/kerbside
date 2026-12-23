@@ -859,22 +859,20 @@ class VirtViewerSecretsTestCase(testtools.TestCase):
         self.addCleanup(log_patch.stop)
 
     def _recording_log(self):
-        """A LOG stand in which remembers every field it is given."""
+        """A LOG stand in which remembers the fields of every line logged."""
         recorder = self
 
         class RecordingLog:
+            def __init__(self, fields=None):
+                self.fields = fields or {}
+
             def with_fields(self, fields):
-                recorder.logged.append(fields)
-                return self
+                return RecordingLog({**self.fields, **fields})
 
             def info(self, *args, **kwargs):
-                ...
+                recorder.logged.append(self.fields)
 
-            def warning(self, *args, **kwargs):
-                ...
-
-            def error(self, *args, **kwargs):
-                ...
+            warning = error = info
 
         return RecordingLog()
 

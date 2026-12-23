@@ -87,6 +87,7 @@ def mint_with_deadline(driver, source, uuid, lifetime, deadline):
     # along with the queue.
     outcome = queue.Queue(maxsize=1)
     key = (source['name'], uuid)
+    log = LOG.with_fields({'source': source['name'], 'uuid': uuid})
     give_up_at = time.monotonic() + deadline
 
     def worker():
@@ -125,10 +126,8 @@ def mint_with_deadline(driver, source, uuid, lifetime, deadline):
             try:
                 instance.close()
             except Exception as e:
-                LOG.with_fields({
-                    'uuid': uuid,
-                    'error': type(e).__name__
-                    }).warning('Closing a source driver after minting failed')
+                log.with_fields({'error': type(e).__name__}).warning(
+                    'Closing a source driver after minting failed')
         outcome.put(result)
 
     thread = threading.Thread(
@@ -142,19 +141,13 @@ def mint_with_deadline(driver, source, uuid, lifetime, deadline):
                 break
         previous.join(max(give_up_at - now, 0))
         if previous.is_alive():
-            LOG.with_fields({
-                'source': source['name'],
-                'uuid': uuid
-                }).warning('An earlier console ticket mint is still running')
+            log.warning('An earlier console ticket mint is still running')
             raise MintDeadlineExceeded(
                 'an earlier console ticket mint for %s is still running'
                 % uuid)
     if previous is not None:
-        LOG.with_fields({
-            'source': source['name'],
-            'uuid': uuid,
-            'running': int(now - started)
-            }).warning('No longer waiting for a stuck console ticket mint')
+        log.with_fields({'running': int(now - started)}).warning(
+            'No longer waiting for a stuck console ticket mint')
 
     remaining = give_up_at - time.monotonic()
     if remaining <= 0:

@@ -306,6 +306,10 @@ def _parse_sources():
                     {k: v for k, v in console.items()
                      if k not in kerbside_db.CONSOLE_SECRET_FIELDS}
                     ).info('Found console')
+                log = LOG.with_fields({
+                    'source': console['source'],
+                    'uuid': console['uuid']
+                    })
                 try:
                     change, changed = kerbside_db.add_console(**console)
                 except kerbside_db.InvalidConsole as e:
@@ -313,11 +317,8 @@ def _parse_sources():
                     # its consoles are still good. Not re-seen, so a
                     # row stored before its target went bad is removed
                     # below rather than left pointing somewhere stale.
-                    LOG.with_fields({
-                        'source': console['source'],
-                        'uuid': console['uuid'],
-                        'field': e.field
-                        }).warning('Ignoring console with an invalid connect target')
+                    log.with_fields({'field': e.field}).warning(
+                        'Ignoring console with an invalid connect target')
                     continue
                 if change == kerbside_db.CONSOLE_ADDED:
                     kerbside_db.add_audit_event(
@@ -331,11 +332,8 @@ def _parse_sources():
                     # applied without a trace (issue #459). Name
                     # the fields only: one of them may be the
                     # ticket.
-                    LOG.with_fields({
-                        'source': console['source'],
-                        'uuid': console['uuid'],
-                        'fields': changed
-                        }).info('Console configuration changed')
+                    log.with_fields({'fields': changed}).info(
+                        'Console configuration changed')
                     kerbside_db.add_audit_event(
                         console['source'], console['uuid'], None, None, None, None,
                         'Console configuration changed: %s'

@@ -1108,14 +1108,15 @@ class ParseSourcesTestCase(testtools.TestCase):
 
             # The console is still reported, identifiably...
             found = [fields for fields in logged
-                     if fields.get('uuid') == _STATIC_CONSOLE_UUID]
+                     if fields.get('uuid') == _STATIC_CONSOLE_UUID
+                     and 'name' in fields]
             self.assertEqual(1, len(found))
             self.assertEqual('ci-vm', found[0]['name'])
 
             # ...with the ticket key gone rather than merely emptied,
             # and the credential absent from every field of every line.
             self.assertNotIn('ticket', found[0])
-            self.assertNotIn('ci-spice-password', repr(logged))
+            self.assertNotIn('ci-spice-password', repr(mock_log.mock_calls))
 
             # The redaction is for the log only: the ticket is still
             # what gets persisted, or no console would ever connect.
