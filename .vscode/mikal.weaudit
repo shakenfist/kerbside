@@ -668,59 +668,31 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/offline_migration.py",
+      "path": "kerbside/tests/unit/kerbside/offline_migration.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_ansible_role.py",
+      "path": "kerbside/tests/unit/kerbside/test_api_auth.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_api_auth.py",
+      "path": "kerbside/tests/unit/kerbside/test_api_html.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_api_html.py",
+      "path": "kerbside/tests/unit/kerbside/test_api.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_api.py",
+      "path": "kerbside/tests/unit/kerbside/test_conf_example.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_bound_runners.py",
+      "path": "kerbside/tests/unit/kerbside/test_contract.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/test_check_backend_tls_claims.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_check_pypi_storage.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_conf_example.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_config.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_consoletoken.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_contract.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_create_ovirt_vnc_vm.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/test_db.py",
+      "path": "kerbside/tests/unit/kerbside/test_db.py",
       "author": "mikal"
     },
     {
@@ -741,6 +713,30 @@
     },
     {
       "path": "loadtests",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-wheel.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/build-collection.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/build-proxy-wheel.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-backend-tls-claims.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-bidi.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/check-bound-runners.py",
       "author": "mikal"
     }
   ],

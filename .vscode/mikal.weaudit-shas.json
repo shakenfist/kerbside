@@ -465,59 +465,31 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
-    "kerbside/tests/unit/offline_migration.py": {
+    "kerbside/tests/unit/kerbside/offline_migration.py": {
       "sha": "246be9d9e398cb3916d61d2f957b702ef49ff5a1",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_ansible_role.py": {
-      "sha": "8e3bd521591f2f6c0d031d61f27105b97e616a4a",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_api.py": {
+    "kerbside/tests/unit/kerbside/test_api.py": {
       "sha": "062a380d5a8cd10430a0bcf03bfd478d28a88928",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_api_auth.py": {
+    "kerbside/tests/unit/kerbside/test_api_auth.py": {
       "sha": "6d902171f242bcf7e8437bfb4059843a973f28ec",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_api_html.py": {
+    "kerbside/tests/unit/kerbside/test_api_html.py": {
       "sha": "de98e7a788f4c36b89c0ac20ecf40a1e415ab5f6",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_bound_runners.py": {
-      "sha": "4e39b5f1a7ab7889bb2f769d12eeb525ea09a612",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_check_backend_tls_claims.py": {
-      "sha": "85b8561b298799e55d2d25e429c42ac3e9906695",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_check_pypi_storage.py": {
-      "sha": "23b9f1e7fc2c2bef1f01c5b0c8781129e4e51d1c",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_conf_example.py": {
+    "kerbside/tests/unit/kerbside/test_conf_example.py": {
       "sha": "71f57bac0c702ef87457bad14fd5fd48b3f61733",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_config.py": {
-      "sha": "13d4b191faabbc111ac4109511c8c610d55c82c2",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_consoletoken.py": {
-      "sha": "def1cc76c9467b7a066cff5bf5076bfa53a686f5",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_contract.py": {
+    "kerbside/tests/unit/kerbside/test_contract.py": {
       "sha": "dbda2727d7852704179d70d6cf646cf3c2eb5fa1",
       "date": "2026-12-23"
     },
-    "kerbside/tests/unit/test_create_ovirt_vnc_vm.py": {
-      "sha": "9e8cb6c3fddcae5498b36da6d1317e353e9d60fa",
-      "date": "2026-12-23"
-    },
-    "kerbside/tests/unit/test_db.py": {
+    "kerbside/tests/unit/kerbside/test_db.py": {
       "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
       "date": "2026-12-23"
     },
