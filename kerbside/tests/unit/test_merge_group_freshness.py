@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -214,6 +215,27 @@ class SupersededWiringTestCase(testtools.TestCase):
         if not _WORKFLOW.exists():
             self.skipTest('no functional-tests.yml; not a checkout')
         self.document = yaml.safe_load(_WORKFLOW.read_text())
+
+    def test_the_ruleset_builds_one_queue_entry_at_a_time(self):
+        ruleset = _ROOT / '.github/exported-config/ruleset-develop-branch.json'
+        if not ruleset.exists():
+            self.skipTest('no exported ruleset; not a checkout')
+        found = []
+
+        def walk(node):
+            if isinstance(node, dict):
+                if 'max_entries_to_build' in node:
+                    found.append(node['max_entries_to_build'])
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(json.loads(ruleset.read_text()))
+        self.assertEqual([1], found,
+                         'the freshness verdict compares base_sha with the '
+                         'branch tip, which only holds for one entry at a time')
 
     def test_every_job_in_the_shared_group_carries_the_gate(self):
         shared = _shared_group_jobs(self.document)

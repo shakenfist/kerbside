@@ -8,7 +8,10 @@
 # queue concurrency" in docs/testing.md, #636). Reads GITHUB_EVENT_NAME,
 # GITHUB_RUN_ATTEMPT, GITHUB_REPOSITORY, MERGE_GROUP_BASE_SHA and
 # MERGE_GROUP_BASE_REF from the event; the ref is the branch the group
-# is keyed on, so its tip is the one compared.
+# is keyed on, so its tip is the one compared. Sound only while the
+# develop ruleset sets max_entries_to_build to 1: a speculative entry is
+# built on the one ahead of it, so its base sha is never the branch tip
+# and every such run would answer `true`. Pinned by SupersededWiringTestCase.
 #
 # Fails to `false` on anything it cannot answer, which is what the
 # repository did before this existed: the run joins the group and takes

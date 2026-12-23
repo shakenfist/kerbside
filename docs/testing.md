@@ -619,7 +619,7 @@ having failed: the live run's `sanity_checks` was cancelled by a run
 already superseded by a `prune-reviews.yml` bot commit, and `Can merge`
 then failed in both. It is a race, so it recurred (#636).
 
-So a superseded run is kept out of the group. The `queue_freshness`
+So a superseded run is kept out of the group. (Like the concurrency key above, this assumes `max_entries_to_build: 1`: with speculative entries every base differs from the branch tip, so every run would be skipped and `Can merge` would go green having tested nothing. A test pins the setting.) The `queue_freshness`
 job asks GitHub for the queue's base branch's tip (the event's
 `base_ref`, the branch the group is keyed on) and compares it with the base sha in
 this run's own event payload; the four gated jobs carry that verdict in

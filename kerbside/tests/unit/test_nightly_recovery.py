@@ -89,7 +89,7 @@ class CloserTestCase(FilerTestCase):
         """Under pipefail, `| head -1` can SIGPIPE gh when several
         issues match and abort the close, leaving the issue open.
         """
-        with open(_CLOSER) as f:
+        with open(os.path.join(_ROOT, _CLOSER)) as f:
             text = f.read()
         self.assertNotIn('| head', text)
 
