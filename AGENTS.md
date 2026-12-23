@@ -247,7 +247,9 @@ https://www.spice-space.org/spice-protocol.html.
   enforces (`flake8 --max-line-length=120`, in
   `tools/flake8wrap.sh`). Much of the tree sits nearer 80 by
   habit; neither the gate nor this list asks you to reflow it.
-- Use `LOG.with_fields({...}).info()` for structured logging
+- Bind `log = LOG.with_fields({...})` once, where the subject of the work
+  is known, and log through it. Name objects in fields, not in the
+  message text.
 - Add audit events for security-sensitive operations
 - Use mypy type hints
 - A source file over 1,500 lines is listed in

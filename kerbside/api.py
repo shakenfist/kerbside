@@ -1181,6 +1181,7 @@ class NovaToken(sf_api.Resource):
             for source in sources:
                 if source['type'] != 'openstack':
                     continue
+                log = LOG.with_fields({'source': source['source']})
 
                 verify = source.get('verify')
                 if verify is None:
@@ -1194,9 +1195,9 @@ class NovaToken(sf_api.Resource):
                     elif verify_lower == 'false':
                         verify = False
                 else:
-                    LOG.error(
-                        f'type {type(verify)} for verify value for source '
-                        f'{source["source"]} is not supported')
+                    log.error(
+                        f'Unsupported type {type(verify)} for the verify '
+                        'value of an openstack source')
                     return sf_api.error(500, 'Source configuration error')
 
                 # The catalogue interface every service on this connection is
@@ -1206,10 +1207,9 @@ class NovaToken(sf_api.Resource):
                 # outside the cloud it is brokering.
                 interface = source.get('interface', 'internal')
                 if interface not in OPENSTACK_INTERFACES:
-                    LOG.error(
-                        f'interface {interface!r} for source '
-                        f'{source["source"]} is not one of '
-                        f'{sorted(OPENSTACK_INTERFACES)}')
+                    log.error(
+                        f'Interface {interface!r} of an openstack source is '
+                        f'not one of {sorted(OPENSTACK_INTERFACES)}')
                     return sf_api.error(500, 'Source configuration error')
 
                 try:
@@ -1232,7 +1232,7 @@ class NovaToken(sf_api.Resource):
                         requests.exceptions.SSLError,
                         KEYSTONE_EXCEPTIONS.connection.SSLError
                         ) as e:
-                    LOG.error(
+                    log.error(
                         'SSL error while communicating with Keystone using '
                         f'verify={verify}: {e}')
                     return sf_api.error(500, 'Keystone SSL error')

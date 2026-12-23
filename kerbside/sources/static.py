@@ -100,6 +100,7 @@ class StaticSource(base.BaseSource):
         self._consoles_by_uuid = {}
 
         source_name = self.args.get('source', '<unknown>')
+        log = LOG.with_fields({'source': source_name})
         # Absent is an error rather than an empty list. A source which
         # enumerates cleanly with nothing in it has every console it
         # had published deleted by the maintenance loop, so a deleted
@@ -107,26 +108,25 @@ class StaticSource(base.BaseSource):
         # does. An operator who means "no consoles" writes the empty
         # list explicitly.
         if 'consoles' not in self.args:
-            LOG.error(
-                'Static source %s: no "consoles" key (keys present: %s); '
-                'write "consoles: []" for a source with no consoles'
-                % (source_name, sorted(self.args.keys())))
+            log.with_fields({'keys': sorted(self.args.keys())}).error(
+                'Static source has no "consoles" key; write "consoles: []" '
+                'for a source with no consoles')
             self.errored = True
             return
         consoles = self.args['consoles']
 
         if not isinstance(consoles, list):
-            LOG.error(
-                'Static source %s: "consoles" must be a list, got %s'
-                % (source_name, type(consoles).__name__))
+            log.error(
+                'Static source "consoles" must be a list, got '
+                f'{type(consoles).__name__}')
             self.errored = True
             return
 
         for entry in consoles:
             if not isinstance(entry, dict):
-                LOG.error(
-                    'Static source %s: each console entry must be a dict, '
-                    'got %s' % (source_name, type(entry).__name__))
+                log.error(
+                    'Static source console entries must each be a dict, got '
+                    f'{type(entry).__name__}')
                 self.errored = True
                 return
 
@@ -138,11 +138,11 @@ class StaticSource(base.BaseSource):
             # the file, and the uuid (when present) says which entry.
             missing = [f for f in _REQUIRED_FIELDS if f not in entry]
             if missing:
-                LOG.error(
-                    'Static source %s: console entry missing required '
-                    'fields: %s (entry uuid: %s, keys present: %s)'
-                    % (source_name, missing, entry.get('uuid', '<absent>'),
-                       sorted(entry.keys())))
+                log.with_fields({
+                    'uuid': entry.get('uuid', '<absent>'),
+                    'missing': missing,
+                    'keys': sorted(entry.keys())
+                    }).error('Static source console entry is missing required fields')
                 self.errored = True
                 return
 
@@ -160,19 +160,16 @@ class StaticSource(base.BaseSource):
                 try:
                     console[field] = normalise(console[field])
                 except util.YAMLScalarError as e:
-                    LOG.error(
-                        'Static source %s: console field %s %s '
-                        '(entry uuid: %s)'
-                        % (source_name, field, e,
-                           console['uuid'] if field != 'uuid' else '<invalid>'))
+                    log.with_fields({
+                        'uuid': console['uuid'] if field != 'uuid' else '<invalid>'
+                        }).error(f'Static source console field {field} {e}')
                     self.errored = True
                     return
 
             uuid = console['uuid']
             if uuid in self._consoles_by_uuid:
-                LOG.warning(
-                    'Static source %s: duplicate uuid %s — '
-                    'last definition wins' % (source_name, uuid))
+                log.with_fields({'uuid': uuid}).warning(
+                    'Static source has a duplicate uuid, last definition wins')
 
             self._consoles_by_uuid[uuid] = console
 

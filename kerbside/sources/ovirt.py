@@ -50,13 +50,14 @@ class oVirtSource(base.BaseSource):
         self.discovered_ca_cert = None
         self.errored = False
         self.ca_tempfile = None
+        log = LOG.with_fields({'source': self.args.get('source')})
 
         if not OVIRT_SDK:
             try:
                 OVIRT_SDK = importlib.import_module('ovirtsdk4')
                 OVIRT_SDK_TYPES = importlib.import_module('ovirtsdk4.types')
             except Exception as e:
-                LOG.error('Failed to import oVirt client: %s' % e)
+                log.error('Failed to import oVirt client: %s' % e)
                 self.errored = True
                 return
 
@@ -77,23 +78,21 @@ class oVirtSource(base.BaseSource):
                 % self.args['url'], verify=self.args['ca_file'],
                 timeout=MINT_TIMEOUT)
         except requests.exceptions.RequestException as e:
-            LOG.warning('Ignoring source %s as its engine CA certificate could not be '
-                        'fetched: %s' % (self.args['source'], type(e).__name__))
+            log.with_fields({'error': type(e).__name__}).warning(
+                'Ignoring source as its engine CA certificate could not be fetched')
             self.errored = True
             return
         if r.status_code != 200:
-            LOG.warning('Ignoring source %s due to missing CA certificate from engine.'
-                        % self.args['source'])
+            log.warning('Ignoring source due to missing CA certificate from engine.')
             self.errored = True
             return
         self.discovered_ca_cert = r.text
 
         # Check we agree on CA certificates
         if self.discovered_ca_cert.rstrip() != self.args['ca_cert'].rstrip():
-            LOG.warning('CA certificate verification failed for source %s.'
-                        % self.args['source'])
-            LOG.warning('Discovered: %s' % self.discovered_ca_cert.replace('\n', '\\n'))
-            LOG.warning('Configured: %s' % self.args['ca_cert'].replace('\n', '\\n'))
+            log.warning('CA certificate verification failed for source.')
+            log.warning('Discovered: %s' % self.discovered_ca_cert.replace('\n', '\\n'))
+            log.warning('Configured: %s' % self.args['ca_cert'].replace('\n', '\\n'))
             self.errored = True
             return
 
@@ -117,8 +116,8 @@ class oVirtSource(base.BaseSource):
 
     def __call__(self):
         if not OVIRT_SDK:
-            LOG.warning('Ignoring source %s due to missing ovirt-engine-sdk4.'
-                        % self.args['source'])
+            LOG.with_fields({'source': self.args['source']}).warning(
+                'Ignoring source due to missing ovirt-engine-sdk4.')
             return
 
         connection = self._ensure_connection(None)

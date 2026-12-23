@@ -5,6 +5,7 @@ from unittest import mock
 from kerbside import util
 from kerbside.sources import static as static_source
 
+_LOGGER = 'kerbside.sources.static'
 
 # A minimal valid console entry used across multiple tests.
 _VALID_CONSOLE = {
@@ -15,6 +16,11 @@ _VALID_CONSOLE = {
     'insecure_port': 5910,
     'ticket': 'secret-spice-password',
 }
+
+
+def _logged(captured):
+    """Everything captured by assertLogs, structured fields included."""
+    return repr([(r.getMessage(), r.extra_fields) for r in captured.records])
 
 
 def _make_source(consoles, source_name='test-static'):
@@ -63,11 +69,12 @@ class TestStaticSourceAbsentConsolesKey(unittest.TestCase):
         src = _make_source(None)
         self.assertTrue(src.errored)
 
-    @mock.patch.object(static_source, 'LOG')
-    def test_error_names_the_keys_without_their_values(self, mock_log):
-        static_source.StaticSource(
-            source='lab', type='static', console=[dict(_VALID_CONSOLE)])
-        message = mock_log.error.call_args[0][0]
+    def test_error_names_the_keys_without_their_values(self):
+        with self.assertLogs(_LOGGER, 'ERROR') as captured:
+            static_source.StaticSource(
+                source='lab', type='static', console=[dict(_VALID_CONSOLE)])
+        self.assertEqual('lab', captured.records[0].extra_fields['source'])
+        message = _logged(captured)
         self.assertIn("'console'", message)
         self.assertNotIn(_VALID_CONSOLE['ticket'], message)
 
@@ -146,12 +153,10 @@ class TestStaticSourceMissingRequiredField(unittest.TestCase):
     def _test_missing(self, field):
         console = dict(_VALID_CONSOLE)
         del console[field]
-        with mock.patch.object(
-                static_source.LOG, 'error') as mock_log_error:
+        with self.assertLogs(_LOGGER, 'ERROR') as captured:
             src = _make_source([console])
         self.assertTrue(src.errored,
                         msg=f'errored should be True when {field!r} is missing')
-        mock_log_error.assert_called()
 
         # An entry is rejected for missing one field while still
         # carrying the others, so an entry which supplied a ticket and
@@ -159,7 +164,7 @@ class TestStaticSourceMissingRequiredField(unittest.TestCase):
         # This is a raw sources.yaml entry: CONSOLE_PUBLIC_FIELDS never
         # sees it, so nothing but this line protects it.
         self.assertNotIn(
-            _VALID_CONSOLE['ticket'], str(mock_log_error.call_args),
+            _VALID_CONSOLE['ticket'], _logged(captured),
             msg=f'ticket logged while reporting missing {field!r}')
 
     def test_error_names_the_problem_without_the_entry(self):
@@ -171,22 +176,20 @@ class TestStaticSourceMissingRequiredField(unittest.TestCase):
         """
         console = dict(_VALID_CONSOLE)
         del console['hypervisor_ip']
-        with mock.patch.object(
-                static_source.LOG, 'error') as mock_log_error:
+        with self.assertLogs(_LOGGER, 'ERROR') as captured:
             _make_source([console])
 
-        message = str(mock_log_error.call_args)
+        message = _logged(captured)
         self.assertIn('hypervisor_ip', message)
         self.assertIn(_VALID_CONSOLE['uuid'], message)
         self.assertNotIn(_VALID_CONSOLE['ticket'], message)
 
     def test_error_survives_an_entry_with_no_uuid(self):
         """The uuid is itself a required field, so it may be absent."""
-        with mock.patch.object(
-                static_source.LOG, 'error') as mock_log_error:
+        with self.assertLogs(_LOGGER, 'ERROR') as captured:
             _make_source([{'ticket': _VALID_CONSOLE['ticket']}])
 
-        message = str(mock_log_error.call_args)
+        message = _logged(captured)
         self.assertIn('<absent>', message)
         self.assertNotIn(_VALID_CONSOLE['ticket'], message)
 
@@ -217,20 +220,18 @@ class TestStaticSourceDuplicateUuid(unittest.TestCase):
         self.console_last = dict(_VALID_CONSOLE, ticket='last-ticket')
 
     def test_no_error_on_duplicate(self):
-        with mock.patch.object(static_source.LOG, 'warning'):
+        with mock.patch.object(static_source, 'LOG'):
             src = _make_source([self.console_first, self.console_last])
         self.assertFalse(src.errored)
 
     def test_warning_is_logged(self):
-        with mock.patch.object(
-                static_source.LOG, 'warning') as mock_warn:
+        with self.assertLogs(_LOGGER, 'WARNING') as captured:
             _make_source([self.console_first, self.console_last])
-        mock_warn.assert_called()
-        warning_text = str(mock_warn.call_args)
-        self.assertIn(_VALID_CONSOLE['uuid'], warning_text)
+        self.assertEqual(
+            _VALID_CONSOLE['uuid'], captured.records[0].extra_fields['uuid'])
 
     def test_last_definition_wins(self):
-        with mock.patch.object(static_source.LOG, 'warning'):
+        with mock.patch.object(static_source, 'LOG'):
             src = _make_source([self.console_first, self.console_last])
         results = list(src())
         self.assertEqual(1, len(results))
@@ -343,14 +344,14 @@ class TestStaticSourceScalarTypes(unittest.TestCase):
         self.assertNotIn('hunter2', logged)
         self.assertNotIn('70000', logged)
 
-    @mock.patch.object(static_source, 'LOG')
-    def test_error_names_the_field_and_the_rule(self, mock_log):
-        self.assertTrue(self._source(ticket='[hunter2]').errored)
+    def test_error_names_the_field_and_the_rule(self):
+        with self.assertLogs(_LOGGER, 'ERROR') as captured:
+            self.assertTrue(self._source(ticket='[hunter2]').errored)
+            self.assertTrue(self._source(insecure_port='70000').errored)
         self.assertIn('console field ticket must be text, not list',
-                      mock_log.error.call_args[0][0])
-        self.assertTrue(self._source(insecure_port='70000').errored)
+                      captured.records[0].getMessage())
         self.assertIn('console field insecure_port must be a port number '
-                      'from 1 to 65535', mock_log.error.call_args[0][0])
+                      'from 1 to 65535', captured.records[1].getMessage())
 
     def test_an_int_ticket_is_refused_not_guessed_at(self):
         # Only a caller which bypassed util.load_sources() can hand over
