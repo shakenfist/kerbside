@@ -722,6 +722,26 @@
     {
       "path": "kerbside/tests/unit/test_db.py",
       "author": "mikal"
+    },
+    {
+      "path": "loadtests/latency/Dockerfile",
+      "author": "mikal"
+    },
+    {
+      "path": "loadtests/latency/makeconsole.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "loadtests/latency/orchestrator.py",
+      "author": "mikal"
+    },
+    {
+      "path": "loadtests/latency",
+      "author": "mikal"
+    },
+    {
+      "path": "loadtests",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

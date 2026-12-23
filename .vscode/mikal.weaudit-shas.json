@@ -521,9 +521,21 @@
       "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
       "date": "2026-12-23"
     },
+    "loadtests/latency/Dockerfile": {
+      "sha": "4ce52d2283f7437d22803b9ecf56f2bf81b81895",
+      "date": "2026-12-23"
+    },
     "loadtests/latency/cleanupconsoles.sh": {
       "sha": "181480700807e60a8b1ae31bbee4c175794375c6",
       "date": "2026-08-08"
+    },
+    "loadtests/latency/makeconsole.sh": {
+      "sha": "3df50014956771d54b8a145cda66c2791d680239",
+      "date": "2026-12-23"
+    },
+    "loadtests/latency/orchestrator.py": {
+      "sha": "49f11174012e04f354c3e0c1337c7d29cb38f628",
+      "date": "2026-12-23"
     },
     "rust/kerbside-proxy/README.md": {
       "sha": "e827f685f04ba9e4f951d6203f384be5db2bf918",
