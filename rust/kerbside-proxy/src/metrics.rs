@@ -211,6 +211,67 @@ static TRANSCODE_UNSUPPORTED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     )
 });
 
+/// Whether this node's `ProxyControl` event stream to the daemon is open
+/// (1) or not (0). That stream is the only path a `TerminateSession` has to
+/// this proxy, so a node sitting at 0 is a node where a session the API has
+/// terminated keeps relaying. It is a gauge rather than a log line because
+/// the failure is otherwise silent: nothing else about the proxy changes
+/// when the stream is gone. Exported from process start by
+/// [`init_control_stream_metrics`].
+static CONTROL_STREAM_UP: LazyLock<IntGauge> = LazyLock::new(|| {
+    let gauge = IntGauge::new(
+        "kerbside_proxy_control_stream_up",
+        "1 while the ProxyControl event stream to the daemon is open, 0 otherwise",
+    )
+    .expect("static metric name/help are valid");
+    REGISTRY
+        .register(Box::new(gauge.clone()))
+        .expect("control_stream_up registers exactly once");
+    gauge
+});
+
+/// Times the `ProxyControl` stream has been opened, reconnections included.
+/// Steady state is 1 for the life of the process; a climbing count is a
+/// daemon restarting or a stream flapping, which the gauge alone cannot
+/// show because each reconnection returns it to 1.
+static CONTROL_STREAM_OPENS_TOTAL: LazyLock<IntCounter> = LazyLock::new(|| {
+    let counter = IntCounter::new(
+        "kerbside_proxy_control_stream_opens_total",
+        "Times the ProxyControl event stream has been opened, including reconnections",
+    )
+    .expect("static metric name/help are valid");
+    REGISTRY
+        .register(Box::new(counter.clone()))
+        .expect("control_stream_opens_total registers exactly once");
+    counter
+});
+
+/// Control-plane RPCs abandoned at their per-call deadline, by `rpc`. A
+/// daemon that has crashed fails calls immediately and loudly; this counts
+/// the one that is merely hung, which is the failure that would otherwise
+/// hold a connection task -- and its concurrency permit -- for as long as
+/// the daemon stayed that way.
+static RPC_TIMEOUTS_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
+    int_counter_vec(
+        "kerbside_proxy_rpc_timeouts_total",
+        "Control-plane RPCs abandoned at their per-call deadline, by RPC name",
+        &["rpc"],
+    )
+});
+
+/// Connections refused by a concurrency bound, by `reason`: `global` or
+/// `per_address` before the handshake, where the old behaviour -- queueing
+/// behind connections that had proved nothing -- showed up nowhere, or
+/// `session_cap` for an authorized client that waited out the handshake
+/// timeout for a session permit.
+static PREAUTH_REFUSED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
+    int_counter_vec(
+        "kerbside_proxy_preauth_refused_total",
+        "Connections refused by a concurrency bound, by reason: global and per_address before the handshake, session_cap after authorization",
+        &["reason"],
+    )
+});
+
 /// Map a relay [`Direction`] to its Prometheus label value.
 fn direction_label(dir: Direction) -> &'static str {
     match dir {
@@ -301,6 +362,64 @@ pub fn transcode_unsupported(kind: &str) -> u64 {
     TRANSCODE_UNSUPPORTED_TOTAL.with_label_values(&[kind]).get()
 }
 
+/// Record whether the `ProxyControl` stream is open. Called by the stream's
+/// supervisor on each open and on each end, so the gauge tracks the stream
+/// and not the process.
+pub fn set_control_stream_up(up: bool) {
+    CONTROL_STREAM_UP.set(i64::from(up));
+}
+
+/// Make the control-stream series exist, at 0, from process start. A gauge
+/// registers on first touch, and a node whose daemon was never reachable
+/// would otherwise export nothing for `kerbside_proxy_control_stream_up ==
+/// 0` to match.
+pub fn init_control_stream_metrics() {
+    CONTROL_STREAM_UP.set(0);
+    LazyLock::force(&CONTROL_STREAM_OPENS_TOTAL);
+}
+
+/// Count one successful open of the `ProxyControl` stream.
+pub fn inc_control_stream_opens() {
+    CONTROL_STREAM_OPENS_TOTAL.inc();
+}
+
+/// Count one control-plane RPC abandoned at its deadline. `rpc` is the
+/// method name, a fixed set of six: the five unary calls and the *opening* of
+/// the `ProxyControl` stream, so that label counts failed opens, not drops.
+pub fn inc_rpc_timeout(rpc: &str) {
+    RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).inc();
+}
+
+/// Count one connection refused by a pre-authorization bound. `reason` is
+/// `global`, `per_address` or `session_cap` (the last after authorization).
+pub fn inc_preauth_refused(reason: &str) {
+    PREAUTH_REFUSED_TOTAL.with_label_values(&[reason]).inc();
+}
+
+/// Connections refused for `reason` so far, for tests.
+#[cfg(test)]
+pub fn preauth_refused(reason: &str) -> u64 {
+    PREAUTH_REFUSED_TOTAL.with_label_values(&[reason]).get()
+}
+
+/// Whether the control stream is currently recorded as up, for tests.
+#[cfg(test)]
+pub fn control_stream_up() -> i64 {
+    CONTROL_STREAM_UP.get()
+}
+
+/// Opens of the control stream so far, for tests.
+#[cfg(test)]
+pub fn control_stream_opens() -> u64 {
+    CONTROL_STREAM_OPENS_TOTAL.get()
+}
+
+/// Deadline-abandoned calls of `rpc` so far, for tests.
+#[cfg(test)]
+pub fn rpc_timeouts(rpc: &str) -> u64 {
+    RPC_TIMEOUTS_TOTAL.with_label_values(&[rpc]).get()
+}
+
 /// An RAII guard that increments `active_connections` on creation and
 /// decrements it on drop.
 ///
@@ -333,7 +452,7 @@ pub fn active_connections() -> i64 {
 }
 
 /// Render the current registry in Prometheus text exposition format.
-fn gather_text() -> Result<Vec<u8>> {
+pub(crate) fn gather_text() -> Result<Vec<u8>> {
     let metric_families = REGISTRY.gather();
     let mut buffer = Vec::new();
     TextEncoder::new()
@@ -413,6 +532,12 @@ pub async fn serve(addr: SocketAddr) -> Result<()> {
         });
     }
 }
+
+/// Serialises the tests that read the process-global pre-authorization
+/// refusal counters, which any connection test can also increment.
+#[cfg(test)]
+pub static PREAUTH_METRICS: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+    std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
 #[cfg(test)]
 mod tests {

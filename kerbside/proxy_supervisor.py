@@ -216,6 +216,9 @@ def build_proxy_argv(bin_path, cfg):
     if cfg.PROXY_BACKEND_RCVBUF_BYTES is not None:
         argv.extend(['--backend-rcvbuf-bytes',
                      str(cfg.PROXY_BACKEND_RCVBUF_BYTES)])
+    if cfg.PROXY_PREAUTH_PER_ADDRESS is not None:
+        argv.extend(['--preauth-per-address',
+                     str(cfg.PROXY_PREAUTH_PER_ADDRESS)])
     if cfg.LOG_VERBOSE:
         argv.append('--verbose')
     return argv

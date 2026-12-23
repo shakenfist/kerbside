@@ -41,6 +41,9 @@ mod tls;
 /// The per-connection client-facing handshake + authorization.
 mod session;
 
+/// Admission control for connections that are not yet authorized.
+mod limits;
+
 /// The link capabilities offered to clients and forwarded to backends.
 mod caps;
 
@@ -71,12 +74,30 @@ mod metrics;
 #[cfg(feature = "transcode")]
 mod transcode;
 
-/// A coarse cap on concurrently-handled secure connections, enforced by a
-/// `tokio::sync::Semaphore` in `main`'s secure-connection handler. This is a
-/// blunt process-wide limit to bound resource use under load; it could later
-/// become configurable (a CLI flag) or be replaced with finer-grained
-/// backpressure.
+/// A coarse cap on concurrently-relayed secure connections, enforced by a
+/// `tokio::sync::Semaphore` taken in `session.rs` once the control plane has
+/// authorized the connection. This is a blunt process-wide limit to bound
+/// resource use under load; it could later become configurable (a CLI flag)
+/// or be replaced with finer-grained backpressure. A connection that reaches
+/// the cap waits for a permit (backpressure) rather than being refused.
 const MAX_CONCURRENT_SESSIONS: usize = 1000;
+
+/// A cap on connections in the client handshake -- past TLS, not yet
+/// authorized -- at once. It refuses rather than queues, so a connection that
+/// has proved nothing cannot make a legitimate client wait out its timeout.
+/// Independent of [`MAX_CONCURRENT_SESSIONS`], so the process can hold both
+/// this many handshakes and that many relaying sessions: size file
+/// descriptors and memory for the sum, each handshake costing a task, a TLS
+/// session and a freshly generated RSA key.
+const MAX_PREAUTH_CONNECTIONS: usize = 1000;
+
+/// Default for `--preauth-per-address`: 0, the bound off. The proxy sees the
+/// TCP peer, and behind a TCP-mode load balancer or NAT (the Kolla-Ansible
+/// deployment) that is one address for every client, so a nonzero default
+/// would cap the whole deployment. A deployment that sees real client
+/// addresses opts in; a SPICE session opens a connection per channel, around
+/// half a dozen, so the value wants to be generous.
+const DEFAULT_PREAUTH_PER_ADDRESS: usize = 0;
 
 /// Kerbside SPICE proxy configuration. Defaults mirror `kerbside/config.py`
 /// so the Python daemon can pass matching values when it spawns the proxy.
@@ -154,6 +175,14 @@ struct Args {
     #[cfg(feature = "transcode")]
     #[command(flatten)]
     transcode: transcode::TranscodeArgs,
+
+    /// Connections one source address may hold in the pre-authorization
+    /// handshake, refused beyond that. 0 (the default) disables the
+    /// per-address bound, which a deployment behind a TCP-mode load balancer
+    /// or NAT needs: the proxy then sees one address for every client. See
+    /// docs/proxy-architecture.md.
+    #[arg(long, default_value_t = DEFAULT_PREAUTH_PER_ADDRESS)]
+    preauth_per_address: usize,
 
     /// Enable debug-level logging.
     #[arg(long)]
@@ -268,19 +297,18 @@ async fn main() -> Result<()> {
 
     // Consume the ProxyControl event stream in the background: heartbeats are
     // logged, TerminateSession cancels the session's in-flight channels via the
-    // shared registry. A failure to even open the stream (e.g. the daemon is
-    // not up yet) is logged and the task simply ends; it is not reconnected.
+    // shared registry. The supervisor reopens the stream for the life of the
+    // process, so the daemon not being up yet at proxy start, and a restart
+    // that drops the stream later, are the same recoverable event rather than
+    // the end of this node's only path to a termination.
     {
         let state = state.clone();
         tokio::spawn(async move {
             let sessions = state.sessions.clone();
-            if let Err(e) = state
+            state
                 .rpc
-                .run_proxy_control(state.node_name.clone(), sessions)
-                .await
-            {
-                warn!(error = %e, "ProxyControl consumer task ended with an error");
-            }
+                .run_proxy_control_forever(state.node_name.clone(), sessions)
+                .await;
         });
     }
 
@@ -312,27 +340,16 @@ async fn main() -> Result<()> {
         .with_context(|| format!("parsing --metrics-address {}", args.metrics_address))?;
     let metrics_addr = SocketAddr::new(metrics_ip, args.prometheus_port);
 
-    // Coarse cap on concurrently-handled secure connections. A permit is
-    // acquired before a session runs and held for its whole lifetime; when
-    // the cap is reached, new connections simply wait for a permit
-    // (backpressure) rather than being rejected.
-    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_SESSIONS));
-
     // Per accepted (TLS-terminated) connection, run the client-facing
     // handshake + authorization (and, on success, the backend handoff).
     // `run_secure` clones this handler per connection, so each spawned task
-    // owns its own `Arc` clone of the shared state and the semaphore.
+    // owns its own `Arc` clone of the shared state. Both concurrency bounds
+    // live in `session.rs` with the phases they bound: admission to the
+    // handshake at the top of `handle_connection`, and the session cap once
+    // the control plane has authorized the connection.
     let secure_handler = move |stream: SpiceStream, peer: SocketAddr| {
         let state = state.clone();
-        let semaphore = semaphore.clone();
         async move {
-            // Never closed, so acquiring a permit only fails if the
-            // semaphore itself is dropped -- which it isn't while `main` is
-            // running.
-            let _permit = semaphore
-                .acquire_owned()
-                .await
-                .expect("concurrency-cap semaphore is never closed");
             session::handle_connection(state, stream, peer).await;
         }
     };
@@ -445,6 +462,14 @@ fn shared_state(args: &Args) -> session::SharedState {
         rpc: rpc::KerbsideRpc::connect(&args.api_socket),
         node_name: args.node_name.clone(),
         sessions: Arc::new(session::SessionRegistry::default()),
+        preauth: limits::PreauthLimiter::new(
+            MAX_PREAUTH_CONNECTIONS,
+            match args.preauth_per_address {
+                0 => usize::MAX,
+                limit => limit,
+            },
+        ),
+        session_slots: Arc::new(Semaphore::new(MAX_CONCURRENT_SESSIONS)),
         backend_rcvbuf_bytes: args.backend_rcvbuf_bytes,
         #[cfg(feature = "transcode")]
         transcode: transcode::Options::from_args(&args.transcode).map(Arc::new),
@@ -477,6 +502,36 @@ mod tests {
         .expect("tuning flags parse");
         assert_eq!(args.client_notsent_lowat_bytes, 131_072);
         assert_eq!(shared_state(&args).backend_rcvbuf_bytes, 212_992);
+    }
+
+    /// How many connections from one address the state's limiter admits,
+    /// out of `attempts`.
+    fn admitted_from_one_address(args: &[&str], attempts: usize) -> usize {
+        let mut argv = vec!["kerbside-proxy"];
+        argv.extend_from_slice(args);
+        let state = shared_state(&Args::try_parse_from(argv).expect("flags parse"));
+        let peer = "192.0.2.1".parse().expect("literal address");
+        let held: Vec<_> = (0..attempts)
+            .filter_map(|_| state.preauth.try_admit(peer).ok())
+            .collect();
+        held.len()
+    }
+
+    /// 0 means "no per-address bound", which `shared_state` has to translate
+    /// since the limiter itself treats 0 as "admit nothing".
+    #[tokio::test]
+    async fn preauth_per_address_zero_disables_the_bound() {
+        // Off by default, and explicitly: only the global bound is left.
+        assert_eq!(admitted_from_one_address(&[], 200), 200);
+        assert_eq!(
+            admitted_from_one_address(&["--preauth-per-address", "0"], 200),
+            200
+        );
+        // A nonzero value is honoured.
+        assert_eq!(
+            admitted_from_one_address(&["--preauth-per-address", "5"], 200),
+            5
+        );
     }
 
     /// Both flags cap at `i32::MAX`, the bound `kerbside/config.py` validates

@@ -33,16 +33,21 @@ class ProxySocketTuningConfigTestCase(testtools.TestCase):
         cfg = self._config()
         self.assertIsNone(cfg.PROXY_CLIENT_NOTSENT_LOWAT_BYTES)
         self.assertIsNone(cfg.PROXY_BACKEND_RCVBUF_BYTES)
+        self.assertIsNone(cfg.PROXY_PREAUTH_PER_ADDRESS)
 
     def test_empty_value_means_unset(self):
         cfg = self._config(PROXY_CLIENT_NOTSENT_LOWAT_BYTES='',
-                           PROXY_BACKEND_RCVBUF_BYTES=' ')
+                           PROXY_BACKEND_RCVBUF_BYTES=' ',
+                           PROXY_PREAUTH_PER_ADDRESS='')
+        self.assertIsNone(cfg.PROXY_PREAUTH_PER_ADDRESS)
         self.assertIsNone(cfg.PROXY_CLIENT_NOTSENT_LOWAT_BYTES)
         self.assertIsNone(cfg.PROXY_BACKEND_RCVBUF_BYTES)
 
     def test_zero_is_kept_distinct_from_unset(self):
         cfg = self._config(PROXY_CLIENT_NOTSENT_LOWAT_BYTES='0',
-                           PROXY_BACKEND_RCVBUF_BYTES='0')
+                           PROXY_BACKEND_RCVBUF_BYTES='0',
+                           PROXY_PREAUTH_PER_ADDRESS='0')
+        self.assertEqual(0, cfg.PROXY_PREAUTH_PER_ADDRESS)
         self.assertEqual(0, cfg.PROXY_CLIENT_NOTSENT_LOWAT_BYTES)
         self.assertEqual(0, cfg.PROXY_BACKEND_RCVBUF_BYTES)
 
@@ -51,10 +56,14 @@ class ProxySocketTuningConfigTestCase(testtools.TestCase):
                            PROXY_BACKEND_RCVBUF_BYTES='131072')
         self.assertEqual(65536, cfg.PROXY_CLIENT_NOTSENT_LOWAT_BYTES)
         self.assertEqual(131072, cfg.PROXY_BACKEND_RCVBUF_BYTES)
+        self.assertEqual(
+            64, self._config(PROXY_PREAUTH_PER_ADDRESS='64')
+            .PROXY_PREAUTH_PER_ADDRESS)
 
     def test_negative_values_are_rejected(self):
         for name in ('PROXY_CLIENT_NOTSENT_LOWAT_BYTES',
-                     'PROXY_BACKEND_RCVBUF_BYTES'):
+                     'PROXY_BACKEND_RCVBUF_BYTES',
+                     'PROXY_PREAUTH_PER_ADDRESS'):
             self.assertRaises(
                 pydantic.ValidationError, self._config, **{name: '-1'})
 

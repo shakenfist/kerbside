@@ -11,7 +11,8 @@ import testtools
 from kerbside import proxy_supervisor
 
 
-def _fake_config(verbose=False, notsent_lowat=None, backend_rcvbuf=None):
+def _fake_config(verbose=False, notsent_lowat=None, backend_rcvbuf=None,
+                 preauth_per_address=None):
     """A stand-in for the pydantic config carrying just the launch fields."""
     return types.SimpleNamespace(
         VDI_ADDRESS='0.0.0.0',
@@ -27,6 +28,7 @@ def _fake_config(verbose=False, notsent_lowat=None, backend_rcvbuf=None):
         API_SOCKET_PATH='/run/kerbside/api.sock',
         PROXY_CLIENT_NOTSENT_LOWAT_BYTES=notsent_lowat,
         PROXY_BACKEND_RCVBUF_BYTES=backend_rcvbuf,
+        PROXY_PREAUTH_PER_ADDRESS=preauth_per_address,
         LOG_VERBOSE=verbose)
 
 
@@ -47,6 +49,14 @@ class BuildProxyArgvTestCase(testtools.TestCase):
             '--metrics-address', '127.0.0.1',
             '--api-socket', '/run/kerbside/api.sock',
         ], argv)
+
+    def test_preauth_per_address_passed_only_when_set(self):
+        self.assertNotIn('--preauth-per-address',
+                         proxy_supervisor.build_proxy_argv('b', _fake_config()))
+        for value in (0, 8):
+            argv = proxy_supervisor.build_proxy_argv(
+                'b', _fake_config(preauth_per_address=value))
+            self.assertEqual(['--preauth-per-address', str(value)], argv[-2:])
 
     def test_verbose_flag_present_only_when_log_verbose(self):
         self.assertNotIn('--verbose', proxy_supervisor.build_proxy_argv('b', _fake_config(False)))

@@ -233,6 +233,14 @@ public_fqdn = kerbside.example.com
 # proxy_client_notsent_lowat_bytes =
 # proxy_backend_rcvbuf_bytes =
 
+# Connections one source address may hold in the proxy's
+# pre-authorization handshake before further ones are refused. 0
+# disables the bound, which a deployment behind a TCP-mode load
+# balancer or NAT needs, as every client then arrives from one address.
+# Unset uses the proxy's default of 0 (disabled). Needs a kerbside-proxy that
+# accepts --preauth-per-address.
+# proxy_preauth_per_address =
+
 ####################################################################
 # Shaken Fist console tokens
 ####################################################################
