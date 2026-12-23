@@ -1127,7 +1127,20 @@ def add_audit_event(source, uuid, session_id, channel, node, pid, message):
         event = AuditEvent(source, uuid, session_id, channel, node, pid, message)
         session.add(event)
         session.commit()
-    LOG.info('Audit: %s' % message)
+
+    # pid holds the proxy's connection_ref, which is what the proxy and the
+    # gRPC servicer call this connection in their own log lines.
+    fields = {
+        'source': source,
+        'uuid': uuid,
+        'session_id': session_id,
+        'channel_type': channel,
+        'node': node,
+        'connection_ref': pid
+    }
+    LOG.with_fields(
+        {k: v for k, v in fields.items() if v is not None}
+    ).info('Audit: %s' % message)
 
 
 def count_audit_events(source, uuid):

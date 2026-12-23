@@ -594,6 +594,10 @@ termination) are recorded as audit events through the control-plane RPCs
 (`RecordAuditEvent`, and the channel register/deregister calls), so the audit
 trail is owned by the Python side and consistent across proxy nodes.
 
+Each event is also logged as an `Audit:` line carrying whichever of
+`source`, `uuid`, `session_id`, `channel_type`, `node` and `connection_ref`
+the event has, under the same names as the daemon's other log lines.
+
 ### Process and Blast-Radius
 
 The proxy runs as a single unprivileged process consulting a filesystem-guarded
