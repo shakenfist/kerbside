@@ -361,6 +361,10 @@
       "sha": "bf0e6343896a937f9eba2ecc6eb6a82740b6e545",
       "date": "2026-08-18"
     },
+    "kerbside/migrations/versions/a7e3d9f41b62_sources_require_host_subject.py": {
+      "sha": "bad878df5f917047d6a7d0b8f2ade96b00b3d474",
+      "date": "2026-12-23"
+    },
     "kerbside/migrations/versions/a8d3f6e1c9b2_timestamps_as_double.py": {
       "sha": "d32b1c1fe6730b20d6b58bd04070caf752a35c23",
       "date": "2026-12-23"

@@ -630,6 +630,18 @@
     {
       "path": "kerbside/api/templates/includes",
       "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/a7e3d9f41b62_sources_require_host_subject.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
