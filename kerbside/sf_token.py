@@ -18,9 +18,9 @@ import time
 import jwt
 from shakenfist_utilities import logs
 
-from .config import config
-from . import db
-from . import util
+from kerbside.config import config
+from kerbside import db
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())
@@ -254,5 +254,5 @@ def refresh_all_signing_keys():
     Imported lazily to avoid an import cycle
     (sources.shakenfist -> db/config, and this module -> sources).
     """
-    from .sources import shakenfist as shakenfist_source
+    from kerbside.sources import shakenfist as shakenfist_source
     shakenfist_source.refresh_all_signing_keys()

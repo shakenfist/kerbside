@@ -28,15 +28,15 @@ from webargs.flaskparser import use_kwargs
 
 from shakenfist_utilities import api as sf_api, logs
 
-from .config import config
-from .config import is_unconfigured
-from . import consoletoken
-from . import db
-from . import localauth
-from . import sf_token
-from .sources import driver_class
-from .sources import minting
-from . import util
+from kerbside.config import config
+from kerbside.config import is_unconfigured
+from kerbside import consoletoken
+from kerbside import db
+from kerbside import localauth
+from kerbside import sf_token
+from kerbside.sources import driver_class
+from kerbside.sources import minting
+from kerbside import util
 
 
 # Setup logging

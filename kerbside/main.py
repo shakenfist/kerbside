@@ -12,14 +12,14 @@ import sys
 import time
 import yaml
 
-from .config import config as config
-from .config import is_unconfigured
-from . import db as kerbside_db
-from . import proxy_supervisor
-from .rpc import server as rpc_server
-from .rpc import servicer as rpc_servicer
-from .sources import driver_class as source_driver_class
-from . import util
+from kerbside.config import config as config
+from kerbside.config import is_unconfigured
+from kerbside import db as kerbside_db
+from kerbside import proxy_supervisor
+from kerbside.rpc import server as rpc_server
+from kerbside.rpc import servicer as rpc_servicer
+from kerbside.sources import driver_class as source_driver_class
+from kerbside import util
 
 
 LOG, _ = logs.setup(__name__, **util.configure_logging())
@@ -633,7 +633,7 @@ cli.add_command(auth)
 @click.option('--stdin', 'from_stdin', is_flag=True, default=False,
               help='Read the password from standard input.')
 def auth_hash_password(from_stdin):
-    from . import localauth
+    from kerbside import localauth
 
     if from_stdin:
         password = sys.stdin.readline().rstrip('\r\n')
@@ -745,7 +745,7 @@ def demo_token(ctx, subject, duration, output):
     # configured signing key. Deliberately NOT a hand-rolled PyJWT
     # payload: one place decides the claim shape, which is the whole
     # reason this is a command rather than a snippet in a shell script.
-    from . import api as kerbside_api
+    from kerbside import api as kerbside_api
 
     with kerbside_api.app.app_context():
         # Sign with the seed this command validated above, rather than
