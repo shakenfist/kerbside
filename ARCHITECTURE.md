@@ -146,7 +146,11 @@ and pushes a `TerminateSession` event down its local `ProxyControl`
 stream; and the proxy's `SessionRegistry` (`session.rs`) cancels that
 session's token, which tears down every one of its channels. A late or
 duplicate event is a harmless no-op, and a maintenance-loop reaper deletes
-aged intent rows. The design, and the simpler ones it replaced, are in
+aged intent rows. That stream is the last hop of the only path, so the
+proxy supervises it (`run_proxy_control_forever`) and exports whether it
+is open (`kerbside_proxy_control_stream_up`): a node with no stream goes
+on relaying a session the API has terminated, and nothing else about it
+looks different. The design, and the simpler ones it replaced, are in
 [Session termination](docs/proxy-architecture.md#session-termination-dropping-in-flight-connections).
 
 **Graceful drain on shutdown.** On SIGTERM,
@@ -176,6 +180,15 @@ is a real, **enforcing** application-level SPICE firewall, on by default.
   below the relay's unconditional 16 MiB absolute frame guard), a
   rate/throughput ceiling (disabled by default), a 15-minute idle-read
   timeout, and client-side TCP keepalive.
+
+**Two concurrency bounds, one either side of authorization.** Admission to
+the client handshake is bounded globally and per source address
+(`limits.rs`) and refuses over either bound, while the session cap is taken
+once the control plane has authorized the connection and queues instead.
+They were one permit taken at accept, which let an unauthenticated peer pin
+the pool by stalling; splitting them is what lets the cap count sessions
+and the refusals be counted at all. See
+[what a connection may hold before it is authorized](docs/proxy-architecture.md#what-a-connection-may-hold-before-it-is-authorized).
 
 Policy is delivered per-connection over gRPC in the `AuthorizeConnection`
 reply (`FirewallPolicy`, in `kerbside.proto`): Python continues to own and
