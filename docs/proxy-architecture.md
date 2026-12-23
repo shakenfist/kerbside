@@ -276,6 +276,11 @@ bound defaults to off: only a deployment whose proxy sees real client
 addresses should set `PROXY_PREAUTH_PER_ADDRESS` (64 is a reasonable
 start), and every other deployment relies on the global bound.
 
+A full session cap can therefore surface as `reason="global"` refusals of
+unrelated clients: authorized connections waiting for a session permit still
+hold their handshake slots (for up to 30 seconds each). When diagnosing
+`global` refusals, check `reason="session_cap"` alongside them.
+
 Admission refuses rather than queues, which is also what makes it visible:
 a refusal is counted by reason in
 `kerbside_proxy_preauth_refused_total{reason}` (`global`, `per_address`, or

@@ -267,7 +267,7 @@ static RPC_TIMEOUTS_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
 static PREAUTH_REFUSED_TOTAL: LazyLock<IntCounterVec> = LazyLock::new(|| {
     int_counter_vec(
         "kerbside_proxy_preauth_refused_total",
-        "Connections refused before the handshake by a pre-authorization bound, by reason",
+        "Connections refused by a concurrency bound, by reason: global and per_address before the handshake, session_cap after authorization",
         &["reason"],
     )
 });

@@ -947,6 +947,11 @@ mod handshake_tests {
                 0,
                 "an authorized session must hold a session permit"
             );
+            assert_eq!(
+                state.preauth.live_addresses(),
+                0,
+                "a relaying session must hold no handshake slot"
+            );
 
             drop(client);
             proxy_task.await.expect("proxy connection task");

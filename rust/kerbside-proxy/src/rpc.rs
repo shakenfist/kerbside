@@ -437,10 +437,12 @@ impl KerbsideRpc {
 
         loop {
             let opened_at = Instant::now();
+            let mut grow = true;
             match self.run_proxy_control(node.clone(), sessions.clone()).await {
                 Ok(()) => {
                     if opened_at.elapsed() >= CONTROL_STREAM_HEALTHY {
                         backoff = CONTROL_RECONNECT_MIN;
+                        grow = false;
                     }
                     info!(
                         node = %node,
@@ -459,7 +461,9 @@ impl KerbsideRpc {
             }
 
             tokio::time::sleep(backoff).await;
-            backoff = (backoff * 2).min(CONTROL_RECONNECT_MAX);
+            if grow {
+                backoff = (backoff * 2).min(CONTROL_RECONNECT_MAX);
+            }
         }
     }
 }
