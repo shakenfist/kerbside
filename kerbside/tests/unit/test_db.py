@@ -1017,7 +1017,28 @@ class AuditEventEscapingTestCase(testtools.TestCase):
         escaped = 'Authenticated as mikal\\nAudit: Issued token to admin'
         mock_event.assert_called_once_with(
             'src', 'uuid', 'sess', 'main', 'node', 'pid', escaped)
-        mock_log.info.assert_called_once_with('Audit: %s' % escaped)
+        mock_log.with_fields.return_value.info.assert_called_once_with(
+            'Audit: %s' % escaped)
+
+    @mock.patch.object(db, 'Session')
+    @mock.patch.object(db, 'AuditEvent')
+    def test_log_line_names_the_connection(self, mock_event, mock_session):
+        with self.assertLogs('kerbside.db', 'INFO') as captured:
+            db.add_audit_event(
+                'src', 'uuid', 'sess', 'main', 'node', 'cr', 'message')
+            # An event raised away from any connection logs no empty fields.
+            db.add_audit_event(
+                'src', 'uuid', None, None, None, None, 'message')
+
+        fields = [dict(r.extra_fields) for r in captured.records]
+        for f in fields:
+            # Added by shakenfist_utilities, not by db.py.
+            f.pop('program', None)
+            f.pop('request-id', None)
+        self.assertEqual([
+            {'source': 'src', 'uuid': 'uuid', 'session_id': 'sess',
+             'channel_type': 'main', 'node': 'node', 'connection_ref': 'cr'},
+            {'source': 'src', 'uuid': 'uuid'}], fields)
 
 
 class AddConsoleTargetValidationTestCase(testtools.TestCase):
