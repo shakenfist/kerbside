@@ -26,6 +26,7 @@ use super::geometry::{Rectangle, Size};
 use super::updates::test_support::{started, Client, Desktop, LZ4};
 use super::updates::{Draw, Encoding, UpdateEncoder};
 use super::*;
+use crate::limits::PreauthLimiter;
 use crate::policy::FirewallPolicy;
 use crate::rpc::KerbsideRpc;
 use crate::session::{SessionRegistry, SharedState};
@@ -55,6 +56,8 @@ fn state(options: Option<Options>) -> SharedState {
         rpc: KerbsideRpc::connect(Path::new("/nonexistent/kerbside-transcode-test.sock")),
         node_name: "test-node".to_string(),
         sessions: Arc::new(SessionRegistry::default()),
+        preauth: PreauthLimiter::new(1, 1),
+        session_slots: Arc::new(tokio::sync::Semaphore::new(1)),
         backend_rcvbuf_bytes: 0,
         transcode: options.map(Arc::new),
     }
