@@ -502,6 +502,134 @@
     {
       "path": "docs/deployment/kolla-ansible.md",
       "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/kolla-ansible.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/quic-transport-bench.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/ack-window.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/dbus-display-spike.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/dbus-helper-measurements.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/proxy-backpressure.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/quic-experiment.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/spice-server-patches.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/streaming-rebaseline.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/transcoding-measurements.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/transcoding-spike.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/transcoding-switching.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/index.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/network-ports.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/containers.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/spice/channel-protocols.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/spice/console-vv-extensions.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/placement.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/shakenfist.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/order.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/dbus-helper/andris-sessions.txt",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/dbus-helper/summary.md",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/base.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/api/templates/includes/poll.html",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/d019b0e3c87a_session_backend_tickets.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/dabe2f66e369_console_uuids_and_usernames_widened.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/3b8d5f1a6c92_consoles_keyed_on_source_and_uuid.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/cfdafafd3044_session_backend_tunnel.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/a8d3f6e1c9b2_timestamps_as_double.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/script.py.mako",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/alembic.ini",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/migrations/versions/b5c81f2e7a04_session_backend_host_subject.py",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

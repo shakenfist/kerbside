@@ -157,6 +157,10 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
+    "docs/deployment/containers.md": {
+      "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
+      "date": "2026-12-23"
+    },
     "docs/deployment/kolla-ansible.md": {
       "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
       "date": "2026-12-20"
@@ -165,9 +169,77 @@
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
     },
+    "docs/index.md": {
+      "sha": "ad491b71be55808eee847dde5d0b259bcd10c459",
+      "date": "2026-12-23"
+    },
+    "docs/network-ports.md": {
+      "sha": "372bcdb092b829bef5b2f772428d9dbae9fa3a83",
+      "date": "2026-12-23"
+    },
+    "docs/performance/ack-window.md": {
+      "sha": "0716ff0957edb3dee87dd6764679b3aed646bafd",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-display-spike.md": {
+      "sha": "fed786ebb2b45f1287bd4feb53c9456ba3c7d098",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper-measurements.md": {
+      "sha": "7fdaf8abc68f7be58a1a960a3cf5bbdb60fed521",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper/andris-sessions.txt": {
+      "sha": "f672f56fddf4199129c777ea0d4cd8e9e6fa3752",
+      "date": "2026-12-23"
+    },
+    "docs/performance/dbus-helper/summary.md": {
+      "sha": "529dd8e84354a4fb566737461c1e7aaa08ca7819",
+      "date": "2026-12-23"
+    },
+    "docs/performance/proxy-backpressure.md": {
+      "sha": "6b6549b24a941c6c72e2de134701ee380105da7f",
+      "date": "2026-12-23"
+    },
+    "docs/performance/quic-experiment.md": {
+      "sha": "c5e13b03cbe991402b00b41d0c6dbe343409fc63",
+      "date": "2026-12-23"
+    },
+    "docs/performance/quic-transport-bench.md": {
+      "sha": "db652181946d92a60599a2d384a5f52d904bcb17",
+      "date": "2026-12-23"
+    },
+    "docs/performance/spice-server-patches.md": {
+      "sha": "54e487ae39369c6c82fe23b21f6abf76603d93b8",
+      "date": "2026-12-23"
+    },
+    "docs/performance/streaming-rebaseline.md": {
+      "sha": "98c3b50162fd9ff2b0541a2188293bc53a87faea",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-measurements.md": {
+      "sha": "406c6b47d7a36d5a8293d7799300612965b3ab89",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-spike.md": {
+      "sha": "f5b9492ab383f2dcd7e9b683953bf1d851bdbd28",
+      "date": "2026-12-23"
+    },
+    "docs/performance/transcoding-switching.md": {
+      "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
+      "date": "2026-12-23"
+    },
+    "docs/spice/channel-protocols.md": {
+      "sha": "592945aa18e70caf7c3076b2923559c61bb48b6e",
+      "date": "2026-12-23"
+    },
     "docs/spice/compression-protocols.md": {
       "sha": "31f502b7d486ba55d92d5acc0e2e4ae8bd4297dd",
       "date": "2026-09-18"
+    },
+    "docs/spice/console-vv-extensions.md": {
+      "sha": "9c0b14267da21b588a0e161e2c8a9bbc30fae834",
+      "date": "2026-12-23"
     },
     "docs/spice/order.yml": {
       "sha": "6e75369f35887b6c3338f24e00781e2d371a63b5",
@@ -188,6 +260,18 @@
     "docs/spice/vd-agent-protocol.md": {
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
+    },
+    "docs/use-cases/order.yml": {
+      "sha": "9dfac0f1345e0622ab8af48b2035efa67ff83606",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/placement.md": {
+      "sha": "661515a55bcd7c3c601d1e38c2e36d2d0650c9e6",
+      "date": "2026-12-23"
+    },
+    "docs/use-cases/shakenfist.md": {
+      "sha": "d3787989af30a9c911306963ca08baf199fc8a13",
+      "date": "2026-12-23"
     },
     "etc/example-static-sources.yaml": {
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
@@ -213,13 +297,33 @@
       "sha": "df9c49a7d8649b41d437b8fd880bc8da4500a82c",
       "date": "2026-11-28"
     },
+    "kerbside/api/templates/base.html": {
+      "sha": "b1da250996f6b6a00f8e81503e1a8ae0e4146745",
+      "date": "2026-12-23"
+    },
     "kerbside/api/templates/icons/README.md": {
       "sha": "d3312daa6c5c4326298eae4c549cc535dd701698",
       "date": "2026-11-28"
     },
+    "kerbside/api/templates/includes/poll.html": {
+      "sha": "4eb39291170087c3e410b148fe94de871984d461",
+      "date": "2026-12-23"
+    },
+    "kerbside/migrations/alembic.ini": {
+      "sha": "5f1ea48e590e29a2e4c20f0b0e6d27c7cf8958e1",
+      "date": "2026-12-23"
+    },
     "kerbside/migrations/env.py": {
       "sha": "be576fb0b1e8709138b6d01074f657fc36edb76b",
       "date": "2026-08-18"
+    },
+    "kerbside/migrations/script.py.mako": {
+      "sha": "55df2863d206fa1678abb4c92e90c45d3f85c114",
+      "date": "2026-12-23"
+    },
+    "kerbside/migrations/versions/3b8d5f1a6c92_consoles_keyed_on_source_and_uuid.py": {
+      "sha": "0b0d514ab8205d0fce97ad8cfca75286430b2772",
+      "date": "2026-12-23"
     },
     "kerbside/migrations/versions/5c8101ff14d7_sources_can_be_deleted.py": {
       "sha": "f6e524d52a9afcba4987ad979aedfe47ec4fb3ec",
@@ -233,9 +337,17 @@
       "sha": "bf0e6343896a937f9eba2ecc6eb6a82740b6e545",
       "date": "2026-08-18"
     },
+    "kerbside/migrations/versions/a8d3f6e1c9b2_timestamps_as_double.py": {
+      "sha": "d32b1c1fe6730b20d6b58bd04070caf752a35c23",
+      "date": "2026-12-23"
+    },
     "kerbside/migrations/versions/ad47e96baff6_initial_schema.py": {
       "sha": "17858c0fca8c677897223315c2d889b947c2dc70",
       "date": "2026-08-18"
+    },
+    "kerbside/migrations/versions/b5c81f2e7a04_session_backend_host_subject.py": {
+      "sha": "c9d8efff927bb24d3fd3cf4ec734115c2ee3d8bc",
+      "date": "2026-12-23"
     },
     "kerbside/migrations/versions/bb26023f0c98_remove_flavor_column.py": {
       "sha": "9652b3a947dae9e0fa22f1ed8397b96a6db5a343",
@@ -248,6 +360,18 @@
     "kerbside/migrations/versions/cdb5c3529858_sf_token_tables.py": {
       "sha": "8c28ea4b9a7d85a9fa80557ace4a865d2976cf9f",
       "date": "2026-08-18"
+    },
+    "kerbside/migrations/versions/cfdafafd3044_session_backend_tunnel.py": {
+      "sha": "d614be4fcf25e6c1438b783938d8e4c3b6a50fcf",
+      "date": "2026-12-23"
+    },
+    "kerbside/migrations/versions/d019b0e3c87a_session_backend_tickets.py": {
+      "sha": "1de502db7c3ee180672fb988100e2aaa432dbe96",
+      "date": "2026-12-23"
+    },
+    "kerbside/migrations/versions/dabe2f66e369_console_uuids_and_usernames_widened.py": {
+      "sha": "7f1168e6b8bd6064a1ab0d0f342491e37f489abf",
+      "date": "2026-12-23"
     },
     "kerbside/migrations/versions/e1a4c7d2f9b6_auditevents_pid_as_string.py": {
       "sha": "d5b53b8aede63d5b1a787cbcc276007c5e0324d4",
