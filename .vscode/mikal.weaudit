@@ -420,10 +420,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/nightly-watchdog.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pin-indirect-dependencies.yml",
       "author": "mikal"
     },

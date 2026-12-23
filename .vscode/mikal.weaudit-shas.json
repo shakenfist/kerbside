@@ -29,10 +29,6 @@
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
     },
-    ".github/workflows/nightly-watchdog.yml": {
-      "sha": "bfffdc3e6418760be9b6d93e05daafb3669d5a4a",
-      "date": "2026-12-11"
-    },
     ".github/workflows/pin-indirect-dependencies.yml": {
       "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
       "date": "2026-12-11"
