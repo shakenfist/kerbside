@@ -52,14 +52,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/functional/test_openstack.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/functional/test_shakenfist.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/__init__.py",
       "author": "mikal"
     },

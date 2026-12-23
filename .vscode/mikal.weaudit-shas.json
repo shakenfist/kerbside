@@ -389,14 +389,6 @@
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
     },
-    "kerbside/tests/functional/test_openstack.py": {
-      "sha": "f3beb5d9abc596bf52acd1e322c529ec3858a4a7",
-      "date": "2026-08-08"
-    },
-    "kerbside/tests/functional/test_shakenfist.py": {
-      "sha": "e20f496edd01e53551364d434f069afeaa2415d7",
-      "date": "2026-08-08"
-    },
     "kerbside/tests/unit/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-08"
