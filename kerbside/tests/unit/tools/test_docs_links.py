@@ -14,7 +14,7 @@ class MarkdownLinkTestCase(testtools.TestCase):
     """Every relative markdown link between our own .md files resolves.
 
     This is the markdown counterpart of StaticAssetReferenceTestCase in
-    test_api_html.py, and it exists for the same reason: nothing but a
+    kerbside/tests/unit/kerbside/test_api_html.py, and it exists for the same reason: nothing but a
     human clicking the link would otherwise notice that a document
     points at a file which is not there. On GitHub a dangling relative
     link renders as live and 404s on click.
@@ -140,8 +140,8 @@ class MarkdownLinkTestCase(testtools.TestCase):
         """A directory removed when the test ends.
 
         tempfile with addCleanup, which is what every other unit test
-        in this tree uses (test_rpc.py, test_main.py, test_demo_token.py
-        among them). `fixtures` is not in pyproject.toml's test extra,
+        in this tree uses (kerbside/tests/unit/kerbside/test_rpc.py,
+        test_main.py and test_demo_token.py among them). `fixtures` is not in pyproject.toml's test extra,
         so an import of it here would make this module's importability
         depend on whatever else the environment happened to install.
         """

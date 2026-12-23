@@ -290,7 +290,7 @@ class SfE2eSandboxCheckTestCase(testtools.TestCase):
     def test_it_checks_the_directives_the_unit_text_test_holds(self):
         """The two tests must cover the same set.
 
-        test_systemd_units.py proves the directives are in the unit text;
+        kerbside/tests/unit/kerbside/test_systemd_units.py proves the directives are in the unit text;
         this script proves systemd applied them. A directive in one and not
         the other is hardening that only half the project checks.
         """

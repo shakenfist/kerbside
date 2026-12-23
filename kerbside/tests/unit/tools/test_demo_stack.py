@@ -11,8 +11,8 @@ def _repo_file(*parts):
     The demo stack is repository data, not package data: nothing under
     demo/ is beneath a package directory, so setuptools_scm's file
     finder does not contribute it and no wheel contains it. The tests
-    walk up from __file__ for the same reason test_conf_example.py
-    does.
+    walk up from __file__ for the same reason
+    kerbside/tests/unit/kerbside/test_conf_example.py does.
     """
     path = os.path.dirname(os.path.abspath(__file__))
     while path != '/':

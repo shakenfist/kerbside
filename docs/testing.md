@@ -39,7 +39,12 @@ Test locations:
 
   A test of the first kind never imports from the second. Helpers both
   need, such as `checkout.py`, sit in `kerbside/tests/unit/` itself.
-  `tox -e py3` runs both; `tox -e py3 -- tests.unit.tools` runs one.
+  A test whose subject is product behaviour stays in `unit/kerbside/` even
+  when it reads repository configuration to hold the two in step:
+  `test_consoletoken.py` checks `.gitleaks.toml` against
+  `consoletoken.generate_token()` and is a product test for that reason.
+  `tox -e py3` runs both; `tox -e py3 -- tests.unit.tools` runs one (the
+  argument is a regex matched against test ids, not a path).
 - Functional tests: `kerbside/tests/functional/`
 - Tempest plugin: `tempest-plugin/kerbside_tempest_plugin/` (a separate
   releasable, driven via `tools/run-tempest-tests` and the
