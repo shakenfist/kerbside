@@ -299,7 +299,8 @@ Active SPICE channel connections being proxied.
 
 ### auditevents
 
-Audit log for console access and protocol events.
+Audit log for console access and protocol events. The `pid` column name is historical: rows written by the retired
+Python proxy, which are retained, hold an OS process ID there instead of a `connection_ref`.
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -309,7 +310,7 @@ Audit log for console access and protocol events.
 | channel | string | Channel type or "session" for session events |
 | timestamp | datetime | Event time with microsecond precision (PK part) |
 | node | string | Proxy node that recorded the event |
-| pid | string | The connection's `connection_ref` for events the proxy records per connection. NULL for events the control plane writes (discovery, token reaping, API refusals). Rows written by the retired Python proxy, which are retained, hold an OS process ID instead; the column name is historical |
+| pid | string | The connection's `connection_ref` for per-connection events, whether written by the proxy or by the servicer on a connection's behalf. NULL for events with no connection (discovery, token reaping, API refusals) |
 | message | text | Event description, with control characters (and backslash) written as escapes so that one event is always one row and one log line |
 
 ### sf_token_jtis

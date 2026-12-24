@@ -52,6 +52,7 @@ class RequestLogContextTestCase(testtools.TestCase):
                 kerbside_pb2.AuthorizeConnectionRequest(
                     token='sekrit-token', **CLIENT), timeout=5)
         self.assertEqual('denied', reply.WhichOneof('result'))
+        # repr() flattens each list so assertNotIn is a substring search, not element equality.
         self.assertNotIn('sekrit-token', repr(captured.output))
         self.assertNotIn(
             'sekrit-token', repr([r.__dict__ for r in captured.records]))
