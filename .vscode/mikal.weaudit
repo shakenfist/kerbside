@@ -1634,6 +1634,94 @@
     {
       "path": "demo",
       "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/ansible.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/manual.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/standalone.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/development.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/multi-cloud.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/openstack.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/ovirt.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases/proxmox.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/use-cases",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/configuration.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/direct-qemu-harness.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/index.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/installation.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/proxy-architecture.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/schema.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/testing.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/spice/capabilities.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/spice/spice-link-protocol.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/spice",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/quic-transport-bench.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/performance/transcoding-spike.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

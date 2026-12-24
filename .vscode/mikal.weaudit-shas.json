@@ -157,9 +157,17 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
+    "docs/configuration.md": {
+      "sha": "54447e9384f60f346fa340400f60382ff1479c20",
+      "date": "2026-12-25"
+    },
     "docs/console-sources.md": {
       "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
       "date": "2026-12-24"
+    },
+    "docs/deployment/ansible.md": {
+      "sha": "59cac254b3963b8226b1e3c439d45e79049f9333",
+      "date": "2026-12-25"
     },
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
@@ -169,9 +177,29 @@
       "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
       "date": "2026-12-20"
     },
+    "docs/deployment/manual.md": {
+      "sha": "adf8e4fb248f9951414d29a8566c9ef9ced24b08",
+      "date": "2026-12-25"
+    },
     "docs/deployment/order.yml": {
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
+    },
+    "docs/development.md": {
+      "sha": "46fdaeee39beafd4b824afcd94ee42c55b4a70fa",
+      "date": "2026-12-25"
+    },
+    "docs/direct-qemu-harness.md": {
+      "sha": "c44ac27dcad62723baa82bb6a95507a56cd6e9c2",
+      "date": "2026-12-25"
+    },
+    "docs/index.md": {
+      "sha": "2112f3032caa483fe99b3143195ff1d422622394",
+      "date": "2026-12-25"
+    },
+    "docs/installation.md": {
+      "sha": "1ee28cde6b2baa9f975fab8ba120712d6150d8b1",
+      "date": "2026-12-25"
     },
     "docs/network-ports.md": {
       "sha": "372bcdb092b829bef5b2f772428d9dbae9fa3a83",
@@ -205,6 +233,10 @@
       "sha": "c5e13b03cbe991402b00b41d0c6dbe343409fc63",
       "date": "2026-12-23"
     },
+    "docs/performance/quic-transport-bench.md": {
+      "sha": "5039fc19a39e1fb36895dc115e3a19e91d194873",
+      "date": "2026-12-25"
+    },
     "docs/performance/spice-server-patches.md": {
       "sha": "54e487ae39369c6c82fe23b21f6abf76603d93b8",
       "date": "2026-12-23"
@@ -217,9 +249,25 @@
       "sha": "406c6b47d7a36d5a8293d7799300612965b3ab89",
       "date": "2026-12-23"
     },
+    "docs/performance/transcoding-spike.md": {
+      "sha": "18a54004004eb6386c7c923a1e4473522546ca70",
+      "date": "2026-12-25"
+    },
     "docs/performance/transcoding-switching.md": {
       "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
       "date": "2026-12-23"
+    },
+    "docs/proxy-architecture.md": {
+      "sha": "2bbed0f189df77d3da682c49349b8ac22b0ee073",
+      "date": "2026-12-25"
+    },
+    "docs/schema.md": {
+      "sha": "c6fd5084e061f51d58573908767f4b03a3322850",
+      "date": "2026-12-25"
+    },
+    "docs/spice/capabilities.md": {
+      "sha": "0b421e99cc3c87deb3b775120a2b81b7bd9b3e88",
+      "date": "2026-12-25"
     },
     "docs/spice/channel-protocols.md": {
       "sha": "592945aa18e70caf7c3076b2923559c61bb48b6e",
@@ -245,6 +293,10 @@
       "sha": "0bcdfd3b59f71bfddfbdd6eeb78738ced94dce39",
       "date": "2026-09-18"
     },
+    "docs/spice/spice-link-protocol.md": {
+      "sha": "9eca9859285b7ab970bb21b81647eb3a8eda66ed",
+      "date": "2026-12-25"
+    },
     "docs/spice/usb-redirection.md": {
       "sha": "fb19b4f045b178cd38da346940a25f6f29a64c0e",
       "date": "2026-09-18"
@@ -253,17 +305,41 @@
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
     },
+    "docs/testing.md": {
+      "sha": "2263b85abc67147cf91c4450dcca7553ebce7c4e",
+      "date": "2026-12-25"
+    },
+    "docs/use-cases/multi-cloud.md": {
+      "sha": "2cc7f1230da57c86714e716a99d5a44fb3e63070",
+      "date": "2026-12-25"
+    },
+    "docs/use-cases/openstack.md": {
+      "sha": "5a3c39af58cca250a34e34fb8e0fcc2cd2cc298a",
+      "date": "2026-12-25"
+    },
     "docs/use-cases/order.yml": {
       "sha": "9dfac0f1345e0622ab8af48b2035efa67ff83606",
       "date": "2026-12-23"
+    },
+    "docs/use-cases/ovirt.md": {
+      "sha": "77647088ff2eb97825807253755e8ff7be91ecfe",
+      "date": "2026-12-25"
     },
     "docs/use-cases/placement.md": {
       "sha": "661515a55bcd7c3c601d1e38c2e36d2d0650c9e6",
       "date": "2026-12-23"
     },
+    "docs/use-cases/proxmox.md": {
+      "sha": "1b6d8c280abb0f950888532f54d6adcf71348f08",
+      "date": "2026-12-25"
+    },
     "docs/use-cases/shakenfist.md": {
       "sha": "d3787989af30a9c911306963ca08baf199fc8a13",
       "date": "2026-12-23"
+    },
+    "docs/use-cases/standalone.md": {
+      "sha": "89fa8593905b10c56d43106ab7585ac276ae31e3",
+      "date": "2026-12-25"
     },
     "etc/example-static-sources.yaml": {
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
