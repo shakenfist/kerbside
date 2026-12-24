@@ -107,4 +107,6 @@ case_18_extra_settings() {
 }
 
 case_18_extra_settings
-finish extra-settings 'Write kerbside.ini'
+# Not "Write kerbside.ini": kerbside_extra_settings is no_log and one of its
+# values here is "kerbside", which ansible therefore redacts from task names.
+finish extra-settings "Compute Kerbside's desired state"
