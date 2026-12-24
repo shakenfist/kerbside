@@ -7,7 +7,9 @@ says what each is for and what runs it.
 **Adding a script?** Put it in the directory for its job, source what
 [`lib/`](#lib) already does rather than copying it, and add a row here.
 `kerbside/tests/unit/tools/test_tools_index.py` fails when a script has no
-row, and when a row names a script which has gone.
+row, and when a row names a script which has gone. Every path in a row is
+relative to `tools/`; one outside it starts `../`, since nothing holds that
+column to the tree.
 
 | Directory | What is in it |
 |-----------|---------------|
@@ -51,7 +53,7 @@ Sourcing or importing one of these does nothing until a function is called.
 | `github-issues.sh` | Finding, filing and commenting on a tracking issue without filing duplicates | `nightly/`, `release/` |
 | `proxy-version.sh` | Deriving and stamping the `kerbside-proxy` wheel's version | `release/` |
 | `e2e.py` | What the end-to-end drivers share: launching ryll, running the smoke client, minting a login and reading logs | the `drive-*.py` scripts |
-| `ryll_client.py` | The ryll control socket client, loaded from the tempest plugin | `direct-qemu/smoke-client.py`, `loadtests/latency/` |
+| `ryll_client.py` | The ryll control socket client, loaded from the tempest plugin | `direct-qemu/smoke-client.py`, `shaped-link/capture-quality.py`, `shaped-link/keydraw-latency.py`, `../loadtests/latency/` |
 
 ## lint/
 

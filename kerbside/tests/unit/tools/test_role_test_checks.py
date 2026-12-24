@@ -60,7 +60,7 @@ class RoleTestChecksTestCase(testtools.TestCase):
                 (('--after', 'log_verbose', 'node_name=localhost'), _INI, 'is written before log_verbose'),
                 (('--after', 'nothing', 'node_name=localhost'), _INI, 'has no nothing'),
                 (('node_name=localhost',), extra_section, 'has sections'),
-                (('node_name=localhost',), written_twice, 'DuplicateOptionError')):
+                (('node_name=localhost',), written_twice, 'could not be read: While reading')):
             done = self._ini(*args, content=content)
             self.assertNotEqual(0, done.returncode, message)
             self.assertIn(message, done.stderr)

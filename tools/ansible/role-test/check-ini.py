@@ -12,9 +12,14 @@ cli.add_argument('settings', nargs='+', metavar='KEY=VALUE')
 args = cli.parse_args()
 
 # Interpolation off, as config.py has it: every value is literal. Strict, so a
-# setting written twice is an error.
+# setting written twice is an error -- caught here, because a traceback in the
+# role test's log reads as a crash rather than as this checker's verdict.
 parser = configparser.ConfigParser(interpolation=None)
-if parser.read(args.path) != [args.path]:
+try:
+    read = parser.read(args.path)
+except configparser.Error as e:
+    sys.exit(f'kerbside.ini could not be read: {e}')
+if read != [args.path]:
     sys.exit('kerbside.ini could not be read')
 if parser.sections() != ['kerbside']:
     sys.exit(f'kerbside.ini has sections {parser.sections()}')

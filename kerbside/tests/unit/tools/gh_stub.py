@@ -9,4 +9,4 @@ def answer_lookup(existing):
         return ':'
     return ('for arg in "$@"; do case "${arg}" in in:title*) '
             'title="${arg#in:title ?}"; '
-            'printf \'%s\\t%%s\\n\' "${title%%?}";; esac; done' % existing)
+            'printf \'%%s\\t%%s\\n\' \'%s\' "${title%%?}";; esac; done' % existing)

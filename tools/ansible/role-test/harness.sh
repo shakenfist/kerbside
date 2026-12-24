@@ -335,12 +335,18 @@ EXTRA_NOT_SCALAR_VARS="$(write_vars extra-not-scalar '{"kerbside_extra_settings"
   "firewall_permitted_channels": ["main", "display"],
   "log_verbose": {"on": true}, "console_token_duration": 120}}')"
 
+# case_19_secrets MARKER: MARKER is a line only this script's entry point
+# writes, and it must appear in a verbose run's log.
 case_19_secrets() {
     CURRENT_CASE='case 19: no secret reaches the ansible output'
     LAST_LOG=''
-    # Prove a verbose run happened, or the absence of secrets proves nothing.
-    grep -lq 'ESTABLISH LOCAL CONNECTION' "${WORK}"/logs/*.log \
-        || fail 'no run was verbose'
+    # A must-not-appear search over logs which no longer cover the entry point
+    # passes for the wrong reason, so prove both that a run was verbose and
+    # that a verbose run reached the entry point under test.
+    local -a verbose
+    mapfile -t verbose < <(grep -l 'ESTABLISH LOCAL CONNECTION' "${WORK}"/logs/*.log)
+    [ "${#verbose[@]}" -gt 0 ] || fail 'no run was verbose'
+    grep -lqF -- "$1" "${verbose[@]}" || fail "no verbose run reached: $1"
     local secret
     for secret in "${SECRETS[@]}"; do
         if grep -lF -- "${secret}" "${WORK}"/logs/*.log > "${WORK}/leaks" 2>&1; then
@@ -349,9 +355,10 @@ case_19_secrets() {
     done
 }
 
-# finish NAME: what every test script ends with. Case 19 searches the logs of
-# every run the script made, so it has to come last.
+# finish NAME MARKER: what every test script ends with, with the marker case
+# 19 proves a verbose run reached. Case 19 searches the logs of every run the
+# script made, so it has to come last.
 finish() {
-    case_19_secrets
+    case_19_secrets "$2"
     echo "kerbside role, $1: all cases passed (${RUNS} ansible runs, $((SECONDS - START))s)"
 }

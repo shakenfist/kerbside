@@ -107,4 +107,4 @@ case_18_extra_settings() {
 }
 
 case_18_extra_settings
-finish extra-settings
+finish extra-settings 'Write kerbside.ini'

@@ -159,4 +159,4 @@ case_17_readiness() {
 }
 
 case_17_readiness
-finish register
+finish register 'Require config to have run first'

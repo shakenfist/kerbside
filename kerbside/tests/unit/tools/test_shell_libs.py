@@ -50,6 +50,12 @@ _CONSUMERS = {
         (re.compile(r'gh issue (list|create|comment)'),)),
 }
 
+# What stands in for a copy-detection pattern the library cannot match
+# itself: process.sh checks a port with bash's own /dev/tcp, so
+# socket.socket() appears nowhere in it. Without one, that pattern would be
+# the one detector nothing proves can match anything.
+_LIBRARY_IDIOM = {r'socket\.socket\(\)': re.compile(r'/dev/tcp')}
+
 
 class _LibTestCase(testtools.TestCase):
     lib = None
@@ -214,7 +220,7 @@ class GithubIssuesLibTestCase(_LibTestCase):
 
     def test_the_lookup_is_not_a_pipeline(self):
         # Under pipefail a reader closing early can SIGPIPE gh and abort a close.
-        with open(_ISSUES) as f:
+        with open(os.path.join(_ROOT, _ISSUES)) as f:
             self.assertNotIn('| head', f.read())
 
     def test_only_the_exact_title_matches(self):
@@ -273,7 +279,5 @@ class SharedShellTestCase(testtools.TestCase):
         for lib, (_, copies) in _CONSUMERS.items():
             code = self._code(lib)
             for copy in copies:
-                if copy.pattern == r'socket\.socket\(\)':
-                    # The library's port check is bash's own /dev/tcp.
-                    continue
-                self.assertTrue(copy.search(code), '%s: %s' % (lib, copy.pattern))
+                proof = _LIBRARY_IDIOM.get(copy.pattern, copy)
+                self.assertTrue(proof.search(code), '%s: %s' % (lib, proof.pattern))

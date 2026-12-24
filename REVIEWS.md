@@ -274,7 +274,6 @@ for how this works, including how to verify the attestations.
 | tools/check-backend-tls-claims.py | mikal | 2026-12-24 | 60c87d6bdb0c | - |
 | tools/check-bidi.sh | mikal | 2026-12-24 | ea49772b88ff | - |
 | tools/check-bound-runners.py | mikal | 2026-12-24 | 43192a9fc89d | - |
-| tools/check-merge-group-superseded.sh | mikal | 2026-12-24 | 623640939d69 | - |
 | tools/check-nightly-staleness.py | mikal | 2026-12-24 | 5b839d00d4c9 | - |
 | tools/check-pypi-storage.py | mikal | 2026-09-18 | 0b9338af4956 | - |
 | tools/check-required-checks.sh | mikal | 2026-08-15 | dc86bff62d2d | - |
@@ -282,6 +281,7 @@ for how this works, including how to verify the attestations.
 | tools/ci-check-ansible-collection.sh | mikal | 2026-12-24 | 1d3f755ebfa8 | - |
 | tools/ci-prune-reviews.sh | mikal | 2026-12-24 | 3c00a9489c0b | - |
 | tools/ci-test-ansible-role.sh | mikal | 2026-12-24 | cbd92e2275dc | - |
+| tools/ci/check-merge-group-superseded.sh | mikal | 2026-12-24 | 623640939d69 | - |
 | tools/create-ovirt-vnc-vm.py | mikal | 2026-08-15 | ab5640046d9d | - |
 | tools/demo/install-docker.sh | mikal | 2026-12-24 | c4709f5b1f71 | - |
 | tools/demo/lane-assert.sh | mikal | 2026-12-24 | f681a474f13f | - |
@@ -325,6 +325,7 @@ for how this works, including how to verify the attestations.
 | tools/ovirt-e2e/gather-diagnostics.sh | mikal | 2026-12-24 | 1ffdba4a55dc | - |
 | tools/ovirt-e2e/gen-sources.py | mikal | 2026-08-18 | c26f5d39cf25 | - |
 | tools/ovirt-e2e/precache-image.py | mikal | 2026-12-24 | 7860038ea3b1 | - |
+| tools/ovirt-e2e/test-ovirt-console.py | mikal | 2026-08-06 | c3ee796b2c44 | - |
 | tools/pin-indirect-dependencies-apt.sh | mikal | 2026-10-01 | a1c1aa39bc67 | development@f82b09c1c23b |
 | tools/pin-indirect-dependencies.sh | mikal | 2026-08-06 | 241b462c281d | - |
 | tools/proxmox-e2e/README.md | mikal | 2026-12-24 | 980b576eb2ad | - |
@@ -368,4 +369,3 @@ for how this works, including how to verify the attestations.
 | tools/shaped-link/summarise.py | mikal | 2026-12-24 | 8b2bccdfb120 | - |
 | tools/shaped-link/test_quality.py | mikal | 2026-12-24 | 1124971756dc | - |
 | tools/source-size-ratchet.py | mikal | 2026-12-11 | 9418050c80fc | development@0935cbc7834c |
-| tools/test-ovirt-console.py | mikal | 2026-08-06 | c3ee796b2c44 | - |

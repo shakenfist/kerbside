@@ -399,4 +399,4 @@ case_5_ports
 case_6_partial_overrides
 case_7_sources
 case_8_local_wheels
-finish validate
+finish validate "Check kerbside_sources by Kerbside's rules"

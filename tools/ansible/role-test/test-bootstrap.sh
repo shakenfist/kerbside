@@ -278,4 +278,4 @@ case_15_bootstrap_code_hash
 case_16_local_wheels
 case_20_index_url
 case_21_bootstrap_checks
-finish bootstrap
+finish bootstrap 'Create the Kerbside virtualenv'

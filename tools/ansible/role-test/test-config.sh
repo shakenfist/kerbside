@@ -231,4 +231,4 @@ case_11_desired_state
 case_12_refused_render
 case_13_overrides
 case_14_shakenfist_deployment
-finish config
+finish config "Create Kerbside's configuration directory"
