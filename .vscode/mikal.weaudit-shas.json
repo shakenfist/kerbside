@@ -633,6 +633,10 @@
       "sha": "ef59cb9b6b732edf4000e20cdcbcf721924d64eb",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/kerbside/test_contract.py": {
+      "sha": "6bf7c8a9999bc82824603c168c40ec81086b3c6d",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/kerbside/test_db.py": {
       "sha": "1de2277880e0b83beff957e45b93dc9baca4a23f",
       "date": "2026-12-23"
@@ -648,6 +652,14 @@
     "kerbside/tests/unit/kerbside/test_main.py": {
       "sha": "2d0179b1fce368dea03b5ca08f2b94e61902772f",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_migrations.py": {
+      "sha": "d702736747246c365ce88d75d2b5c5864ed2f038",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/kerbside/test_proxy_floor.py": {
+      "sha": "013f0b01f676a520ccff0085a772c842241683c4",
+      "date": "2026-12-25"
     },
     "kerbside/tests/unit/kerbside/test_proxy_supervisor.py": {
       "sha": "e324df49bb882d26df71424b468c19afa05ab13a",
@@ -709,6 +721,26 @@
       "sha": "7760795bda44f09ead37e7d646bfdde9bb622973",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/gh_stub.py": {
+      "sha": "c02b3cec02f98841bdf00f9332e6ec84fb535cd6",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_bound_runners.py": {
+      "sha": "82cb656d52955731b90f20d14b55d0f348e17290",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_check_backend_tls_claims.py": {
+      "sha": "a39f47ce828084300c4d4d41287e08607ab94c43",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_check_pypi_storage.py": {
+      "sha": "36bd5d679c60bd62f5ff75893e66674dee625488",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py": {
+      "sha": "675478daaf3eb84f6aebdb7a1cb60f2eded5e225",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_demo_lane_mode.py": {
       "sha": "23cecf2751dedfc9a75807a88897c7e95349e4af",
       "date": "2026-12-24"
@@ -725,17 +757,57 @@
       "sha": "96286529551a19bf11c2c3a9ad8930bb1d47d2c9",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/test_e2e_lane_helpers.py": {
+      "sha": "6aea585dcad5363125edce380b58c0c963989809",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_flake8wrap.py": {
       "sha": "55303b41dae90a95cbf043d617d4e5c07869301e",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_gh_stub.py": {
+      "sha": "dbcfe1620a632f1bdd86c00d07bc013a377749ac",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_gitleaks_config.py": {
+      "sha": "78bc31fcf5c78b28ca3d05859b5ab8e843556d57",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_merge_group_freshness.py": {
+      "sha": "01192b5712e54c3c0d839c4c107be26150c4ca6c",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_guards.py": {
+      "sha": "4b2f5165b3d7e189bc1c66ae18ebfef8f2d76a2b",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_nightly_failure_issues.py": {
+      "sha": "57d41a5ffc5bc7dc692111723292571f2431e9a5",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_nightly_recovery.py": {
+      "sha": "5623ceb2818b416ea584f4110abb7c8153779d7b",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_nightly_watchdog.py": {
+      "sha": "55e3fbd5752833e51c55e079ad1fd5645c40c4f4",
+      "date": "2026-12-25"
     },
     "kerbside/tests/unit/tools/test_ovirt_precache_image.py": {
       "sha": "f429ed372ce58e5fbfd930a0897f6895ab277675",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/test_plan_range.py": {
+      "sha": "befa83e1aa186193fd90191be55532e6015d55ab",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py": {
       "sha": "e60b4fe42cf7f8a64c3c5bc758e609da133c8231",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_proxy_version_lib.py": {
+      "sha": "678fe1584f5c4e266dd874b2b9db6e3210519abb",
+      "date": "2026-12-25"
     },
     "kerbside/tests/unit/tools/test_qmp_client.py": {
       "sha": "71e5d811ca6daa45f4cdccd19c890a11c0dcfdef",
@@ -753,6 +825,14 @@
       "sha": "1fd1badbae755d0322060ab6c98bf2c90076db67",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/test_role_test_checks.py": {
+      "sha": "15e462b1de0d227fe0fce4e1386ee8c9f8687f05",
+      "date": "2026-12-25"
+    },
+    "kerbside/tests/unit/tools/test_role_test_driver.py": {
+      "sha": "8c5d0a7592d47e76ff5720891ee912bddf4da3a1",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_ryll_client_shared.py": {
       "sha": "025a850bd760d8a1769cbbd92dc81a1ae9d1f111",
       "date": "2026-12-24"
@@ -765,17 +845,33 @@
       "sha": "b900f6bb6653fde50dda24bb40c33a71a4565273",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/test_shell_libs.py": {
+      "sha": "bb2854bea23fcf935c55f8aa7a1081b5e15b0c2d",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_smoke_client_agent.py": {
       "sha": "9d53394ce9bf4f62ef40d3f930d0864545df88a2",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_source_size_ratchet.py": {
+      "sha": "bf566c6ca4a98cea6f4f0d977cd8e503c91b50eb",
+      "date": "2026-12-25"
     },
     "kerbside/tests/unit/tools/test_test_layout.py": {
       "sha": "f95eaf45926c9111e418a0edd25889b6077589b2",
       "date": "2026-12-24"
     },
+    "kerbside/tests/unit/tools/test_tools_index.py": {
+      "sha": "074054d619a185eac8a8358bece1cfba35b86fdf",
+      "date": "2026-12-25"
+    },
     "kerbside/tests/unit/tools/test_tox_config.py": {
       "sha": "5e31c86fa931a22690653ac16fa7e8349114dcb5",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/tools/test_unit_test_hook.py": {
+      "sha": "b6ad4cdb012fcf97cf78fe41288323060c1fde50",
+      "date": "2026-12-25"
     },
     "kerbside/util.py": {
       "sha": "4b6a82d2c0c256799a7d61a63cd03ec0a260dd24",
@@ -948,6 +1044,10 @@
     "tempest-plugin/pyproject.toml": {
       "sha": "d8236748e9cf32128f61d8cbf6bb19780520523e",
       "date": "2026-11-24"
+    },
+    "tests/fixtures/README.md": {
+      "sha": "0427ee4bf31081e5230ec91d0a0ff12b807444f5",
+      "date": "2026-12-25"
     },
     "tools/README.md": {
       "sha": "420142f034c902f612de9fcb643a2d05319c1a43",

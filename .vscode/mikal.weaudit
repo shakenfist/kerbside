@@ -1722,6 +1722,122 @@
     {
       "path": "docs/performance/transcoding-spike.md",
       "author": "mikal"
+    },
+    {
+      "path": "tests/fixtures/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/gh_stub.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_bound_runners.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_check_backend_tls_claims.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_check_pypi_storage.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_e2e_lane_helpers.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_gh_stub.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_gitleaks_config.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_merge_group_freshness.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_failure_guards.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_failure_issues.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_recovery.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_nightly_watchdog.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_plan_range.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_proxy_version_lib.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_role_test_checks.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_role_test_driver.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_shell_libs.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_source_size_ratchet.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_tools_index.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools/test_unit_test_hook.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/tools",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_contract.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_migrations.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_proxy_floor.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
