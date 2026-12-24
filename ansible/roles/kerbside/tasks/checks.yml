@@ -91,16 +91,20 @@
       along with it.
     quiet: true
 
+# A null renders as `keystone_auth_url = None`: a well-formed INI line
+# naming a real setting, so the check the rendered file is held to on the
+# host passes it, and only this refusal can catch it.
 - name: Refuse an extra setting with no value
   ansible.builtin.assert:
     that: kerbside_extra_settings_null | length == 0
     fail_msg: >-
       kerbside_extra_settings on {{ inventory_hostname }} sets
       {{ kerbside_extra_settings_null | join(', ') }} to nothing at all.
-      An undefined variable renders as the text None, which Kerbside
-      would read as the value of that setting, so this is refused rather
-      than written: it is almost always a vault variable or a lookup
-      which did not resolve. An empty string is allowed, for the
+      A setting left with no value, or one whose variable resolved to
+      null, renders as the text None, which Kerbside would read as the
+      value of that setting, so this is refused rather than written: it
+      is almost always a vault variable or a lookup which did not
+      resolve. An empty string is allowed, for the
       settings whose default is one.
     quiet: true
   vars:
