@@ -25,7 +25,7 @@ The release uses no long-lived publishing credentials:
 - **Protected tags**: only maintainers can create a release tag.
 
 Ansible Galaxy is the one exception, because it has no trusted publisher
-scheme: see [The Ansible Galaxy token](#the-ansible-galaxy-token).
+scheme: see [The Ansible Galaxy token](#7-the-ansible-galaxy-token).
 
 ## Before you tag
 
