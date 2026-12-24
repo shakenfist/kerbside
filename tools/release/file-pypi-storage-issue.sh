@@ -5,7 +5,7 @@
 #
 # Called by the scheduled pypi-storage-check workflow. PyPI has no API to
 # delete or yank a release, so pruning the kerbside-proxy project is a
-# manual web-UI action (see RELEASE-SETUP.md) -- nothing will do it until
+# manual web-UI action (see docs/releasing.md) -- nothing will do it until
 # someone is asked. A red entry in the Actions tab alerts nobody, so file
 # or update a tracking issue instead. This mirrors
 # tools/nightly/file-nightly-failure-issue.sh, including its dedupe by exact
@@ -65,7 +65,7 @@ ${report}
 
 PyPI has no API to delete or yank a release (Warehouse issue #12810 is
 open and blocked), so pruning is a manual web-UI action. See
-RELEASE-SETUP.md's \"Pruning dev releases\" section for the procedure --
+docs/releasing.md's \"Pruning dev releases\" section for the procedure --
 deletion is irreversible, so read that before pruning anything. Close
 this issue once the project is back under both thresholds." \
             "Still crossed: ${run_url}

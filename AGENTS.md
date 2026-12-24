@@ -146,8 +146,8 @@ https://www.spice-space.org/spice-protocol.html.
 
 - **Merge to `develop` through the merge queue, never around it:** a
   release tag is only accepted on a commit whose queue run of
-  `functional-tests.yml` passed. See "Releasing" in
-  [`docs/development.md`](docs/development.md).
+  `functional-tests.yml` passed. See
+  [`docs/releasing.md`](docs/releasing.md).
 
 - **Components on different nodes coordinate only through the shared
   database, never by direct RPC.** API and proxy nodes may be on

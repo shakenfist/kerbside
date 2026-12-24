@@ -29,7 +29,8 @@ See [How the binary gets there:
 packaging](../../docs/proxy-architecture.md#how-the-binary-gets-there-packaging)
 for the packaging and release design, [Packaging and
 release](../../docs/development.md#packaging-and-release) for what
-matters while developing, and `../../RELEASE-SETUP.md` for the release
+matters while developing, and [Releasing
+Kerbside](../../docs/releasing.md) for the release process and its
 infrastructure setup (PyPI trusted publishing and signing).
 
 ## Licence

@@ -3,7 +3,7 @@
 # PyPI enforces a default 10 GB per-project storage limit and offers no
 # API to delete or yank a release -- Warehouse issue #12810 ("Warehouse
 # API to delete old .dev wheels (nightly builds)") is open and labelled
-# "Blocked", so pruning is a manual web-UI action (see RELEASE-SETUP.md).
+# "Blocked", so pruning is a manual web-UI action (see docs/releasing.md).
 # dev-proxy-wheel.yml publishes a fresh dev release on most develop
 # merges that touch the Rust proxy, so both the byte total and the dev
 # release count grow slowly over time even when nothing is wrong. An

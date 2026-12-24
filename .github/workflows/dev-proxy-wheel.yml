@@ -30,7 +30,7 @@
 # ONE-TIME SETUP -- the `dev-release` GitHub environment (no required
 # reviewers, deployment branches restricted to develop) and the second PyPI
 # trusted publisher on the kerbside-proxy project (this workflow file plus the
-# `dev-release` environment) -- is documented in RELEASE-SETUP.md.
+# `dev-release` environment) -- is documented in docs/releasing.md.
 #
 # LOCKFILE-ONLY MERGES DO NOT PUBLISH. `rust/kerbside-proxy/Cargo.lock` is
 # excluded from the path filter below. A lockfile-only change moves
