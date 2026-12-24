@@ -6,7 +6,7 @@ PyPI enforces a default 10 GB per-project storage limit, and exposes no
 API to delete or yank a release -- Warehouse issue #12810 ("Warehouse API
 to delete old .dev wheels (nightly builds)") is open and labelled
 "Blocked". Pruning is therefore a manual web-UI action (see
-RELEASE-SETUP.md), which means nobody will do it until something asks.
+docs/releasing.md), which means nobody will do it until something asks.
 This script is what asks: it is the credential-free check a weekly
 workflow runs so that a slow-growing dev-release stream is a scheduled
 chore with a threshold, rather than a surprise the day a publish starts

@@ -4,7 +4,8 @@
 # environment before publishing. Uses Sigstore for signing and PyPI
 # trusted publishers for authentication.
 #
-# See RELEASE-SETUP.md for one-time configuration steps.
+# See docs/releasing.md for the release process and its one-time
+# configuration steps.
 
 name: Release
 

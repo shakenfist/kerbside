@@ -18,6 +18,7 @@ traffic relay.
 | How do the components fit together? | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | How does the proxy work internally? | [`docs/proxy-architecture.md`](docs/proxy-architecture.md) |
 | How do I build, debug and package it? | [`docs/development.md`](docs/development.md) |
+| How do I cut a release, and how is the release infrastructure configured? | [`docs/releasing.md`](docs/releasing.md) |
 | How do I run the tests, and what gates a PR? | [`docs/testing.md`](docs/testing.md) |
 | What are the configuration settings? | [`docs/configuration.md`](docs/configuration.md) |
 | How do I install and deploy it? | [`docs/installation.md`](docs/installation.md) |
@@ -146,8 +147,8 @@ https://www.spice-space.org/spice-protocol.html.
 
 - **Merge to `develop` through the merge queue, never around it:** a
   release tag is only accepted on a commit whose queue run of
-  `functional-tests.yml` passed. See "Releasing" in
-  [`docs/development.md`](docs/development.md).
+  `functional-tests.yml` passed. See
+  [`docs/releasing.md`](docs/releasing.md).
 
 - **Components on different nodes coordinate only through the shared
   database, never by direct RPC.** API and proxy nodes may be on

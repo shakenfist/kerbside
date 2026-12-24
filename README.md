@@ -51,6 +51,7 @@ directory:
 - [SPICE Protocol Documentation](https://github.com/shakenfist/kerbside/blob/develop/docs/index.md#spice-protocol-documentation) - Protocol fundamentals, link handshake, per-channel message formats, compression, capabilities, USB redirection, and the VD agent protocol (under `docs/spice/`)
 - [Development](https://github.com/shakenfist/kerbside/blob/develop/docs/development.md) - Migrations, building and packaging the Rust proxy, dependency pinning, review tracking, source file size, vendored web assets, and debugging
 - [Testing](https://github.com/shakenfist/kerbside/blob/develop/docs/testing.md) - Running the test suite, CI tiers and lane mechanics, Ryll harnesses, the oVirt console probe, Tempest, and load-test images
+- [Releasing](https://github.com/shakenfist/kerbside/blob/develop/docs/releasing.md) - Cutting a release, dev releases, and the PyPI, Galaxy and GitHub setup behind them
 
 Project reference files:
 
