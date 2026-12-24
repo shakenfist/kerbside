@@ -1838,6 +1838,242 @@
     {
       "path": "kerbside/tests",
       "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/build.rs",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/contract.py",
+      "author": "mikal"
+    },
+    {
+      "path": ".gitignore",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/Dockerfile",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/files/kerbside-host-subject.py",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/validate.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/demo-compose.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/fork-exposure.json",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/pyproject.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/files/kerbside-check-sources.py",
+      "author": "mikal"
+    },
+    {
+      "path": "pyproject.toml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/dev-proxy-wheel.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "PUSH-AUDIT.md",
+      "author": "mikal"
+    },
+    {
+      "path": "SECURITY.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/nightly-watchdog.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "tests/fixtures/host-subject-renderings.json",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "tempest-plugin/kerbside_tempest_plugin/ryll_client.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tempest-plugin/kerbside_tempest_plugin",
+      "author": "mikal"
+    },
+    {
+      "path": "tempest-plugin",
+      "author": "mikal"
+    },
+    {
+      "path": "PLAN-TEMPLATE.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/add-source-type/SKILL.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills/add-source-type",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude/skills",
+      "author": "mikal"
+    },
+    {
+      "path": ".claude",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/functional-tests.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/Cargo.toml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/proxmox-functional.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".dockerignore",
+      "author": "mikal"
+    },
+    {
+      "path": ".skillsaw.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "RELEASE-SETUP.md",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/main.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/pypi-storage-check.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/defaults/main.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/defaults",
+      "author": "mikal"
+    },
+    {
+      "path": "etc/kerbside.conf.example",
+      "author": "mikal"
+    },
+    {
+      "path": "etc",
+      "author": "mikal"
+    },
+    {
+      "path": "renovate.json",
+      "author": "mikal"
+    },
+    {
+      "path": "tox.ini",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/direct-qemu-functional.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "author": "mikal"
+    },
+    {
+      "path": "REVIEW-STATE-TEMPLATE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/sf-e2e-functional.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/checks.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "MERGE-TEMPLATE.md",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/vars/main.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/vars",
+      "author": "mikal"
+    },
+    {
+      "path": "MANIFEST.in",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/rust.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".gitleaks.toml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/meta/argument_specs.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/meta",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/bootstrap.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],

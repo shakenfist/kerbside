@@ -5,9 +5,21 @@
       "sha": "a084a9280dd274b3f2df505d8459512b19fe3178",
       "date": "2026-12-24"
     },
+    ".claude/skills/add-source-type/SKILL.md": {
+      "sha": "b7061f3ae64d078ebc9501a1b257fa9094c6792b",
+      "date": "2026-12-25"
+    },
+    ".dockerignore": {
+      "sha": "efaa958264fba5cfcb805a3e86087e0187f7738d",
+      "date": "2026-12-25"
+    },
     ".github/actionlint.yaml": {
       "sha": "1f26c675c22e2d144b7c4fa1ffa16f50f7216053",
       "date": "2026-12-11"
+    },
+    ".github/fork-exposure.json": {
+      "sha": "ff6d015c8f930e6d02cfe4e26c0dd2e2ed531c3b",
+      "date": "2026-12-25"
     },
     ".github/fork-posture.json": {
       "sha": "8eb6ce35adc025a06a3d1ee940b8e28300134f16",
@@ -17,13 +29,33 @@
       "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
       "date": "2026-12-11"
     },
+    ".github/workflows/demo-compose.yml": {
+      "sha": "e0b6d5ebf71306a0c0a59c422776a2681628045e",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/dev-proxy-wheel.yml": {
+      "sha": "4b47622831c6b857086ab1c5229ae6e0616b5b22",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/direct-qemu-functional.yml": {
+      "sha": "a0068f375cd4e423cdab3e0131caa84d549392ce",
+      "date": "2026-12-25"
+    },
     ".github/workflows/export-repo-config.yml": {
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
+    ".github/workflows/functional-tests.yml": {
+      "sha": "9fbf478f9144cfdcda91b084d6bfcf8d37cd0a67",
+      "date": "2026-12-25"
+    },
     ".github/workflows/mermaid-lint.yml": {
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
+    },
+    ".github/workflows/nightly-watchdog.yml": {
+      "sha": "0a6d89fedc06f238a413de54df53c53c0ab5d41a",
+      "date": "2026-12-25"
     },
     ".github/workflows/pin-indirect-dependencies.yml": {
       "sha": "ff514a84aef4dc9778fd99480678e1d72a6ca07e",
@@ -37,13 +69,89 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
+    ".github/workflows/proxmox-functional.yml": {
+      "sha": "95149b95309d775e21de9f40fc47ff35be62dba0",
+      "date": "2026-12-25"
+    },
     ".github/workflows/prune-reviews.yml": {
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
     },
+    ".github/workflows/pypi-storage-check.yml": {
+      "sha": "de02d2fa31bd5f7609d0cc2888f41b2235ea136e",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/release.yml": {
+      "sha": "2b3c278f6bb29f33f441b178904fd1b7252f9689",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/rust.yml": {
+      "sha": "e24300fadbcce583b7057d620b7217dca89bca08",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/sf-e2e-functional.yml": {
+      "sha": "f423567e7eedf21903d001b30ac275e4854a62f9",
+      "date": "2026-12-25"
+    },
+    ".gitignore": {
+      "sha": "240538ab7a7a692976f2e33f530ff05aa9eb47aa",
+      "date": "2026-12-25"
+    },
+    ".gitleaks.toml": {
+      "sha": "8760b9675e5b5c29bad857b57142df6262caa505",
+      "date": "2026-12-25"
+    },
+    ".pre-commit-config.yaml": {
+      "sha": "d8809be7f5c67c858a631c5d8ff10c3dcf9c5ba5",
+      "date": "2026-12-25"
+    },
+    ".skillsaw.yaml": {
+      "sha": "0134a4b361560f141eaf9f3f488bd3eba376d285",
+      "date": "2026-12-25"
+    },
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
+    },
+    "AGENTS.md": {
+      "sha": "b356408bdd3db7ca52b1c857cfbaf6d5a00e0182",
+      "date": "2026-12-25"
+    },
+    "ARCHITECTURE.md": {
+      "sha": "f9135126f81b8e4112b1a0f82540d1dc26be14b3",
+      "date": "2026-12-25"
+    },
+    "MANIFEST.in": {
+      "sha": "042a6e2f139f8ed3c5f422ad93cfdb1cff64b1ee",
+      "date": "2026-12-25"
+    },
+    "MERGE-TEMPLATE.md": {
+      "sha": "31956c72656efc63916391fc74a5768cb7ccb0ef",
+      "date": "2026-12-25"
+    },
+    "PLAN-TEMPLATE.md": {
+      "sha": "a747d4dad8f7be5e1ee5eda75414f113151b8f0f",
+      "date": "2026-12-25"
+    },
+    "PUSH-AUDIT.md": {
+      "sha": "0eb8511ccff18599c45c044e52b045a8522641af",
+      "date": "2026-12-25"
+    },
+    "README.md": {
+      "sha": "0e70fea0f84dc582959e470dc4167881ab557cae",
+      "date": "2026-12-25"
+    },
+    "RELEASE-SETUP.md": {
+      "sha": "465457ef2ab447765880c015e566dedcb0b90f19",
+      "date": "2026-12-25"
+    },
+    "REVIEW-STATE-TEMPLATE.md": {
+      "sha": "51f5d9b55c0d87b1b1fa83b165a8434c7abc5de1",
+      "date": "2026-12-25"
+    },
+    "SECURITY.md": {
+      "sha": "b92a61a97bcd24db1505b65a79da6220710ca591",
+      "date": "2026-12-25"
     },
     "alembic.ini": {
       "sha": "0f1d2d9085e55974a6763b7501bbe7161ef52076",
@@ -57,6 +165,10 @@
       "sha": "16e9aad88b9806e9f15350549196dad0b28d8ec9",
       "date": "2026-11-24"
     },
+    "ansible/README.md": {
+      "sha": "b4548ea7fab3474a41e9c25d4fdecbbc322f28aa",
+      "date": "2026-12-25"
+    },
     "ansible/galaxy.yml": {
       "sha": "b4fdb7316db9c0a6045e6f652adcdf30cbf6bbb8",
       "date": "2026-11-24"
@@ -69,9 +181,21 @@
       "sha": "8f5a4e122fb7db92426e4dc86aa8dc78a9fed981",
       "date": "2026-11-24"
     },
+    "ansible/roles/kerbside/defaults/main.yml": {
+      "sha": "858d869f10bab5974b5863fa15bd605cb6b32bca",
+      "date": "2026-12-25"
+    },
     "ansible/roles/kerbside/files/kerbside-check-ini.py": {
       "sha": "654ab2fceff5b0d89e55b5c41cc8666e68fb344f",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/files/kerbside-check-sources.py": {
+      "sha": "97e2c1b7c3531e1f7cbb58bab7ea90bc72fef3de",
+      "date": "2026-12-25"
+    },
+    "ansible/roles/kerbside/files/kerbside-host-subject.py": {
+      "sha": "220367f846f1ecda28d39c84f03d53780e977914",
+      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/files/kerbside-ready.py": {
       "sha": "3fd17292b1bb98795fd420b2596a5d105d12bd02",
@@ -81,9 +205,21 @@
       "sha": "8580b6ff7422b42141f9ad0357ffc8b8b434b04b",
       "date": "2026-11-24"
     },
+    "ansible/roles/kerbside/meta/argument_specs.yml": {
+      "sha": "4f9bb32a0637b14743525c70f2a663a69dc52d5a",
+      "date": "2026-12-25"
+    },
     "ansible/roles/kerbside/meta/main.yml": {
       "sha": "f7411e72d46330e00fc8896b60e6ee8813c9900a",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/tasks/bootstrap.yml": {
+      "sha": "fca73c0d9236026a6ea606c0f7643fbfc55b3dc3",
+      "date": "2026-12-25"
+    },
+    "ansible/roles/kerbside/tasks/checks.yml": {
+      "sha": "83195f56821b5a1e1fa660a912a3792aa11ae9fb",
+      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/tasks/config.yml": {
       "sha": "acdaf9d49424f92b1868b6b177284f38df86f85e",
@@ -93,9 +229,17 @@
       "sha": "3e6d53eb7547f4aa939ae2b5b898ae7ae4a06f00",
       "date": "2026-11-24"
     },
+    "ansible/roles/kerbside/tasks/main.yml": {
+      "sha": "497b87d4dca745c56bea50cc84441daaef69f046",
+      "date": "2026-12-25"
+    },
     "ansible/roles/kerbside/tasks/register.yml": {
       "sha": "27c8a352ef4a109cc605f42aa84f90976f51fec5",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/tasks/validate.yml": {
+      "sha": "e63607b579d512f4048c7a8ede9f53c1cb17f935",
+      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/templates/kerbside-api.service": {
       "sha": "1c512c5c0a2eb5acd87908b794322d851e59fd70",
@@ -112,6 +256,10 @@
     "ansible/roles/kerbside/templates/sources.yaml": {
       "sha": "70804f47e82c5cd2b903192a6602ca40cc1b0e2b",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/vars/main.yml": {
+      "sha": "6eeb937264f4538dadad59bc37a644e4941d655f",
+      "date": "2026-12-25"
     },
     "bindep.txt": {
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
@@ -345,6 +493,10 @@
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
       "date": "2026-08-18"
     },
+    "etc/kerbside.conf.example": {
+      "sha": "ecbaf5ee7932b5c55d18ed5ccdac73be89aef73b",
+      "date": "2026-12-25"
+    },
     "etc/kolla-ci-globals-overlay.yml": {
       "sha": "5767de6b3958a1b4dea221cc8a2efcf8465c7129",
       "date": "2026-11-24"
@@ -512,6 +664,10 @@
     "kerbside/rpc/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-07"
+    },
+    "kerbside/rpc/contract.py": {
+      "sha": "8abb04efe75c674c4f8b3437df42ad829fe7b861",
+      "date": "2026-12-25"
     },
     "kerbside/rpc/kerbside.proto": {
       "sha": "e1558d6b27e4c911a915563c47c0df9e2e95e23c",
@@ -893,9 +1049,25 @@
       "sha": "49f11174012e04f354c3e0c1337c7d29cb38f628",
       "date": "2026-12-23"
     },
+    "pyproject.toml": {
+      "sha": "75d1e401292c8956563b372f677a011587ce955d",
+      "date": "2026-12-25"
+    },
+    "renovate.json": {
+      "sha": "9bee461b2248461c54bb1c705e37e9ba7d9b0560",
+      "date": "2026-12-25"
+    },
     "rust/kerbside-proxy/.gitignore": {
       "sha": "b68316d0329edc5b1a243dc0a7d3122bbae3f5e5",
       "date": "2026-12-24"
+    },
+    "rust/kerbside-proxy/Cargo.toml": {
+      "sha": "b9be54748e1d1d9eb938919b2184b60b6d77edfd",
+      "date": "2026-12-25"
+    },
+    "rust/kerbside-proxy/Dockerfile": {
+      "sha": "c25e3a05ec792d9872aaa91dcfbf3dce51d26ae8",
+      "date": "2026-12-25"
     },
     "rust/kerbside-proxy/Makefile": {
       "sha": "66d67c674dbfb871eeafa90818917a6323b35b26",
@@ -904,6 +1076,14 @@
     "rust/kerbside-proxy/README.md": {
       "sha": "e827f685f04ba9e4f951d6203f384be5db2bf918",
       "date": "2026-08-18"
+    },
+    "rust/kerbside-proxy/build.rs": {
+      "sha": "1c33485daed7b46ac0191923ce2af16e14341242",
+      "date": "2026-12-25"
+    },
+    "rust/kerbside-proxy/pyproject.toml": {
+      "sha": "15cc3672c198d7c03df9d8dc56e52ed5192a9651",
+      "date": "2026-12-25"
     },
     "rust/kerbside-proxy/src/ackwindow.rs": {
       "sha": "4aa9b2493a235684efea37750385b3b68a490a84",
@@ -1021,6 +1201,10 @@
       "sha": "38d6e6f49d507181ae616aabf2f06feb35c2e3df",
       "date": "2026-08-08"
     },
+    "tempest-plugin/kerbside_tempest_plugin/ryll_client.py": {
+      "sha": "09abf211e59752875aba50dc29468cf03f62d8bc",
+      "date": "2026-12-25"
+    },
     "tempest-plugin/kerbside_tempest_plugin/tests/__init__.py": {
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "date": "2026-08-18"
@@ -1047,6 +1231,10 @@
     },
     "tests/fixtures/README.md": {
       "sha": "0427ee4bf31081e5230ec91d0a0ff12b807444f5",
+      "date": "2026-12-25"
+    },
+    "tests/fixtures/host-subject-renderings.json": {
+      "sha": "9b41d762f7f40e864ca798ee7150058639d84a04",
       "date": "2026-12-25"
     },
     "tools/README.md": {
@@ -1627,6 +1815,10 @@
     },
     "tools/wave0-scan.sh": {
       "sha": "b737d40e50bad7312370b78432b4feb2884847e2",
+      "date": "2026-12-25"
+    },
+    "tox.ini": {
+      "sha": "43dd276bda8742f6178d6dbb5a4783d0b41fd0a6",
       "date": "2026-12-25"
     }
   }
