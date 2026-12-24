@@ -478,9 +478,10 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         """Server-streaming control channel from the daemon to the proxy.
 
         Each poll it emits a TerminateSession for every session that is BOTH
-        marked for termination AND live on this node (scoped to NODE_NAME),
-        skipping ids already sent on this stream, and interleaves Heartbeat
-        keepalives. Natural token expiry is NOT a termination (matching the
+        marked for termination AND live on this node (scoped to NODE_NAME, which
+        the logged request.node matches because the daemon launches its proxy
+        with --node-name NODE_NAME), skipping ids already sent on this stream,
+        and interleaves Heartbeat keepalives. Natural token expiry is NOT a termination (matching the
         Python proxy); only an explicit session_terminations row is. The
         stream is local (this daemon and the single proxy it supervises); the
         database is the only bus that reaches proxies on other machines.
@@ -505,7 +506,6 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
                             continue
                         sent.add(session_id)
                         log.with_fields({
-                            'node': config.NODE_NAME,
                             'session_id': session_id
                         }).info('ProxyControl terminating session')
                         yield kerbside_pb2.ProxyControlEvent(
