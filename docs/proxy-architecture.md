@@ -906,10 +906,11 @@ workflow file itself) — minus `rust/kerbside-proxy/Cargo.lock`, since a
 lockfile-only bump cannot change the binary's interface or contract
 hash. Dev wheels carry build provenance attestations, the same as
 tagged releases, but they are **not** Sigstore tag-signed — there is no
-`v*` tag for a dev build to sign. See "Dev release publishing" and
-"Dev releases" in [releasing.md](releasing.md). These dev releases
-accumulate on PyPI over time and are pruned manually; see "Pruning dev
-releases" in the same document.
+`v*` tag for a dev build to sign. See [Dev release
+publishing](releasing.md#6-dev-release-publishing) and [Dev
+releases](releasing.md#dev-releases). These dev releases accumulate on
+PyPI over time and are pruned manually; see [Pruning dev
+releases](releasing.md#pruning-dev-releases).
 
 At release time the two packages release in lockstep from a single `v*`
 tag: `setuptools_scm` gives `kerbside` its version, and
