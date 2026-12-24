@@ -9,7 +9,7 @@
 # exactly one wheel of each.
 #
 # The proxy wheel is the manylinux one the release publishes
-# (tools/build-proxy-wheel.sh). The kerbside wheel is built straight from the
+# (tools/release/build-proxy-wheel.sh). The kerbside wheel is built straight from the
 # git checkout, which needs full history: setuptools_scm versions it from the
 # last v* tag, and only its git file finder includes kerbside.sources and
 # kerbside.migrations (kerbside#326).
@@ -46,7 +46,7 @@ echo "[sf-e2e] Building the kerbside wheel"
 python3 -m build --wheel --outdir "${OUTDIR}" "${repo_root}"
 
 echo "[sf-e2e] Building the kerbside-proxy wheel"
-WHEEL_OUT="${OUTDIR}" "${repo_root}/tools/build-proxy-wheel.sh" "$(uname -m)"
+WHEEL_OUT="${OUTDIR}" "${repo_root}/tools/release/build-proxy-wheel.sh" "$(uname -m)"
 
 for pattern in 'kerbside-*.whl' 'kerbside_proxy-*.whl'; do
     count="$(find "${OUTDIR}" -maxdepth 1 -name "${pattern}" | wc -l)"

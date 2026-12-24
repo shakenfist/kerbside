@@ -127,15 +127,16 @@ umask 077
 mkdir -p "${workdir}"
 chmod 0700 "${workdir}"
 
-ssh_opts=(-i "${ssh_key}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
-          -o BatchMode=yes -o ConnectTimeout=10 -o LogLevel=ERROR)
+# shellcheck source=tools/lib/ssh.sh
+. "$(dirname "$0")/../lib/ssh.sh"
+set_ssh_opts "${ssh_key}" -o LogLevel=ERROR
 
 # Run one command line on the node. ssh hands the remote shell a single
 # string, so callers pass one, quoted as that shell should read it.
 # stdin is closed, because ssh would otherwise read the rest of whatever
 # loop it is called from.
 node() {
-    timeout 120 ssh "${ssh_opts[@]}" "${ssh_user}@${node_address}" "$1" < /dev/null
+    timeout 120 ssh "${SSH_OPTS[@]}" "${ssh_user}@${node_address}" "$1" < /dev/null
 }
 
 # Run a "pveum user token add ... --output-format json" command line on the

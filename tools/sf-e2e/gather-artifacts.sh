@@ -34,8 +34,9 @@ BASE_USER="${1:?Usage: $0 BASE_USER PRIMARY OUTDIR}"
 PRIMARY="${2:?Usage: $0 BASE_USER PRIMARY OUTDIR}"
 OUTDIR="${3:?Usage: $0 BASE_USER PRIMARY OUTDIR}"
 
-SSH_OPTS=(-i /srv/github/id_ci -o StrictHostKeyChecking=no
-          -o UserKnownHostsFile=/dev/null)
+# shellcheck source=tools/lib/ssh.sh
+. "$(dirname "$0")/../lib/ssh.sh"
+set_ssh_opts /srv/github/id_ci
 
 mkdir -p "${OUTDIR}"
 

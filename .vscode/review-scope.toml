@@ -43,7 +43,7 @@
 # - The ignore files are included for the same reason: .dockerignore
 #   decides what ends up inside a published image.
 # - Three files carry no extension and so are named individually:
-#   tools/run-tempest-tests is a shell script, demo/kerbside-demo-env
+#   tools/kolla-e2e/run-tempest-tests is a shell script, demo/kerbside-demo-env
 #   is sourced environment, and tools/source-size-exclude is the
 #   hand-written reasoning for which trees the source size ratchet
 #   does not measure -- every line of it is a decision somebody made.
@@ -117,7 +117,7 @@ include = [
     '*.sh',
     '*.js',
     '*.proto',
-    'tools/run-tempest-tests',
+    'tools/kolla-e2e/run-tempest-tests',
     'tools/source-size-exclude',
     'tools/comment-block-exclude',
     # Executable in practice: CI, containers, build and packaging.

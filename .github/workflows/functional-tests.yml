@@ -178,7 +178,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
-        run: tools/check-merge-group-superseded.sh
+        run: tools/ci/check-merge-group-superseded.sh
 
   # Scan git history for leaked credentials. Deliberately not gated on
   # check_paths: every other job here skips when only documentation
@@ -267,7 +267,7 @@ jobs:
       # TLS and pinning; this trips on the sixth rather than leaving it
       # to review.
       - name: Check the backend TLS claims in the documentation
-        run: tools/check-backend-tls-claims.py
+        run: tools/lint/check-backend-tls-claims.py
 
   source_size_ratchet:
     name: "Source size ratchet"
@@ -391,7 +391,7 @@ jobs:
       # name never reports and blocks every merge; catch that here
       # rather than when merges stop working.
       - name: Verify required-check names against the exported ruleset
-        run: tools/check-required-checks.sh
+        run: tools/ci/check-required-checks.sh
 
       - name: Install additional dependencies not tracked by pip
         timeout-minutes: 5
@@ -493,7 +493,7 @@ jobs:
         run: |
           . /tmp/venv-test/bin/activate
           uv pip install build
-          python3 tools/check-wheel.py
+          python3 tools/release/check-wheel.py
 
       # The wheel the release publishes is built through the sdist, which
       # check-wheel.py above does not do, so build it that way here and
@@ -550,7 +550,7 @@ jobs:
         timeout-minutes: 10
         run: |
           . /tmp/venv-ansible/bin/activate
-          tools/ci-test-ansible-role.sh
+          tools/ansible/ci-test-ansible-role.sh
 
       # ansible-lint over ansible/, then galaxy-importer over the built
       # tarball: the importer is what Galaxy runs on an upload, so a
@@ -559,7 +559,7 @@ jobs:
         timeout-minutes: 10
         run: |
           . /tmp/venv-ansible/bin/activate
-          tools/ci-check-ansible-collection.sh
+          tools/ansible/ci-check-ansible-collection.sh
 
       - name: List failing tests
         if: failure()
@@ -772,9 +772,9 @@ jobs:
               -o UserKnownHostsFile=/dev/null \
               ${GITHUB_WORKSPACE}/actions/tools/ovirt-*.sh \
               ${GITHUB_WORKSPACE}/actions/tools/start-test-target.py \
-              ${GITHUB_WORKSPACE}/kerbside/tools/test-ovirt-console.py \
-              ${GITHUB_WORKSPACE}/kerbside/tools/dump-ovirt-host-subject.py \
-              ${GITHUB_WORKSPACE}/kerbside/tools/create-ovirt-vnc-vm.py \
+              ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/test-ovirt-console.py \
+              ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/dump-ovirt-host-subject.py \
+              ${GITHUB_WORKSPACE}/kerbside/tools/ovirt-e2e/create-ovirt-vnc-vm.py \
               /tmp/${{ matrix.test.name }}-answers.conf \
               ${GITHUB_WORKSPACE}/actions/etc/${{ matrix.test.name }}-repos.patch \
               ${{ matrix.test.baseuser }}@10.0.2.2:/srv/
@@ -1030,7 +1030,7 @@ jobs:
         # the target image carry, unlike a host-native build.
         run: |
           WHEEL_OUT="${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels" \
-              "${GITHUB_WORKSPACE}/kerbside/tools/build-proxy-wheel.sh" "$(uname -m)"
+              "${GITHUB_WORKSPACE}/kerbside/tools/release/build-proxy-wheel.sh" "$(uname -m)"
 
       - name: Build ryll from source
         # The visual-digest feature is only needed for the Uncalibrated
@@ -1282,7 +1282,7 @@ jobs:
         # the target image carry, unlike a host-native build.
         run: |
           WHEEL_OUT="${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels" \
-              "${GITHUB_WORKSPACE}/kerbside/tools/build-proxy-wheel.sh" "$(uname -m)"
+              "${GITHUB_WORKSPACE}/kerbside/tools/release/build-proxy-wheel.sh" "$(uname -m)"
 
       - name: Stage the proxy wheel onto the Kolla build node
         run: |
@@ -1371,7 +1371,7 @@ jobs:
           ssh -i /srv/github/id_ci -o StrictHostKeyChecking=no \
               -o UserKnownHostsFile=/dev/null \
               ${{ matrix.test.baseuser }}@10.0.2.2 \
-              'cd /srv/shakenfist/kerbside-patches/src/kerbside; sudo bash ./tools/run-tempest-tests'
+              'cd /srv/shakenfist/kerbside-patches/src/kerbside; sudo bash ./tools/kolla-e2e/run-tempest-tests'
 
       # gather-kolla-logs.sh always leaves a bundle and exits 0, so a
       # guest that never existed costs a warning here rather than two
@@ -1380,7 +1380,7 @@ jobs:
       - name: Collect logs
         if: always()
         run: |
-          ${GITHUB_WORKSPACE}/kerbside/tools/gather-kolla-logs.sh \
+          ${GITHUB_WORKSPACE}/kerbside/tools/kolla-e2e/gather-kolla-logs.sh \
               ${{ matrix.test.baseuser }}@10.0.2.2 \
               /tmp/kolla-logs
 
@@ -1464,14 +1464,14 @@ jobs:
         if: needs.check_paths.result != 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: tools/file-nightly-failure-issue.sh check-paths "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh check-paths "$RUN_URL"
       - name: File or update the sanity-checks tracking issue
         if: >-
           needs.check_paths.result == 'success'
           && needs.sanity_checks.result != 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: tools/file-nightly-failure-issue.sh sanity-checks "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh sanity-checks "$RUN_URL"
       - name: File or update the oVirt tracking issue
         if: >-
           needs.check_paths.result == 'success'
@@ -1479,7 +1479,7 @@ jobs:
           && needs.ovirt_matrix.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: tools/file-nightly-failure-issue.sh oVirt "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh oVirt "$RUN_URL"
       - name: File or update the OpenStack tracking issue
         if: >-
           needs.check_paths.result == 'success'
@@ -1487,7 +1487,7 @@ jobs:
           && needs.openstack_matrix.result == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: tools/file-nightly-failure-issue.sh OpenStack "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh OpenStack "$RUN_URL"
 
   automated_reviewer:
     name: "Automated reviewer"

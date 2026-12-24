@@ -5,6 +5,8 @@ import tempfile
 
 import testtools
 
+from kerbside.tests.unit.tools.gh_stub import answer_lookup
+
 # The closing half's single-lane tests reuse the filer's gh stub and its
 # argument recorder, which live with the filing half. Imported rather
 # than copied: the two scripts have to search for the same issue title,
@@ -16,7 +18,7 @@ from kerbside.tests.unit.tools.test_nightly_watchdog import _ROOT
 from kerbside.tests.unit.tools.test_nightly_watchdog import FilerTestCase
 
 
-_CLOSER = 'tools/close-nightly-failure-issue.sh'
+_CLOSER = 'tools/nightly/close-nightly-failure-issue.sh'
 
 
 class CloserTestCase(FilerTestCase):
@@ -49,8 +51,8 @@ class CloserTestCase(FilerTestCase):
                 '#!/bin/sh\n'
                 'for arg in "$@"; do printf \'%%s\\n\' "${arg}"; done '
                 '>> %s\n'
-                'if [ "$2" = list ]; then printf \'%s\'; exit 0; fi\n'
-                'exit 0\n' % (self.calls, existing))
+                'if [ "$2" = list ]; then %s; exit 0; fi\n'
+                'exit 0\n' % (self.calls, answer_lookup(existing)))
         os.chmod(os.path.join(self.bin, 'gh'), 0o755)
 
     def test_it_closes_the_open_issue(self):
@@ -84,14 +86,6 @@ class CloserTestCase(FilerTestCase):
         self.assertEqual(['in:title "Nightly oVirt lane failing"'],
                          closer_searched)
         self.assertEqual(filer_searched, closer_searched)
-
-    def test_the_lookup_is_not_a_pipeline(self):
-        """Under pipefail, `| head -1` can SIGPIPE gh when several
-        issues match and abort the close, leaving the issue open.
-        """
-        with open(os.path.join(_ROOT, _CLOSER)) as f:
-            text = f.read()
-        self.assertNotIn('| head', text)
 
     def test_no_open_issue_is_not_an_error(self):
         """The normal case on almost every run: every lane green and no

@@ -43,7 +43,7 @@ fn main() {
     // The gRPC contract handshake: embed the sha256 of the proto's raw bytes
     // as a compile-time env so the binary can print it via --contract-hash.
     // The Python daemon compares that output against the constant in
-    // kerbside/rpc/contract.py (written by tools/gen-protos.sh from the same
+    // kerbside/rpc/contract.py (written by tools/dev/gen-protos.sh from the same
     // bytes) and refuses to launch a proxy built against a different contract.
     // Hashing the raw bytes -- no canonicalisation, no comment stripping --
     // is what keeps the two implementations trivially in agreement; a

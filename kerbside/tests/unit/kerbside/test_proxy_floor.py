@@ -13,7 +13,7 @@ from packaging.version import Version
 # a plain `>=X.Y.Z` would silently disable dev-wheel resolution, and the
 # failure would only surface downstream as the red Kolla scenario jobs this
 # design exists to fix. These tests pin the property in the required unit
-# test lane. (At release time tools/stamp-proxy-version.sh replaces the
+# test lane. (At release time tools/release/stamp-proxy-version.sh replaces the
 # floor with an exact ==X.Y.Z pin; these tests only apply to the committed
 # tree, which tox always runs from.)
 

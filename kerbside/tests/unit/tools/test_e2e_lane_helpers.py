@@ -267,6 +267,26 @@ class LaunchRyllTestCase(testtools.TestCase):
         self.assertEqual([('timeout', None)], self.failures)
         self.assertIn('did not appear within', str(error))
 
+    def _held_log_descriptors(self):
+        """The descriptors this process holds on this launch's own logs.
+
+        Only these two files: a count of the whole process belongs to the
+        whole stestr worker, whose other tests open and close their own,
+        which failed the test below twice in merge CI (#890).
+        """
+        ours = {os.path.realpath(self.out), os.path.realpath(self.err)}
+        held = []
+        for name in os.listdir('/proc/self/fd'):
+            try:
+                target = os.readlink(os.path.join('/proc/self/fd', name))
+            except OSError:
+                # Closed while this walked, listdir's own descriptor among
+                # them, so it is gone rather than held.
+                continue
+            if target in ours:
+                held.append(target)
+        return sorted(held)
+
     def test_a_failed_launch_leaks_no_descriptor(self):
         """The caller never receives the log handles, so it cannot close
         them: a lane that failed to launch ryll several times would
@@ -276,13 +296,12 @@ class LaunchRyllTestCase(testtools.TestCase):
         seen = []
 
         def check(proc, reason):
-            seen.append(len(os.listdir('/proc/self/fd')))
+            seen.append(self._held_log_descriptors())
 
-        before = len(os.listdir('/proc/self/fd'))
         self.assertRaises(
             SystemExit, self._launch, 'echo dying; exit 3',
             on_failure=check)
-        self.assertEqual([before], seen)
+        self.assertEqual([[]], seen)
 
     def test_the_diagnosis_can_read_what_ryll_wrote(self):
         """Whatever it managed to say before it died is on disk."""

@@ -14,6 +14,7 @@ from unittest import mock
 # The workflows and tools/ are repository data, not package data, so no
 # wheel carries them.
 from kerbside.tests.unit.checkout import repo_root
+from kerbside.tests.unit.tools.gh_stub import answer_lookup
 # The filer modes that mean "not a lane reporting its own red run".
 # Imported rather than restated: that list is what decides which
 # workflows the sibling test holds the failure() guard over, and two
@@ -23,12 +24,12 @@ from kerbside.tests.unit.tools.test_nightly_failure_guards import _NON_LANE_MODE
 
 _ROOT = repo_root()
 
-_FILER = 'tools/file-nightly-failure-issue.sh'
+_FILER = 'tools/nightly/file-nightly-failure-issue.sh'
 
-_STALE_FILER = 'tools/file-stale-nightly-issues.sh'
-_CLOSE_LOOP = 'tools/close-nightly-failure-issues.sh'
+_STALE_FILER = 'tools/nightly/file-stale-nightly-issues.sh'
+_CLOSE_LOOP = 'tools/nightly/close-nightly-failure-issues.sh'
 
-_RUN_SCRIPT = 'tools/run-nightly-staleness-check.sh'
+_RUN_SCRIPT = 'tools/nightly/run-nightly-staleness-check.sh'
 
 _GUARDS = 'kerbside/tests/unit/tools/test_nightly_failure_guards.py'
 
@@ -47,7 +48,7 @@ def _hours_before(hours):
 
 
 def _load_script():
-    path = os.path.join(_ROOT, 'tools', 'check-nightly-staleness.py')
+    path = os.path.join(_ROOT, 'tools', 'nightly', 'check-nightly-staleness.py')
     if not os.path.exists(path):
         raise testtools.TestCase.skipException('not a repository checkout')
     spec = importlib.util.spec_from_file_location(
@@ -59,7 +60,7 @@ def _load_script():
 
 def _run(datum, extra=()):
     """Run the real script against a fixture, returning the completed process."""
-    path = os.path.join(_ROOT, 'tools', 'check-nightly-staleness.py')
+    path = os.path.join(_ROOT, 'tools', 'nightly', 'check-nightly-staleness.py')
     handle, name = tempfile.mkstemp(suffix='.json')
     with os.fdopen(handle, 'w') as f:
         json.dump(datum, f)
@@ -721,7 +722,7 @@ class WatchdogWiringTestCase(testtools.TestCase):
         green check -- which stops being true the moment it is a
         required check.
         """
-        required = os.path.join(_ROOT, 'tools', 'check-required-checks.sh')
+        required = os.path.join(_ROOT, 'tools', 'ci', 'check-required-checks.sh')
         if not os.path.exists(required):
             self.skipTest('no check-required-checks.sh')
         with open(required) as f:
@@ -755,10 +756,10 @@ class FilerTestCase(testtools.TestCase):
         with open(os.path.join(self.bin, 'gh'), 'w') as f:
             f.write(
                 '#!/bin/sh\n'
-                'if [ "$2" = list ]; then printf \'%s\'; exit 0; fi\n'
+                'if [ "$2" = list ]; then %s; exit 0; fi\n'
                 'for arg in "$@"; do printf \'%%s\\n\' "${arg}"; done '
                 '>> %s\n'
-                'exit 0\n' % (existing, self.calls))
+                'exit 0\n' % (answer_lookup(existing), self.calls))
         os.chmod(os.path.join(self.bin, 'gh'), 0o755)
 
     def _run(self, *args):
@@ -904,7 +905,7 @@ class StaleFilingTestCase(FilerTestCase):
         an error -- and a lookup that cannot match is how a second
         issue gets created for a lane that already has one. No caller
         passes anything but a literal today, but they are no longer all
-        literals in YAML: tools/file-stale-nightly-issues.sh reaches
+        literals in YAML: tools/nightly/file-stale-nightly-issues.sh reaches
         this through a word-split environment variable, and that loop's
         shellcheck suppression is justified by exactly this property.
         """

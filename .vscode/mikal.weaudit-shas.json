@@ -1025,10 +1025,6 @@
       "sha": "43192a9fc89d64d47501777079cd3c35afc3db45",
       "date": "2026-12-24"
     },
-    "tools/check-merge-group-superseded.sh": {
-      "sha": "623640939d693aa95fc102205e73781a6e8011c7",
-      "date": "2026-12-24"
-    },
     "tools/check-nightly-staleness.py": {
       "sha": "5b839d00d4c9d501b0fe617cc993d61e8fdaeec9",
       "date": "2026-12-24"
@@ -1055,6 +1051,10 @@
     },
     "tools/ci-test-ansible-role.sh": {
       "sha": "cbd92e2275dccc909f59129ee81232a7bfda2e2a",
+      "date": "2026-12-24"
+    },
+    "tools/ci/check-merge-group-superseded.sh": {
+      "sha": "623640939d693aa95fc102205e73781a6e8011c7",
       "date": "2026-12-24"
     },
     "tools/create-ovirt-vnc-vm.py": {
@@ -1225,6 +1225,10 @@
       "sha": "7860038ea3b193cca2c79cea91ac9e07322e095b",
       "date": "2026-12-24"
     },
+    "tools/ovirt-e2e/test-ovirt-console.py": {
+      "sha": "c3ee796b2c44079bcacd21fa166e104e9a3930b1",
+      "date": "2026-08-06"
+    },
     "tools/pin-indirect-dependencies.sh": {
       "sha": "241b462c281d6e33fa1d4023d15762a95d69112a",
       "date": "2026-08-06"
@@ -1384,10 +1388,6 @@
     "tools/shaped-link/test_quality.py": {
       "sha": "1124971756dc366389f7b275f102fa0af85da8fe",
       "date": "2026-12-24"
-    },
-    "tools/test-ovirt-console.py": {
-      "sha": "c3ee796b2c44079bcacd21fa166e104e9a3930b1",
-      "date": "2026-08-06"
     }
   }
 }

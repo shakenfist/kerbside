@@ -86,7 +86,7 @@ every other RPC. It is not a mechanism for reaching a proxy on another
 machine (see "Session termination" below).
 
 The `.proto` is compiled with `tox -egenprotos` (see
-`tools/gen-protos.sh`); generated stubs are checked in under
+`tools/dev/gen-protos.sh`); generated stubs are checked in under
 `kerbside/rpc/`. Channel rows are keyed by a proxy-supplied
 `connection_ref` on the `proxychannels` table (which has a surrogate `id`
 primary key).

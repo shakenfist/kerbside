@@ -13,7 +13,7 @@ import testtools
 # check-backend-tls-claims.py lives in tools/ (outside the importable
 # package) and its filename contains hyphens, so load it as a module by
 # path, exactly as test_check_pypi_storage.py does.
-_TOOLS = Path(__file__).resolve().parents[4] / 'tools'
+_TOOLS = Path(__file__).resolve().parents[4] / 'tools' / 'lint'
 _CHECK_PATH = _TOOLS / 'check-backend-tls-claims.py'
 _spec = importlib.util.spec_from_file_location(
     'check_backend_tls_claims', _CHECK_PATH)

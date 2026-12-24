@@ -23,6 +23,10 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 SOURCES_PATH=''
 TLS_DIR=''
 LOG_PATH=''
@@ -179,20 +183,17 @@ echo "[start-kerbside] kerbside REST API up on port ${API_PORT}"
 #
 SPICE_PROXY_PORT="${KERBSIDE_VDI_INSECURE_PORT:-5901}"
 echo "[start-kerbside] Waiting for SPICE proxy on port ${SPICE_PROXY_PORT}..."
-DEADLINE=$(( $(date +%s) + 30 ))
-while true; do
-    if python3 -c \
-            "import socket; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1', ${SPICE_PROXY_PORT})); s.close()" \
-            2>/dev/null; then
-        break
-    fi
-    if [ "$(date +%s)" -ge "${DEADLINE}" ]; then
+rc=0
+wait_for_port "${SPICE_PROXY_PORT}" 30 "${DAEMON_PID}" || rc=$?
+if [ "${rc}" -ne 0 ]; then
+    if [ "${rc}" -eq 2 ]; then
+        echo "ERROR: kerbside daemon (pid ${DAEMON_PID}) exited before its SPICE proxy came up" >&2
+    else
         echo "ERROR: kerbside SPICE proxy did not come up on port ${SPICE_PROXY_PORT} within 30s" >&2
-        echo "  daemon log (last 20 lines):" >&2
-        tail -20 "${LOG_PATH}" >&2 || true
-        exit 1
     fi
-    sleep 0.5
-done
+    echo "  daemon log (last 20 lines):" >&2
+    tail -20 "${LOG_PATH}" >&2 || true
+    exit 1
+fi
 
 echo "[start-kerbside] kerbside SPICE proxy up on port ${SPICE_PROXY_PORT}, daemon pid=$(cat "${PID_FILE}")"

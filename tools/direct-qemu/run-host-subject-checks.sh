@@ -47,6 +47,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HARNESS="${SCRIPT_DIR}/verify-rust-proxy.sh"
 
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 BASE_WORKDIR="${HOST_SUBJECT_WORKDIR:-/tmp/kerbside-host-subject-checks}"
 RYLL_BIN="${RYLL_BIN:-ryll}"
 RYLL_READY_TIMEOUT="${RYLL_READY_TIMEOUT:-30}"
@@ -64,23 +67,8 @@ CONSOLE_VV=''
 
 # ── Teardown ───────────────────────────────────────────────────────────────
 
-_kill_ryll() {
-    if [ -z "${RYLL_PID_FILE}" ] || [ ! -f "${RYLL_PID_FILE}" ]; then
-        return 0
-    fi
-    local pid
-    pid="$(cat "${RYLL_PID_FILE}" 2>/dev/null || true)"
-    if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
-        echo "[host-subject-checks] stopping ryll (pid ${pid})"
-        kill -TERM "${pid}" 2>/dev/null || true
-        sleep 1
-        kill -KILL "${pid}" 2>/dev/null || true
-    fi
-    rm -f "${RYLL_PID_FILE}"
-}
-
 cleanup() {
-    _kill_ryll
+    stop_pid_file 'ryll' "${RYLL_PID_FILE}"
     if [ -n "${WORKDIR}" ]; then
         WORKDIR="${WORKDIR}" "${HARNESS}" down || true
     fi
@@ -98,34 +86,24 @@ trap cleanup EXIT
 _drive_client() {
     echo "[host-subject-checks] launching ryll headless against ${CONSOLE_VV}"
     mkdir -p "${WORKDIR}/share"
-    "${RYLL_BIN}" --verbose --headless --file "${CONSOLE_VV}" \
-        --control-socket "${RYLL_SOCK}" \
-        --enable-paste-as-keystrokes \
-        --share-dir "${WORKDIR}/share" \
-        > "${RYLL_STDOUT}" 2> "${RYLL_STDERR}" &
-    local ryll_pid=$!
-    printf '%d' "${ryll_pid}" > "${RYLL_PID_FILE}"
-
-    local deadline=$(( $(date +%s) + RYLL_READY_TIMEOUT ))
-    while [ ! -S "${RYLL_SOCK}" ]; do
-        if ! kill -0 "${ryll_pid}" 2>/dev/null; then
+    local rc=0
+    launch_ryll "${CONSOLE_VV}" "${RYLL_SOCK}" "${RYLL_STDOUT}" "${RYLL_STDERR}" \
+        "${RYLL_PID_FILE}" "${RYLL_READY_TIMEOUT}" --enable-paste-as-keystrokes \
+        --share-dir "${WORKDIR}/share" || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        if [ "${rc}" -eq 2 ]; then
             echo "[host-subject-checks] ryll exited before its control socket appeared" \
                  "(expected under a host_subject mismatch)"
-            tail -20 "${RYLL_STDERR}" 2>/dev/null || true
-            return 1
-        fi
-        if [ "$(date +%s)" -ge "${deadline}" ]; then
+        else
             echo "ERROR: ryll control socket did not appear within ${RYLL_READY_TIMEOUT}s" >&2
-            tail -20 "${RYLL_STDERR}" >&2 || true
-            return 1
         fi
-        sleep 0.5
-    done
+        tail -20 "${RYLL_STDERR}" >&2 || true
+        return 1
+    fi
 
-    python3 "${SCRIPT_DIR}/smoke-client.py" "${RYLL_SOCK}"
-    local client_rc=$?
-    _kill_ryll
-    return "${client_rc}"
+    python3 "${SCRIPT_DIR}/smoke-client.py" "${RYLL_SOCK}" || rc=$?
+    stop_pid_file 'ryll' "${RYLL_PID_FILE}"
+    return "${rc}"
 }
 
 # ── Firewall gate (match mode only) ─────────────────────────────────────────

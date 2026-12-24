@@ -417,5 +417,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tools/file-nightly-failure-issue.sh direct-qemu \
+          tools/nightly/file-nightly-failure-issue.sh direct-qemu \
               "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

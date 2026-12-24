@@ -17,9 +17,9 @@
 # The package VERSION is read from Cargo.toml `[package] version` via the
 # committed `dynamic = ["version"]` declaration below -- UNLESS a stamper
 # has replaced that declaration with a static `[project] version`, which
-# maturin prefers: tools/stamp-proxy-version.sh writes the release version
-# at tag time, and tools/stamp-dev-proxy-version.sh (run automatically by
-# tools/build-proxy-wheel.sh on an unstamped tree) writes the
+# maturin prefers: tools/release/stamp-proxy-version.sh writes the release version
+# at tag time, and tools/release/stamp-dev-proxy-version.sh (run automatically by
+# tools/release/build-proxy-wheel.sh on an unstamped tree) writes the
 # setuptools_scm dev version so local/CI wheels satisfy kerbside's
 # committed floor.
 

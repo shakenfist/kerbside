@@ -172,12 +172,13 @@ KERBSIDE_ENV="${WORKDIR}/kerbside.env"
 
 mkdir -p "${WORKDIR}"
 
-ssh_opts=(-i "${SSH_KEY}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
-          -o BatchMode=yes -o ConnectTimeout=10 -o LogLevel=ERROR)
+# shellcheck source=tools/lib/ssh.sh
+. "$(dirname "$0")/../lib/ssh.sh"
+set_ssh_opts "${SSH_KEY}" -o LogLevel=ERROR
 
 # Run one command line on the node, as prepare-node.sh does.
 node() {
-    timeout 120 ssh "${ssh_opts[@]}" "${SSH_USER}@${NODE_ADDRESS}" "$1" < /dev/null
+    timeout 120 ssh "${SSH_OPTS[@]}" "${SSH_USER}@${NODE_ADDRESS}" "$1" < /dev/null
 }
 
 # ── Step 1: Install build prerequisites ──────────────────────────────────────

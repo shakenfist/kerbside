@@ -82,11 +82,11 @@ jobs:
 
       # Stamp the exact kerbside-proxy version into the kerbside dependency
       # list so the released wheel pins the sibling package it was built
-      # against (see tools/stamp-proxy-version.sh). Tag builds only; a
+      # against (see tools/release/stamp-proxy-version.sh). Tag builds only; a
       # workflow_dispatch test build has no release version to stamp.
       - name: Stamp lockstep kerbside-proxy version
         if: startsWith(github.ref, 'refs/tags/v')
-        run: tools/stamp-proxy-version.sh "${GITHUB_REF#refs/tags/v}"
+        run: tools/release/stamp-proxy-version.sh "${GITHUB_REF#refs/tags/v}"
 
       - name: Build package
         run: |
@@ -142,7 +142,7 @@ jobs:
       # The version is the one the Python packages are built with. A
       # workflow_dispatch build has no tag and is never published, so it
       # builds 0.0.0. The build stamps a staged copy, never the checkout
-      # (see tools/build-collection.sh).
+      # (see tools/ansible/build-collection.sh).
       - name: Build collection
         run: |
           VERSION=0.0.0
@@ -150,7 +150,7 @@ jobs:
             VERSION="${GITHUB_REF#refs/tags/v}"
           fi
           PATH="${PWD}/collection-venv/bin:${PATH}" \
-            tools/build-collection.sh "${VERSION}" dist-collection
+            tools/ansible/build-collection.sh "${VERSION}" dist-collection
 
       - name: Upload collection artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -198,10 +198,10 @@ jobs:
 
       - name: Stamp lockstep version
         if: startsWith(github.ref, 'refs/tags/v')
-        run: tools/stamp-proxy-version.sh "${GITHUB_REF#refs/tags/v}"
+        run: tools/release/stamp-proxy-version.sh "${GITHUB_REF#refs/tags/v}"
 
       - name: Build wheel
-        run: tools/build-proxy-wheel.sh ${{ matrix.target }}
+        run: tools/release/build-proxy-wheel.sh ${{ matrix.target }}
 
       - name: Check the wheel contents
         timeout-minutes: 2

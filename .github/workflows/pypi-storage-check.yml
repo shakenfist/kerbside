@@ -10,7 +10,7 @@
 # unautomated pruning chore would be forgotten until something breaks,
 # so this workflow is what remembers to ask for it: a weekly,
 # credential-free check of the public PyPI JSON API
-# (tools/check-pypi-storage.py) that files or updates a tracking issue
+# (tools/release/check-pypi-storage.py) that files or updates a tracking issue
 # when either threshold is crossed. No PyPI credential exists anywhere
 # in this repo, and this workflow does not change that -- the JSON API
 # needs no authentication.
@@ -46,7 +46,7 @@ jobs:
           # Steps default to -eo pipefail, which would abort on the
           # script's deliberate exit 1 before the status could be read.
           set +e
-          tools/check-pypi-storage.py | tee pypi-storage-report.txt
+          tools/release/check-pypi-storage.py | tee pypi-storage-report.txt
           status=${PIPESTATUS[0]}
           set -e
 
@@ -100,7 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tools/file-pypi-storage-issue.sh threshold pypi-storage-report.txt \
+          tools/release/file-pypi-storage-issue.sh threshold pypi-storage-report.txt \
               "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
   # A broken monitor needs its own alarm. The check job failing turns the
@@ -131,5 +131,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tools/file-pypi-storage-issue.sh broken \
+          tools/release/file-pypi-storage-issue.sh broken \
               "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

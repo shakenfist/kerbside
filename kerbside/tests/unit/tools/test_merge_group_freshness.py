@@ -10,7 +10,7 @@ import yaml
 
 
 _ROOT = Path(__file__).resolve().parents[4]
-_SCRIPT = _ROOT / 'tools' / 'check-merge-group-superseded.sh'
+_SCRIPT = _ROOT / 'tools' / 'ci' / 'check-merge-group-superseded.sh'
 _WORKFLOW = _ROOT / '.github' / 'workflows' / 'functional-tests.yml'
 
 _BASE = 'a' * 40

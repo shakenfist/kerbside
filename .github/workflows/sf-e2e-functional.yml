@@ -325,5 +325,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tools/file-nightly-failure-issue.sh sf-e2e \
+          tools/nightly/file-nightly-failure-issue.sh sf-e2e \
               "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

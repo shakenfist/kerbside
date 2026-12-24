@@ -57,6 +57,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
+# shellcheck source=tools/lib/process.sh
+. "${SCRIPT_DIR}/../lib/process.sh"
+
 TLS_DIR=''
 API_SOCKET=''
 PID_FILE=''
@@ -173,36 +176,24 @@ echo "[start-rust-proxy] kerbside-proxy started, pid=${PROXY_PID}"
 # the process has already exited (e.g. a bad cert path), fail fast instead
 # of waiting out the full deadline.
 
-_wait_for_port() {
-    local label="$1"
-    local port="$2"
-    local deadline
-    deadline=$(( $(date +%s) + 15 ))
-    while true; do
-        if ! kill -0 "${PROXY_PID}" 2>/dev/null; then
+_wait_for_listener() {
+    local label="$1" port="$2" rc=0
+    wait_for_port "${port}" 15 "${PROXY_PID}" || rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        if [ "${rc}" -eq 2 ]; then
             echo "ERROR: kerbside-proxy (pid ${PROXY_PID}) exited before ${label} came up" >&2
-            echo "  log (last 60 lines):" >&2
-            tail -60 "${LOG_PATH}" >&2 || true
-            exit 1
-        fi
-        if python3 -c \
-                "import socket; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1', ${port})); s.close()" \
-                2>/dev/null; then
-            break
-        fi
-        if [ "$(date +%s)" -ge "${deadline}" ]; then
+        else
             echo "ERROR: kerbside-proxy ${label} did not come up on port ${port} within 15s" >&2
-            echo "  log (last 60 lines):" >&2
-            tail -60 "${LOG_PATH}" >&2 || true
-            exit 1
         fi
-        sleep 0.5
-    done
+        echo "  log (last 60 lines):" >&2
+        tail -60 "${LOG_PATH}" >&2 || true
+        exit 1
+    fi
     echo "[start-rust-proxy] ${label} up on port ${port}"
 }
 
-_wait_for_port 'insecure SPICE listener' "${INSECURE_PORT}"
-_wait_for_port 'secure SPICE listener' "${SECURE_PORT}"
-_wait_for_port 'Prometheus metrics listener' "${PROMETHEUS_PORT}"
+_wait_for_listener 'insecure SPICE listener' "${INSECURE_PORT}"
+_wait_for_listener 'secure SPICE listener' "${SECURE_PORT}"
+_wait_for_listener 'Prometheus metrics listener' "${PROMETHEUS_PORT}"
 
 echo "[start-rust-proxy] kerbside-proxy up, pid=${PROXY_PID}"

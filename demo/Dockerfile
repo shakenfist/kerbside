@@ -65,7 +65,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # (`kerbside-proxy>=0.4.0.dev0`, at the KERBSIDE_PROXY_PIN marker), so
 # either KERBSIDE_SOURCE resolves a proxy wheel on its own. The exact
 # `==` pin only appears in a released sdist, inserted by
-# tools/stamp-proxy-version.sh; the committed tree deliberately holds
+# tools/release/stamp-proxy-version.sh; the committed tree deliberately holds
 # the floor instead.
 #
 # What each path gets differs, and it matters. The PyPI default takes
@@ -103,7 +103,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # A /src build needs real git metadata in the context, because
 # setuptools_scm derives the version from it. (The wheel's contents no
 # longer depend on git: pyproject.toml declares every package and data
-# file since issue #326, and tools/check-wheel.py checks a git-less
+# file since issue #326, and tools/release/check-wheel.py checks a git-less
 # build ships the same files.)
 #
 # Two consequences worth knowing before editing this:

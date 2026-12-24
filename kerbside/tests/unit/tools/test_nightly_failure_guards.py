@@ -18,7 +18,7 @@ _WORKFLOWS = os.path.join(
 # right, so the set is discovered from the call rather than listed
 # here: a new nightly lane that files issues is covered the day it is
 # added.
-_FILER = 'tools/file-nightly-failure-issue.sh'
+_FILER = 'tools/nightly/file-nightly-failure-issue.sh'
 
 # Except in its non-lane modes. --stale is the same issue filed for the
 # opposite reason -- not a red run but no run at all -- and --broken is

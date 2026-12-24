@@ -42,7 +42,7 @@ on:
     # day's latency in noticing costs nothing.
     #
     # GitHub runs a cron on the repository's *default* branch only, and
-    # tools/check-nightly-staleness.py asks gh for runs of `develop`.
+    # tools/nightly/check-nightly-staleness.py asks gh for runs of `develop`.
     # Both depend on develop being the default branch, which it is.
     # Recorded because a change of default branch would otherwise stop
     # this workflow and demo-compose.yml's cron silently -- though not
@@ -55,7 +55,7 @@ on:
 # Queue, do not cancel. The filer reads the open-issue list and then
 # creates, through a search index that lags creation, so two overlapping
 # runs -- a hand dispatch on top of the 07:00 cron -- can file two
-# issues with one title, the race tools/file-nightly-failure-issue.sh
+# issues with one title, the race tools/nightly/file-nightly-failure-issue.sh
 # documents. cancel-in-progress would be worse than the race: a
 # cancelled watchdog run is a silent one, which is the thing this
 # workflow exists to stop happening to other workflows.
@@ -91,7 +91,7 @@ jobs:
         id: run_check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: tools/run-nightly-staleness-check.sh nightly-staleness.txt
+        run: tools/nightly/run-nightly-staleness-check.sh nightly-staleness.txt
         shell: bash
 
       # always(), so the one run a human is asked to investigate -- the
@@ -131,7 +131,7 @@ jobs:
           STALE_LANES: ${{ needs.check.outputs.lanes }}
           CRON_LANES: ${{ needs.check.outputs.cron_lanes }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: tools/file-stale-nightly-issues.sh
+        run: tools/nightly/file-stale-nightly-issues.sh
 
   # The closing half. Every `Nightly <lane> lane failing` issue asks its
   # reader to close it when the lane is green again, and until this job
@@ -163,7 +163,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RECOVERED_LANES: ${{ needs.check.outputs.recovered_lanes }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: tools/close-nightly-failure-issues.sh
+        run: tools/nightly/close-nightly-failure-issues.sh
 
   # A broken watchdog needs its own alarm, for the reason
   # pypi-storage-check.yml records: this workflow is designed to say
@@ -197,4 +197,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: tools/file-nightly-failure-issue.sh --broken watchdog "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh --broken watchdog "$RUN_URL"

@@ -24,117 +24,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-# Default to develop...HEAD, but resolve origin/develop when there is
-# no local develop: a fetched PR checkout has only the remote ref, and
-# the bare default there resolves to nothing, skips every diff-based
-# check and still reports success. Where develop exists this is
-# today's default unchanged.
-AUDIT_RANGE_EXPLICIT=1
-if [ -z "${AUDIT_RANGE:-}" ]; then
-    AUDIT_RANGE_EXPLICIT=0
-    if git rev-parse --verify develop >/dev/null 2>&1; then
-        AUDIT_RANGE="develop...HEAD"
-    elif git rev-parse --verify origin/develop >/dev/null 2>&1; then
-        AUDIT_RANGE="origin/develop...HEAD"
-    else
-        AUDIT_RANGE="develop...HEAD"
-    fi
-fi
-AUDIT_PATHS="${AUDIT_PATHS:-}"
+# shellcheck source=tools/audit/audit-scope.sh
+. "$SCRIPT_DIR/audit-scope.sh"
 
-# AUDIT_RANGE holds one range, or several separated by whitespace, and
-# every diff below is the union of what each one covers. A plan's work
-# is what its merges landed, not everything in the span between the
-# first and the last: a single contiguous range also contains every
-# other commit that touched a file the plan touched, and path scoping
-# cannot exclude those, because they are changes to the very paths it
-# scopes to. plan-range.sh emits one range per merge for that reason.
-#
-# Word-split with globbing off, as AUDIT_PATHS is below: a range can
-# contain no whitespace, so splitting is the whole of the parsing, but
-# `HEAD^{/fix}` must not be expanded against the working tree.
-set -f
-# shellcheck disable=SC2206  # deliberate split, globbing off
-AUDIT_RANGES=($AUDIT_RANGE)
-set +f
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 
-# Git unions positive pathspecs rather than intersecting them, so a
-# caller's '*.py' cannot simply be appended to $AUDIT_PATHS -- that
-# would mean "anything in AUDIT_PATHS, OR any .py anywhere in the
-# range", re-admitting the unrelated merges AUDIT_PATHS exists to
-# exclude. Intersect in two stages instead: scope by AUDIT_PATHS plus
-# the caller's exclusions, then filter the resulting file list by
-# name.
-#
-# Both helpers round-trip a filename back into a pathspec, so both
-# hazards of that round trip are closed here rather than relied on
-# from plan-range.sh -- the file list below is derived from the range,
-# not from AUDIT_PATHS, so plan-range.sh's guards never see it:
-#
-#   * core.quotePath=false, or git renders a non-ASCII path as
-#     "caf\303\251.py", which then matches nothing when handed back
-#     and silently drops the file from the audit.
-#   * an array rather than an unquoted string, so a filename
-#     containing whitespace or a glob character is neither split nor
-#     expanded against the working tree.
-#
-# audit_paths_for <filename-ere> [exclusion pathspec...]
-audit_paths_for() {
-    local pattern="$1"
-    shift
-    local -a scope=()
-    if [ -n "$AUDIT_PATHS" ]; then
-        # AUDIT_PATHS is a space-separated list, so it is deliberately
-        # word-split -- but with globbing off, which set -f does
-        # without disabling the splitting.
-        set -f
-        # shellcheck disable=SC2206  # deliberate split, globbing off
-        scope=($AUDIT_PATHS)
-        set +f
-    fi
-    local range
-    for range in "${AUDIT_RANGES[@]}"; do
-        git -c core.quotePath=false diff --name-only "$range" \
-            -- "${scope[@]}" "$@"
-    done | sort -u | grep -E "$pattern" || true
-}
-
-# audit_diff_for <filename-ere> [exclusion pathspec...]
-audit_diff_for() {
-    local pattern="$1"
-    shift
-    local -a files=()
-    mapfile -t files < <(audit_paths_for "$pattern" "$@")
-    [ "${#files[@]}" -gt 0 ] || return 0
-    local range
-    for range in "${AUDIT_RANGES[@]}"; do
-        git -c core.quotePath=false diff "$range" -- "${files[@]}"
-    done
-}
-
-# See wave1.sh for why both ends of every range are validated, why an
-# empty list counts as unresolvable, and why the base is split at '..'
-# rather than at the first '.'.
-unresolved=""
-if [ "${#AUDIT_RANGES[@]}" -eq 0 ]; then
-    unresolved="$AUDIT_RANGE"
-else
-    for range in "${AUDIT_RANGES[@]}"; do
-        if ! git rev-parse --verify "${range%%..*}" >/dev/null 2>&1 \
-                || ! git rev-parse --verify "${range##*..}" >/dev/null 2>&1; then
-            unresolved="$range"
-            break
-        fi
-    done
-fi
-
-if [ -n "$unresolved" ]; then
+if [ "$AUDIT_UNRESOLVED" = "1" ]; then
     if [ "$AUDIT_RANGE_EXPLICIT" = "1" ]; then
-        echo "FAIL: AUDIT_RANGE '$unresolved' does not resolve" >&2
+        echo "FAIL: AUDIT_RANGE '$AUDIT_UNRESOLVED_RANGE' does not resolve" >&2
         exit 1
     fi
-    echo "cannot resolve '$unresolved'; nothing to diff"
+    echo "cannot resolve '$AUDIT_UNRESOLVED_RANGE'; nothing to diff"
     exit 0
 fi
 

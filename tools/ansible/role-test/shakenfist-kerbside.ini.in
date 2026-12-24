@@ -1,0 +1,16 @@
+[kerbside]
+sql_url = mysql+pymysql://kerbside:pw%25@SQL_SECRET@@db.example.com/kerbside
+auth_secret_seed = @SEED@
+sources_path = @WORK@/etc/kerbside/sources.yaml
+public_fqdn = console.example.com
+cacert_path = @WORK@/etc/kerbside/pki/ca-cert.pem
+proxy_host_cert_path = @WORK@/etc/kerbside/pki/server-cert.pem
+proxy_host_cert_key_path = @WORK@/etc/kerbside/pki/server-key.pem
+proxy_host_subject = O=Kerbside Test,CN=console.example.com
+sf_console_token_audience = https://console.example.com:13002/kerbside/
+public_secure_port = 5900
+public_insecure_port = 5901
+vdi_secure_port = 5900
+vdi_insecure_port = 5901
+prometheus_metrics_port = 13003
+node_name = localhost

@@ -160,6 +160,6 @@ kerbside_ready_keys_usable: >-
 
 # The version of this collection. The committed value is the marker
 # `unreleased`, and an install from a checkout reports it. The release build
-# (tools/build-collection.sh) replaces it, in a staged copy only, with the
+# (tools/ansible/build-collection.sh) replaces it, in a staged copy only, with the
 # release version, so an installed collection can say which release it is.
 kerbside_collection_version: unreleased

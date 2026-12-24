@@ -1,0 +1,14 @@
+- ca_cert: '-----BEGIN CERTIFICATE-----
+
+    MIIBszCCAVmgAwIBAgIUS2VyYnNpZGUgZXF1aXZhbGVuY2UgdGVzdCBDQTAKBggq
+
+    hkjOPQQDAjAvMRQwEgYDVQQKDAtTaGFrZW4gRmlzdDEXMBUGA1UEAwwORXF1aXZh
+
+    -----END CERTIFICATE-----
+
+    '
+  password: @SYSTEM_KEY@
+  source: sf
+  type: shakenfist
+  url: http://localhost:13000
+  username: system

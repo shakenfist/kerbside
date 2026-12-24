@@ -36,7 +36,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/test-ovirt-console.py",
+      "path": "tools/ovirt-e2e/test-ovirt-console.py",
       "author": "mikal"
     },
     {
@@ -1536,7 +1536,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/check-merge-group-superseded.sh",
+      "path": "tools/ci/check-merge-group-superseded.sh",
       "author": "mikal"
     },
     {

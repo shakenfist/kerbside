@@ -44,7 +44,7 @@ on:
       - 'rust/kerbside-proxy/src/relay.rs'
       - 'rust/kerbside-proxy/Cargo.toml'
       - 'rust/kerbside-proxy/Cargo.lock'
-      - 'tools/build-proxy-wheel.sh'
+      - 'tools/release/build-proxy-wheel.sh'
       - 'docs/console-sources.md'
       - '.github/workflows/proxmox-functional.yml'
       - 'tools/proxmox-e2e/**'
@@ -150,7 +150,7 @@ jobs:
         # the target image carry, unlike a host-native build.
         run: |
           PATH="${RUNNER_TEMP}/wheelvenv/bin:${PATH}" WHEEL_OUT="${GITHUB_WORKSPACE}/kerbside/dist/proxy-wheels" \
-              "${GITHUB_WORKSPACE}/kerbside/tools/build-proxy-wheel.sh" "$(uname -m)"
+              "${GITHUB_WORKSPACE}/kerbside/tools/release/build-proxy-wheel.sh" "$(uname -m)"
 
       - name: Build ryll from source
         timeout-minutes: 30
@@ -333,4 +333,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: tools/file-nightly-failure-issue.sh proxmox "$RUN_URL"
+        run: tools/nightly/file-nightly-failure-issue.sh proxmox "$RUN_URL"

@@ -26,7 +26,7 @@ repos:
   # renovate.json extends teaches Renovate to read upstream's
   # four-component tags -- without it the lookup here fails outright
   # and the tox pin moves alone.
-  # Proposing is not enforcing, though: tools/shellcheck-wrap.sh
+  # Proposing is not enforcing, though: tools/lint/shellcheck-wrap.sh
   # compares the two pins and fails `tox -e shellcheck` if they
   # disagree, so a hand bump of one of them is caught rather than
   # having to be remembered.
@@ -200,29 +200,34 @@ repos:
         description: Run Python 3 unit tests with stestr
         entry: tox -e py3
         language: system
-        # ansible/ and the host-subject fixture are here because
-        # kerbside/tests/unit/kerbside/test_ansible_role.py reads the role's
-        # defaults, argument specs and host subject script, and the
-        # fixture it holds that script to. The workflows, the actionlint
-        # config and tools/check-bound-runners.py are here because
-        # kerbside/tests/unit/tools/test_bound_runners.py reads all three, and
-        # a workflow edit is exactly when the bound-runner invariants
-        # break. tools/ovirt-e2e/precache-image.py is here because
-        # kerbside/tests/unit/tools/test_ovirt_precache_image.py loads it by
-        # path: it is not importable, so nothing else would notice an
-        # edit to it. .pre-commit-config.yaml is here because
-        # test_developer_paths.py reads the developer-paths pattern out
-        # of it, so widening it re-runs the test that enforces it.
+        # Beyond the two packages, each path is something a unit test reads,
+        # so editing it has to re-run them:
+        #   ansible/, host-subject fixture      test_ansible_role.py
+        #   workflows, actionlint config,
+        #   tools/ci/check-bound-runners.py     test_bound_runners.py
+        #   tools/ovirt-e2e/precache-image.py   test_ovirt_precache_image.py,
+        #     which loads it by path: it is not importable
+        #   tools/README.md                     test_tools_index.py, which
+        #     reads the rest of tools/ but is re-run only for the index
+        #   tools/lib/                          test_shell_libs.py, which also
+        #     reads the consumers: an inline copy regrown in one of them is
+        #     caught in CI, not here
+        #   tools/ansible/role-test/            test_role_test_checks.py
+        #   .pre-commit-config.yaml             test_developer_paths.py, which
+        #     reads the developer-paths pattern out of it
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/check-bound-runners\.py$|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/lib/|tools/README\.md$|tools/ansible/role-test/|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
-        types_or: [python, yaml, json]
+        # shell and markdown are in here because tools/lib/,
+        # tools/ansible/role-test/ and tools/README.md are mostly neither
+        # python nor data: a file has to match both files and types_or.
+        types_or: [python, yaml, json, shell, markdown]
 
   # The shakenfist.kerbside collection under ansible/. Both hooks need
   # ansible-core and ansible-lint on PATH (pip install ansible-lint),
   # and the role test needs openssl too. CI runs the same two checks in
   # sanity_checks, and adds galaxy-importer over the built tarball
-  # (tools/ci-check-ansible-collection.sh), which is too heavy a
+  # (tools/ansible/ci-check-ansible-collection.sh), which is too heavy a
   # dependency to ask of every clone.
   - repo: local
     hooks:
@@ -237,7 +242,7 @@ repos:
       - id: test-ansible-role
         name: Test the ansible role
         description: Drive the kerbside role's validate, bootstrap and config entry points, rootless
-        entry: tools/ci-test-ansible-role.sh
+        entry: tools/ansible/ci-test-ansible-role.sh
         language: system
-        files: ^(ansible/|tools/ci-test-ansible-role\.sh$)
+        files: ^(ansible/|tools/ansible/(ci-test-ansible-role\.sh$|role-test/))
         pass_filenames: false

@@ -38,7 +38,7 @@ class PackagedMigrationsTestCase(testtools.TestCase):
     drops the files from the built artifact: an exclude-package-data
     entry, include-package-data being turned off, a build-backend change.
 
-    That regression class is covered instead by tools/check-wheel.py,
+    That regression class is covered instead by tools/release/check-wheel.py,
     which builds a wheel and inspects it, and runs in the sanity_checks
     CI job. Do not extend this file to claim wheel coverage; extend that
     script.

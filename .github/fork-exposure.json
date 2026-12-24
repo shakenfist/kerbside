@@ -25,7 +25,7 @@
   },
   "functional-tests.yml:queue_freshness": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Runs tools/check-merge-group-superseded.sh from the checkout on the static runner with a contents: read token. The script only compares two shas, and off the merge queue it answers without asking GitHub anything, but the script itself is the branch's copy. It cannot be guarded, because a skipped job skips the four dependents that gate the pull request and would leave a fork's with no verdict; the mitigation is that a fork's run waits for approval (kerbside#797)."
+    "reason": "Runs tools/ci/check-merge-group-superseded.sh from the checkout on the static runner with a contents: read token. The script only compares two shas, and off the merge queue it answers without asking GitHub anything, but the script itself is the branch's copy. It cannot be guarded, because a skipped job skips the four dependents that gate the pull request and would leave a fork's with no verdict; the mitigation is that a fork's run waits for approval (kerbside#797)."
   },
   "functional-tests.yml:credential_scan": {
     "exposure": "RUNS_PR_CODE",
@@ -33,7 +33,7 @@
   },
   "functional-tests.yml:docs_checks": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Runs tools/check-backend-tls-claims.py from the checkout on the static runner. The script reads the docs as data, but the script itself is the branch's copy. Unguarded; a fork's run waits for approval (kerbside#797)."
+    "reason": "Runs tools/lint/check-backend-tls-claims.py from the checkout on the static runner. The script reads the docs as data, but the script itself is the branch's copy. Unguarded; a fork's run waits for approval (kerbside#797)."
   },
   "functional-tests.yml:source_size_ratchet": {
     "exposure": "RUNS_PR_CODE",
@@ -41,7 +41,7 @@
   },
   "functional-tests.yml:sanity_checks": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Runs tools/check-required-checks.sh, the branch's tox environments (flake8, shellcheck, py3, failing, cover), uv pip install of the branch's pyproject.toml, tools/check-wheel.py, python3 -m build and tools/ci-*.sh, all from the checkout. The branch chooses the dependencies and the commands. Unguarded; a fork's run waits for approval (kerbside#797)."
+    "reason": "Runs tools/ci/check-required-checks.sh, the branch's tox environments (flake8, shellcheck, py3, failing, cover), uv pip install of the branch's pyproject.toml, tools/release/check-wheel.py, python3 -m build and tools/ci-*.sh, all from the checkout. The branch chooses the dependencies and the commands. Unguarded; a fork's run waits for approval (kerbside#797)."
   },
   "functional-tests.yml:can_see_status": {
     "exposure": "NO_CHECKOUT",
@@ -61,11 +61,11 @@
   },
   "proxmox-functional.yml:proxmox": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Builds the proxy wheel with the branch's tools/build-proxy-wheel.sh and runs the branch's tools/proxmox-e2e/ scripts, which use /srv/github/id_ci to create and log in to a Shaken Fist instance. Fork-guarded, so it skips on a fork's pull request even after approval."
+    "reason": "Builds the proxy wheel with the branch's tools/release/build-proxy-wheel.sh and runs the branch's tools/proxmox-e2e/ scripts, which use /srv/github/id_ci to create and log in to a Shaken Fist instance. Fork-guarded, so it skips on a fork's pull request even after approval."
   },
   "rust.yml:rust": {
     "exposure": "RUNS_PR_CODE",
-    "reason": "Runs cargo fmt, clippy, test and build --release in rust/kerbside-proxy, so the branch's manifests choose the crates and its build scripts, proc-macros and tests execute; then runs tools/verify-wheel-stamping.sh from the checkout. Unguarded; a fork's run waits for approval."
+    "reason": "Runs cargo fmt, clippy, test and build --release in rust/kerbside-proxy, so the branch's manifests choose the crates and its build scripts, proc-macros and tests execute; then runs tools/release/verify-wheel-stamping.sh from the checkout. Unguarded; a fork's run waits for approval."
   },
   "rust.yml:quic-bench": {
     "exposure": "RUNS_PR_CODE",

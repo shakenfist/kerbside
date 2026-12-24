@@ -21,10 +21,10 @@
 # is why dev wheels are a convenience channel rather than a release channel.
 #
 # VERSIONS are PEP 440 dev versions (e.g. 0.4.1.dev159) derived from
-# setuptools_scm by tools/stamp-dev-proxy-version.sh, which stamps them as a
+# setuptools_scm by tools/release/stamp-dev-proxy-version.sh, which stamps them as a
 # static [project] version in rust/kerbside-proxy/pyproject.toml. Cargo.toml is
 # deliberately untouched: a PEP 440 dev version is not valid Cargo semver. The
-# release-time stamper (tools/stamp-proxy-version.sh, which does stamp
+# release-time stamper (tools/release/stamp-proxy-version.sh, which does stamp
 # Cargo.toml) is not used here and its behaviour is unchanged.
 #
 # ONE-TIME SETUP -- the `dev-release` GitHub environment (no required
@@ -73,10 +73,10 @@ on:
       - 'rust/**'
       - '!rust/kerbside-proxy/Cargo.lock'
       - 'kerbside/rpc/kerbside.proto'
-      - 'tools/build-proxy-wheel.sh'
-      - 'tools/stamp-dev-proxy-version.sh'
+      - 'tools/release/build-proxy-wheel.sh'
+      - 'tools/release/stamp-dev-proxy-version.sh'
       - 'tools/lib/proxy-version.sh'
-      - 'tools/gen-protos.sh'
+      - 'tools/dev/gen-protos.sh'
       - '.github/workflows/dev-proxy-wheel.yml'
 
   workflow_dispatch:
@@ -141,10 +141,10 @@ jobs:
       # Replaces the crate pyproject.toml's `dynamic = ["version"]` with the
       # derived static dev version, so the wheel filename carries it.
       - name: Stamp dev version
-        run: tools/stamp-dev-proxy-version.sh
+        run: tools/release/stamp-dev-proxy-version.sh
 
       - name: Build wheel
-        run: tools/build-proxy-wheel.sh ${{ matrix.target }}
+        run: tools/release/build-proxy-wheel.sh ${{ matrix.target }}
 
       - name: Upload proxy wheel
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
