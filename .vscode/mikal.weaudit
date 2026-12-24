@@ -80,10 +80,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/lane-down.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/probe-runner.sh",
       "author": "mikal"
     },
@@ -93,22 +89,6 @@
     },
     {
       "path": "tools/direct-qemu/setup-mariadb.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/start-kerbside.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/check-required-checks.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/create-ovirt-vnc-vm.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/dump-ovirt-host-subject.py",
       "author": "mikal"
     },
     {
@@ -164,10 +144,6 @@
       "author": "mikal"
     },
     {
-      "path": "rust/kerbside-proxy/build.rs",
-      "author": "mikal"
-    },
-    {
       "path": "tempest-plugin/README.md",
       "author": "mikal"
     },
@@ -192,19 +168,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/install-proxy-wheel.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/verify-terminate-live.sh",
       "author": "mikal"
     },
     {
       "path": "tools/ovirt-e2e/gen-sources.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/gen-protos.sh",
       "author": "mikal"
     },
     {
@@ -221,14 +189,6 @@
     },
     {
       "path": "docs/spice/vd-agent-protocol.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/check-pypi-storage.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/file-pypi-storage-issue.sh",
       "author": "mikal"
     },
     {
@@ -400,10 +360,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/direct-qemu-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pin-indirect-dependencies.yml",
       "author": "mikal"
     },
@@ -413,14 +369,6 @@
     },
     {
       "path": ".github/workflows/prune-reviews.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/pypi-storage-check.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/release.yml",
       "author": "mikal"
     },
     {
@@ -472,15 +420,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/performance/transcoding-spike.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/performance/transcoding-switching.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/index.md",
       "author": "mikal"
     },
     {
@@ -596,10 +536,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/rpc/contract.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/rpc/kerbside.proto",
       "author": "mikal"
     },
@@ -688,10 +624,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/kerbside/test_contract.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/kerbside/test_db.py",
       "author": "mikal"
     },
@@ -716,67 +648,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/check-wheel.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/build-collection.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/build-proxy-wheel.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/check-backend-tls-claims.py",
-      "author": "mikal"
-    },
-    {
       "path": "tools/check-bidi.sh",
       "author": "mikal"
     },
     {
-      "path": "tools/check-bound-runners.py",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/demo-compose.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/rust.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/fork-exposure.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/dev-proxy-wheel.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/fork-posture.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/sf-e2e-functional.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/nightly-watchdog.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/proxmox-functional.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/functional-tests.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
       "author": "mikal"
     },
     {
@@ -821,14 +697,6 @@
     },
     {
       "path": "kerbside/tests/unit/kerbside/test_main.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/kerbside/test_migrations.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/kerbside/test_proxy_floor.py",
       "author": "mikal"
     },
     {
@@ -888,27 +756,7 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/kerbside",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/tools/__init__.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_bound_runners.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_check_backend_tls_claims.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_check_pypi_storage.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_create_ovirt_vnc_vm.py",
       "author": "mikal"
     },
     {
@@ -928,35 +776,7 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/tools/test_e2e_lane_helpers.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/tools/test_flake8wrap.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_gitleaks_config.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_merge_group_freshness.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_nightly_failure_guards.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_nightly_failure_issues.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_nightly_recovery.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_nightly_watchdog.py",
       "author": "mikal"
     },
     {
@@ -964,15 +784,7 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/tools/test_plan_range.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_proxy_version_lib.py",
       "author": "mikal"
     },
     {
@@ -1008,10 +820,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/tools/test_source_size_ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/tools/test_test_layout.py",
       "author": "mikal"
     },
@@ -1020,23 +828,11 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/tools",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/checkout.py",
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/__init__.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests",
       "author": "mikal"
     },
     {
@@ -1076,19 +872,7 @@
       "author": "mikal"
     },
     {
-      "path": "rust/kerbside-proxy/pyproject.toml",
-      "author": "mikal"
-    },
-    {
       "path": "rust/kerbside-proxy/Makefile",
-      "author": "mikal"
-    },
-    {
-      "path": "rust/kerbside-proxy/Dockerfile",
-      "author": "mikal"
-    },
-    {
-      "path": "rust/kerbside-proxy/Cargo.toml",
       "author": "mikal"
     },
     {
@@ -1208,10 +992,6 @@
       "author": "mikal"
     },
     {
-      "path": ".gitleaks.toml",
-      "author": "mikal"
-    },
-    {
       "path": "docs/console-sources.md",
       "author": "mikal"
     },
@@ -1232,31 +1012,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/audit/wave1.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/audit/wave2-mechanical.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/audit",
-      "author": "mikal"
-    },
-    {
       "path": "tools/demo/install-docker.sh",
       "author": "mikal"
     },
     {
-      "path": "tools/demo/lane-assert.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/demo/lane-up.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/demo/pair-proxy.sh",
       "author": "mikal"
     },
     {
@@ -1268,15 +1028,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/demo",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/connect-proxy.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/lane-up.sh",
       "author": "mikal"
     },
     {
@@ -1292,19 +1044,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/run-host-subject-checks.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/run-loadtest.sh",
       "author": "mikal"
     },
     {
       "path": "tools/direct-qemu/run-ticket-lock-test.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/run-tunnel-checks.sh",
       "author": "mikal"
     },
     {
@@ -1316,27 +1060,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/start-rust-proxy.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/verify-rust-proxy.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/verify-ticket-rotation.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu",
-      "author": "mikal"
-    },
-    {
       "path": "tools/lib/e2e.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/lib/proxy-version.sh",
       "author": "mikal"
     },
     {
@@ -1344,31 +1068,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/lib",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ovirt-e2e/deploy-kerbside.sh",
       "author": "mikal"
     },
     {
-      "path": "tools/ovirt-e2e/drive-console.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ovirt-e2e/gather-diagnostics.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ovirt-e2e/precache-image.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ovirt-e2e/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ovirt-e2e",
       "author": "mikal"
     },
     {
@@ -1380,23 +1084,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/proxmox-e2e/deploy-kerbside.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/proxmox-e2e/drive-console.py",
       "author": "mikal"
     },
     {
-      "path": "tools/proxmox-e2e/prepare-node.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/proxmox-e2e/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/proxmox-e2e",
       "author": "mikal"
     },
     {
@@ -1452,14 +1144,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/quic-bench",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/sf-e2e/build-wheels.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/sf-e2e/deploy-profile.yml.j2",
       "author": "mikal"
     },
@@ -1472,19 +1156,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/sf-e2e/gather-artifacts.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/sf-e2e/import-instance.sh",
       "author": "mikal"
     },
     {
       "path": "tools/sf-e2e/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/sf-e2e",
       "author": "mikal"
     },
     {
@@ -1540,19 +1216,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/check-nightly-staleness.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ci-check-ansible-collection.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ci-prune-reviews.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ci-test-ansible-role.sh",
       "author": "mikal"
     }
   ],
