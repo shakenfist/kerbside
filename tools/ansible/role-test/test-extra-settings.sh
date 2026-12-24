@@ -15,7 +15,7 @@ set -euo pipefail
 EXTRA_SETTINGS_VARS="$(write_vars extra-settings "{\"kerbside_extra_settings\": {
   \"log_verbose\": true, \"console_token_duration\": 120,
   \"keystone_auth_url\": \"https://keystone.example.com:5000/v3\",
-  \"keystone_service_auth_user\": \"kerbside\",
+  \"keystone_service_auth_user\": \"kerbside\", \"local_admin_username\": \"\",
   \"keystone_service_auth_password\": \"${KEYSTONE_PASSWORD}\"}}")"
 
 case_18_extra_settings() {
@@ -48,8 +48,7 @@ case_18_extra_settings() {
 
     CURRENT_CASE='case 18: validate refuses an extra setting with no value'
     validate_fails 'sets keystone_auth_url to nothing at all' \
-        "$(write_vars extra-null '{"kerbside_extra_settings": {
-          "keystone_auth_url": null, "log_verbose": true}}')"
+        "${EXTRA_NULL_VARS}"
     assert_validate_refused
 
     # Rendered, each would be one well-formed INI line naming a real
@@ -78,6 +77,7 @@ case_18_extra_settings() {
         'console_token_duration=120' \
         'keystone_auth_url=https://keystone.example.com:5000/v3' \
         'keystone_service_auth_user=kerbside' \
+        'local_admin_username=' \
         "keystone_service_auth_password=${KEYSTONE_PASSWORD}"
 
     CURRENT_CASE='case 18: config refuses a setting Kerbside does not have'

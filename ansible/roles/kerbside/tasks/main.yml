@@ -4,8 +4,8 @@
 # tasks_from, so the consuming playbook can issue the proxy certificate between
 # them:
 #
-#   * bootstrap (per host) makes checks.yml, creates the kerbside user,
-#     installs Kerbside into its virtualenv, and hashes what was installed.
+#   * bootstrap (per host) makes checks.yml's refusals, creates the kerbside
+#     user, installs Kerbside into its virtualenv, and hashes what it installed.
 #   * config (per host) writes Kerbside's INI, sources.yaml and systemd units,
 #     and hashes them with the certificate files into the desired state.
 #   * register (every host together) migrates the database once, restarts

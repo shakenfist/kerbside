@@ -43,7 +43,7 @@ kerbside_index_environment: >-
 # them, with Kerbside's own. Every type is looked up in
 # kerbside_source_client_packages and kerbside_source_build_packages, so a
 # type missing from either is an error rather than a silently empty list --
-# validate says so before anything is installed.
+# validate and bootstrap both say so before anything is installed.
 kerbside_source_types: >-
   {{ kerbside_sources | selectattr('type', 'defined') | map(attribute='type')
      | map('string') | unique | sort | list }}
