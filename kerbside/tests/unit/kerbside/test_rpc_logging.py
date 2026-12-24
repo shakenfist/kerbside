@@ -55,8 +55,7 @@ class RequestLogContextTestCase(testtools.TestCase):
         self.assertNotIn('sekrit-token', repr(captured.output))
         self.assertNotIn(
             'sekrit-token', repr([r.__dict__ for r in captured.records]))
-        fields = test_rpc.log_fields(captured, message)
-        return fields
+        return test_rpc.log_fields(captured, message)
 
     @mock.patch('kerbside.db.get_token_by_token', return_value=None)
     def test_invalid_token_log_names_the_client(self, mock_get_token):
