@@ -484,6 +484,10 @@ class KerbsideProxyServicer(kerbside_pb2_grpc.KerbsideProxyServicer):
         Python proxy); only an explicit session_terminations row is. The
         stream is local (this daemon and the single proxy it supervises); the
         database is the only bus that reaches proxies on other machines.
+
+        The logged node is request.node, while the poll is scoped to
+        NODE_NAME; they coincide because the daemon launches its proxy with
+        --node-name NODE_NAME.
         """
         log = LOG.with_fields({'node': request.node})
         log.info('ProxyControl stream opened')
