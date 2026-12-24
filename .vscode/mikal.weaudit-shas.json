@@ -117,6 +117,30 @@
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
       "date": "2026-09-26"
     },
+    "demo/Dockerfile": {
+      "sha": "064ee131e8740b1858f1e38d98ea74b9ee26832d",
+      "date": "2026-12-25"
+    },
+    "demo/README.md": {
+      "sha": "5aceefcc0fe801c67661ca7e8c1eabd817039fc9",
+      "date": "2026-12-25"
+    },
+    "demo/demo-env.sh": {
+      "sha": "620eccff1f9bed4b60feeeb40cf6323a5ba4756c",
+      "date": "2026-12-25"
+    },
+    "demo/docker-compose.yml": {
+      "sha": "d931a06e9efa6e10cabe9a8d81ee4e80bb5c1d73",
+      "date": "2026-12-25"
+    },
+    "demo/entrypoint.sh": {
+      "sha": "e40b6415a14cd88dce8f054de2356c64ced1bb6d",
+      "date": "2026-12-25"
+    },
+    "demo/get-console.sh": {
+      "sha": "0ea2a8ff7b6590e3009eca6bccb45030a314fcd8",
+      "date": "2026-12-25"
+    },
     "demo/kerbside-demo-env": {
       "sha": "5483df34682fbc8de78eb33a845d31fe0f16a473",
       "date": "2026-08-18"
