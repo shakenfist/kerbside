@@ -540,10 +540,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/rpc/servicer.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/sources/__init__.py",
       "author": "mikal"
     },
@@ -701,10 +697,6 @@
     },
     {
       "path": "kerbside/tests/unit/kerbside/test_proxy_supervisor.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/kerbside/test_rpc_logging.py",
       "author": "mikal"
     },
     {
@@ -1668,10 +1660,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/schema.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/testing.md",
       "author": "mikal"
     },
@@ -1797,18 +1785,6 @@
     },
     {
       "path": "kerbside/tests/unit/kerbside/test_proxy_floor.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/kerbside",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests",
       "author": "mikal"
     },
     {

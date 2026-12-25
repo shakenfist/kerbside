@@ -381,10 +381,6 @@
       "sha": "2bbed0f189df77d3da682c49349b8ac22b0ee073",
       "date": "2026-12-25"
     },
-    "docs/schema.md": {
-      "sha": "c6fd5084e061f51d58573908767f4b03a3322850",
-      "date": "2026-12-25"
-    },
     "docs/spice/capabilities.md": {
       "sha": "0b421e99cc3c87deb3b775120a2b81b7bd9b3e88",
       "date": "2026-12-25"
@@ -649,10 +645,6 @@
       "sha": "d6af35e9ff278f5672884ac2d340c40053aaf3ad",
       "date": "2026-08-07"
     },
-    "kerbside/rpc/servicer.py": {
-      "sha": "8165e9a9ac9a20aa690f9813ce4595912202ae02",
-      "date": "2026-12-23"
-    },
     "kerbside/sf_token.py": {
       "sha": "d1bd361d19639e9b344dc62c6fc31803ec9d3154",
       "date": "2026-12-24"
@@ -795,10 +787,6 @@
     },
     "kerbside/tests/unit/kerbside/test_rpc.py": {
       "sha": "a07a3ad6a13672644ec24aef3027f8697f8500c4",
-      "date": "2026-12-24"
-    },
-    "kerbside/tests/unit/kerbside/test_rpc_logging.py": {
-      "sha": "e33f01e1ec613009698c907e953c584158ccc0ba",
       "date": "2026-12-24"
     },
     "kerbside/tests/unit/kerbside/test_sf_token.py": {
