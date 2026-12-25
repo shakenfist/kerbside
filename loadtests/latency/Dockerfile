@@ -53,7 +53,7 @@ RUN pip install ryll==0.4.0 && ryll --version
 RUN pip install \
     bindep \
     openstacksdk==4.27.0 \
-    python-openstackclient==10.7.0 \
+    python-openstackclient==10.8.0 \
     yq
 
 # Install kerbside (the package under test / metric consumer).
