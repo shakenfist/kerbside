@@ -140,10 +140,6 @@
       "author": "mikal"
     },
     {
-      "path": "rust/kerbside-proxy/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "tempest-plugin/README.md",
       "author": "mikal"
     },
@@ -1488,15 +1484,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/release/check-pypi-storage.py",
-      "author": "mikal"
-    },
-    {
       "path": "tools/release/check-wheel.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/release/file-pypi-storage-issue.sh",
       "author": "mikal"
     },
     {
@@ -1509,10 +1497,6 @@
     },
     {
       "path": "tools/release/verify-wheel-stamping.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/release",
       "author": "mikal"
     },
     {
@@ -1616,10 +1600,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/development.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/use-cases/multi-cloud.md",
       "author": "mikal"
     },
@@ -1648,19 +1628,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/index.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/installation.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/proxy-architecture.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/testing.md",
       "author": "mikal"
     },
     {
@@ -1828,10 +1796,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/dev-proxy-wheel.yml",
-      "author": "mikal"
-    },
-    {
       "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
@@ -1845,10 +1809,6 @@
     },
     {
       "path": "tests/fixtures/host-subject-renderings.json",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/release.yml",
       "author": "mikal"
     },
     {
@@ -1904,14 +1864,6 @@
       "author": "mikal"
     },
     {
-      "path": "RELEASE-SETUP.md",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/pypi-storage-check.yml",
-      "author": "mikal"
-    },
-    {
       "path": "ansible/roles/kerbside/defaults/main.yml",
       "author": "mikal"
     },
@@ -1948,15 +1900,7 @@
       "author": "mikal"
     },
     {
-      "path": "README.md",
-      "author": "mikal"
-    },
-    {
       "path": "ARCHITECTURE.md",
-      "author": "mikal"
-    },
-    {
-      "path": "AGENTS.md",
       "author": "mikal"
     },
     {
@@ -1973,10 +1917,6 @@
     },
     {
       "path": ".github/workflows/rust.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows",
       "author": "mikal"
     },
     {

@@ -33,10 +33,6 @@
       "sha": "e0b6d5ebf71306a0c0a59c422776a2681628045e",
       "date": "2026-12-25"
     },
-    ".github/workflows/dev-proxy-wheel.yml": {
-      "sha": "4b47622831c6b857086ab1c5229ae6e0616b5b22",
-      "date": "2026-12-25"
-    },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "a0068f375cd4e423cdab3e0131caa84d549392ce",
       "date": "2026-12-25"
@@ -77,14 +73,6 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
     },
-    ".github/workflows/pypi-storage-check.yml": {
-      "sha": "de02d2fa31bd5f7609d0cc2888f41b2235ea136e",
-      "date": "2026-12-25"
-    },
-    ".github/workflows/release.yml": {
-      "sha": "2b3c278f6bb29f33f441b178904fd1b7252f9689",
-      "date": "2026-12-25"
-    },
     ".github/workflows/rust.yml": {
       "sha": "e24300fadbcce583b7057d620b7217dca89bca08",
       "date": "2026-12-25"
@@ -113,10 +101,6 @@
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
     },
-    "AGENTS.md": {
-      "sha": "b356408bdd3db7ca52b1c857cfbaf6d5a00e0182",
-      "date": "2026-12-25"
-    },
     "ARCHITECTURE.md": {
       "sha": "f9135126f81b8e4112b1a0f82540d1dc26be14b3",
       "date": "2026-12-25"
@@ -135,14 +119,6 @@
     },
     "PUSH-AUDIT.md": {
       "sha": "0eb8511ccff18599c45c044e52b045a8522641af",
-      "date": "2026-12-25"
-    },
-    "README.md": {
-      "sha": "0e70fea0f84dc582959e470dc4167881ab557cae",
-      "date": "2026-12-25"
-    },
-    "RELEASE-SETUP.md": {
-      "sha": "465457ef2ab447765880c015e566dedcb0b90f19",
       "date": "2026-12-25"
     },
     "REVIEW-STATE-TEMPLATE.md": {
@@ -305,16 +281,8 @@
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
     },
-    "docs/development.md": {
-      "sha": "46fdaeee39beafd4b824afcd94ee42c55b4a70fa",
-      "date": "2026-12-25"
-    },
     "docs/direct-qemu-harness.md": {
       "sha": "c44ac27dcad62723baa82bb6a95507a56cd6e9c2",
-      "date": "2026-12-25"
-    },
-    "docs/index.md": {
-      "sha": "2112f3032caa483fe99b3143195ff1d422622394",
       "date": "2026-12-25"
     },
     "docs/installation.md": {
@@ -377,10 +345,6 @@
       "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
       "date": "2026-12-23"
     },
-    "docs/proxy-architecture.md": {
-      "sha": "2bbed0f189df77d3da682c49349b8ac22b0ee073",
-      "date": "2026-12-25"
-    },
     "docs/spice/capabilities.md": {
       "sha": "0b421e99cc3c87deb3b775120a2b81b7bd9b3e88",
       "date": "2026-12-25"
@@ -420,10 +384,6 @@
     "docs/spice/vd-agent-protocol.md": {
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
-    },
-    "docs/testing.md": {
-      "sha": "2263b85abc67147cf91c4450dcca7553ebce7c4e",
-      "date": "2026-12-25"
     },
     "docs/use-cases/multi-cloud.md": {
       "sha": "2cc7f1230da57c86714e716a99d5a44fb3e63070",
@@ -1033,10 +993,6 @@
       "sha": "66d67c674dbfb871eeafa90818917a6323b35b26",
       "date": "2026-12-24"
     },
-    "rust/kerbside-proxy/README.md": {
-      "sha": "e827f685f04ba9e4f951d6203f384be5db2bf918",
-      "date": "2026-08-18"
-    },
     "rust/kerbside-proxy/build.rs": {
       "sha": "1c33485daed7b46ac0191923ce2af16e14341242",
       "date": "2026-12-25"
@@ -1641,16 +1597,8 @@
       "sha": "ee246cc30ce9f384806d400988ea19a5ca1c21d1",
       "date": "2026-12-25"
     },
-    "tools/release/check-pypi-storage.py": {
-      "sha": "cbc184cec0efaa4afbac7a46547ac5839bfc1847",
-      "date": "2026-12-25"
-    },
     "tools/release/check-wheel.py": {
       "sha": "7aeb774fb215850392f58f13d051ca94f2fe757f",
-      "date": "2026-12-25"
-    },
-    "tools/release/file-pypi-storage-issue.sh": {
-      "sha": "9f75db551de889fbdf33cac1f871e284f4bf3c02",
       "date": "2026-12-25"
     },
     "tools/release/stamp-dev-proxy-version.sh": {
