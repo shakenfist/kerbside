@@ -106,7 +106,7 @@ dependencies = [
     # protobuf is pinned to the version the checked-in stubs were
     # generated against; regenerate via `tox -egenprotos` if bumped.
     "grpcio==1.86.1",                   # apache2
-    "protobuf==7.37.0",                 # bsd
+    "protobuf==7.37.1",                 # bsd
 
     # Optional dependancies, depending on what clouds you want to provide access to
     # shakenfist-client               # apache2
