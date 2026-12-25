@@ -1780,10 +1780,6 @@
       "author": "mikal"
     },
     {
-      "path": "pyproject.toml",
-      "author": "mikal"
-    },
-    {
       "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
