@@ -1033,10 +1033,6 @@
       "sha": "4b6a82d2c0c256799a7d61a63cd03ec0a260dd24",
       "date": "2026-12-24"
     },
-    "loadtests/latency/Dockerfile": {
-      "sha": "4ce52d2283f7437d22803b9ecf56f2bf81b81895",
-      "date": "2026-12-23"
-    },
     "loadtests/latency/cleanupconsoles.sh": {
       "sha": "181480700807e60a8b1ae31bbee4c175794375c6",
       "date": "2026-08-08"
