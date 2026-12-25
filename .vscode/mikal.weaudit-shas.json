@@ -165,10 +165,6 @@
       "sha": "16e9aad88b9806e9f15350549196dad0b28d8ec9",
       "date": "2026-11-24"
     },
-    "ansible/README.md": {
-      "sha": "b4548ea7fab3474a41e9c25d4fdecbbc322f28aa",
-      "date": "2026-12-25"
-    },
     "ansible/galaxy.yml": {
       "sha": "b4fdb7316db9c0a6045e6f652adcdf30cbf6bbb8",
       "date": "2026-11-24"
@@ -205,20 +201,12 @@
       "sha": "8580b6ff7422b42141f9ad0357ffc8b8b434b04b",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/meta/argument_specs.yml": {
-      "sha": "4f9bb32a0637b14743525c70f2a663a69dc52d5a",
-      "date": "2026-12-25"
-    },
     "ansible/roles/kerbside/meta/main.yml": {
       "sha": "f7411e72d46330e00fc8896b60e6ee8813c9900a",
       "date": "2026-11-24"
     },
     "ansible/roles/kerbside/tasks/bootstrap.yml": {
       "sha": "fca73c0d9236026a6ea606c0f7643fbfc55b3dc3",
-      "date": "2026-12-25"
-    },
-    "ansible/roles/kerbside/tasks/checks.yml": {
-      "sha": "83195f56821b5a1e1fa660a912a3792aa11ae9fb",
       "date": "2026-12-25"
     },
     "ansible/roles/kerbside/tasks/config.yml": {
@@ -229,17 +217,9 @@
       "sha": "3e6d53eb7547f4aa939ae2b5b898ae7ae4a06f00",
       "date": "2026-11-24"
     },
-    "ansible/roles/kerbside/tasks/main.yml": {
-      "sha": "497b87d4dca745c56bea50cc84441daaef69f046",
-      "date": "2026-12-25"
-    },
     "ansible/roles/kerbside/tasks/register.yml": {
       "sha": "27c8a352ef4a109cc605f42aa84f90976f51fec5",
       "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/tasks/validate.yml": {
-      "sha": "e63607b579d512f4048c7a8ede9f53c1cb17f935",
-      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/templates/kerbside-api.service": {
       "sha": "1c512c5c0a2eb5acd87908b794322d851e59fd70",
@@ -256,10 +236,6 @@
     "ansible/roles/kerbside/templates/sources.yaml": {
       "sha": "70804f47e82c5cd2b903192a6602ca40cc1b0e2b",
       "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/vars/main.yml": {
-      "sha": "6eeb937264f4538dadad59bc37a644e4941d655f",
-      "date": "2026-12-25"
     },
     "bindep.txt": {
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
@@ -312,10 +288,6 @@
     "docs/console-sources.md": {
       "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
       "date": "2026-12-24"
-    },
-    "docs/deployment/ansible.md": {
-      "sha": "59cac254b3963b8226b1e3c439d45e79049f9333",
-      "date": "2026-12-25"
     },
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
@@ -1273,10 +1245,6 @@
       "sha": "127a1874cc0bab82fc91446ce2239779061f6224",
       "date": "2026-12-25"
     },
-    "tools/ansible/role-test/harness.sh": {
-      "sha": "7a2072d2e5456e3f07621272a76bf91ced1327fa",
-      "date": "2026-12-25"
-    },
     "tools/ansible/role-test/make-wheel.py": {
       "sha": "595eb8c168dcc3726f269ecf6ba581d76ce45cc7",
       "date": "2026-12-25"
@@ -1289,16 +1257,8 @@
       "sha": "424d4424de54e64630c6d7cb74c6d463999e9732",
       "date": "2026-12-25"
     },
-    "tools/ansible/role-test/test-bootstrap.sh": {
-      "sha": "4d38ebe71a2bc7c1f9f3248a1ce35b6e0909cf87",
-      "date": "2026-12-25"
-    },
     "tools/ansible/role-test/test-config.sh": {
       "sha": "c6e47bbb7948edcdb0dcbfde9395bb5bbbd2448e",
-      "date": "2026-12-25"
-    },
-    "tools/ansible/role-test/test-extra-settings.sh": {
-      "sha": "86b01073627b1c0c66cafa581b79967cdca77f5d",
       "date": "2026-12-25"
     },
     "tools/ansible/role-test/test-register.sh": {

@@ -1240,10 +1240,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/ansible/role-test/harness.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ansible/role-test/make-wheel.py",
       "author": "mikal"
     },
@@ -1256,15 +1252,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/ansible/role-test/test-bootstrap.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ansible/role-test/test-config.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ansible/role-test/test-extra-settings.sh",
       "author": "mikal"
     },
     {
@@ -1284,10 +1272,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/ansible/role-test",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ansible/build-collection.sh",
       "author": "mikal"
     },
@@ -1297,10 +1281,6 @@
     },
     {
       "path": "tools/ansible/ci-test-ansible-role.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ansible",
       "author": "mikal"
     },
     {
@@ -1636,15 +1616,7 @@
       "author": "mikal"
     },
     {
-      "path": "docs/deployment/ansible.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/deployment/manual.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/deployment",
       "author": "mikal"
     },
     {
@@ -1860,10 +1832,6 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/tasks/validate.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/demo-compose.yml",
       "author": "mikal"
     },
@@ -1964,10 +1932,6 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/tasks/main.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pypi-storage-check.yml",
       "author": "mikal"
     },
@@ -2024,19 +1988,7 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/tasks/checks.yml",
-      "author": "mikal"
-    },
-    {
       "path": "MERGE-TEMPLATE.md",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/vars/main.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/vars",
       "author": "mikal"
     },
     {
@@ -2052,27 +2004,11 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/README.md",
-      "author": "mikal"
-    },
-    {
       "path": ".gitleaks.toml",
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/meta/argument_specs.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/meta",
-      "author": "mikal"
-    },
-    {
       "path": "ansible/roles/kerbside/tasks/bootstrap.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/tasks",
       "author": "mikal"
     }
   ],
