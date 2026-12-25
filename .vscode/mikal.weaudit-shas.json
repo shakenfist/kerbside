@@ -33,6 +33,10 @@
       "sha": "e0b6d5ebf71306a0c0a59c422776a2681628045e",
       "date": "2026-12-25"
     },
+    ".github/workflows/dev-proxy-wheel.yml": {
+      "sha": "3a294ec0b0e7e907cf0c1cf0c0e90c1f71a135ec",
+      "date": "2026-12-25"
+    },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "a0068f375cd4e423cdab3e0131caa84d549392ce",
       "date": "2026-12-25"
@@ -73,6 +77,14 @@
       "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
       "date": "2026-12-11"
     },
+    ".github/workflows/pypi-storage-check.yml": {
+      "sha": "68328c1232b4e49142b09fd293dff63e738e7d5e",
+      "date": "2026-12-25"
+    },
+    ".github/workflows/release.yml": {
+      "sha": "2978953f511b4a63093df5da8c89895ffff430cc",
+      "date": "2026-12-25"
+    },
     ".github/workflows/rust.yml": {
       "sha": "e24300fadbcce583b7057d620b7217dca89bca08",
       "date": "2026-12-25"
@@ -101,6 +113,10 @@
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
     },
+    "AGENTS.md": {
+      "sha": "06a9917477eb37e59d1653f6780fee064f970634",
+      "date": "2026-12-25"
+    },
     "ARCHITECTURE.md": {
       "sha": "f9135126f81b8e4112b1a0f82540d1dc26be14b3",
       "date": "2026-12-25"
@@ -119,6 +135,10 @@
     },
     "PUSH-AUDIT.md": {
       "sha": "0eb8511ccff18599c45c044e52b045a8522641af",
+      "date": "2026-12-25"
+    },
+    "README.md": {
+      "sha": "615696fd2d59e341103ebada3920310eb84e65d9",
       "date": "2026-12-25"
     },
     "REVIEW-STATE-TEMPLATE.md": {
@@ -140,6 +160,10 @@
     "ansible/.gitignore": {
       "sha": "16e9aad88b9806e9f15350549196dad0b28d8ec9",
       "date": "2026-11-24"
+    },
+    "ansible/README.md": {
+      "sha": "cee3361b44be382d3502bc8c9ae3f9cb2586e682",
+      "date": "2026-12-25"
     },
     "ansible/galaxy.yml": {
       "sha": "b4fdb7316db9c0a6045e6f652adcdf30cbf6bbb8",
@@ -177,12 +201,20 @@
       "sha": "8580b6ff7422b42141f9ad0357ffc8b8b434b04b",
       "date": "2026-11-24"
     },
+    "ansible/roles/kerbside/meta/argument_specs.yml": {
+      "sha": "94ac926685100a27965db6c368cf95071881aaed",
+      "date": "2026-12-25"
+    },
     "ansible/roles/kerbside/meta/main.yml": {
       "sha": "f7411e72d46330e00fc8896b60e6ee8813c9900a",
       "date": "2026-11-24"
     },
     "ansible/roles/kerbside/tasks/bootstrap.yml": {
       "sha": "fca73c0d9236026a6ea606c0f7643fbfc55b3dc3",
+      "date": "2026-12-25"
+    },
+    "ansible/roles/kerbside/tasks/checks.yml": {
+      "sha": "7ab8bb307852a9c9d618c4f96d0cc27c6f535acb",
       "date": "2026-12-25"
     },
     "ansible/roles/kerbside/tasks/config.yml": {
@@ -193,9 +225,17 @@
       "sha": "3e6d53eb7547f4aa939ae2b5b898ae7ae4a06f00",
       "date": "2026-11-24"
     },
+    "ansible/roles/kerbside/tasks/main.yml": {
+      "sha": "5a1397b309f2bfe13c378c2b78ed753f8b144956",
+      "date": "2026-12-25"
+    },
     "ansible/roles/kerbside/tasks/register.yml": {
       "sha": "27c8a352ef4a109cc605f42aa84f90976f51fec5",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/tasks/validate.yml": {
+      "sha": "e0a686ee7083f3616aca88739c0408e2cfa3eb85",
+      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/templates/kerbside-api.service": {
       "sha": "1c512c5c0a2eb5acd87908b794322d851e59fd70",
@@ -212,6 +252,10 @@
     "ansible/roles/kerbside/templates/sources.yaml": {
       "sha": "70804f47e82c5cd2b903192a6602ca40cc1b0e2b",
       "date": "2026-11-24"
+    },
+    "ansible/roles/kerbside/vars/main.yml": {
+      "sha": "169b9c419be485d577fdd446ba09bad1b8ce60ca",
+      "date": "2026-12-25"
     },
     "bindep.txt": {
       "sha": "028f6e239f525fa47bc96c5c283d9774661536db",
@@ -265,6 +309,10 @@
       "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
       "date": "2026-12-24"
     },
+    "docs/deployment/ansible.md": {
+      "sha": "37ea869e5f9d60ed085cec31518c40d57f919799",
+      "date": "2026-12-25"
+    },
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
       "date": "2026-12-23"
@@ -281,8 +329,16 @@
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
     },
+    "docs/development.md": {
+      "sha": "011345e6b337b332265c46ada885b16c418efa86",
+      "date": "2026-12-25"
+    },
     "docs/direct-qemu-harness.md": {
       "sha": "c44ac27dcad62723baa82bb6a95507a56cd6e9c2",
+      "date": "2026-12-25"
+    },
+    "docs/index.md": {
+      "sha": "4a17a63f21ccc9fcfeb3fdfe673a6d7d84ec8505",
       "date": "2026-12-25"
     },
     "docs/installation.md": {
@@ -345,6 +401,18 @@
       "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
       "date": "2026-12-23"
     },
+    "docs/proxy-architecture.md": {
+      "sha": "b903b68492de3b493a3918de4ae1b814c6bfa920",
+      "date": "2026-12-25"
+    },
+    "docs/releasing.md": {
+      "sha": "8f64912c4d64dc410ade0ca9c87492468ace8091",
+      "date": "2026-12-25"
+    },
+    "docs/schema.md": {
+      "sha": "a7d1d2cd4ae1cb8250603c7cad2e1162c5b0ceaf",
+      "date": "2026-12-25"
+    },
     "docs/spice/capabilities.md": {
       "sha": "0b421e99cc3c87deb3b775120a2b81b7bd9b3e88",
       "date": "2026-12-25"
@@ -384,6 +452,10 @@
     "docs/spice/vd-agent-protocol.md": {
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
+    },
+    "docs/testing.md": {
+      "sha": "d1f8abdd7d601e58b874cb1fce312ce007b9aa6d",
+      "date": "2026-12-25"
     },
     "docs/use-cases/multi-cloud.md": {
       "sha": "2cc7f1230da57c86714e716a99d5a44fb3e63070",
@@ -605,6 +677,10 @@
       "sha": "d6af35e9ff278f5672884ac2d340c40053aaf3ad",
       "date": "2026-08-07"
     },
+    "kerbside/rpc/servicer.py": {
+      "sha": "c1f182c52463a139cb9184e29f846ac7e7ac4d55",
+      "date": "2026-12-25"
+    },
     "kerbside/sf_token.py": {
       "sha": "d1bd361d19639e9b344dc62c6fc31803ec9d3154",
       "date": "2026-12-24"
@@ -748,6 +824,10 @@
     "kerbside/tests/unit/kerbside/test_rpc.py": {
       "sha": "a07a3ad6a13672644ec24aef3027f8697f8500c4",
       "date": "2026-12-24"
+    },
+    "kerbside/tests/unit/kerbside/test_rpc_logging.py": {
+      "sha": "9b6d40f3ca9c91bd5654987af78918ee4eebfb9d",
+      "date": "2026-12-25"
     },
     "kerbside/tests/unit/kerbside/test_sf_token.py": {
       "sha": "1b91fb00d0dd86a396fa8b029c77bd8ea758d3df",
@@ -993,6 +1073,10 @@
       "sha": "66d67c674dbfb871eeafa90818917a6323b35b26",
       "date": "2026-12-24"
     },
+    "rust/kerbside-proxy/README.md": {
+      "sha": "c9e43697028035ae7abd4cb1a547bc515beba6ad",
+      "date": "2026-12-25"
+    },
     "rust/kerbside-proxy/build.rs": {
       "sha": "1c33485daed7b46ac0191923ce2af16e14341242",
       "date": "2026-12-25"
@@ -1189,6 +1273,10 @@
       "sha": "127a1874cc0bab82fc91446ce2239779061f6224",
       "date": "2026-12-25"
     },
+    "tools/ansible/role-test/harness.sh": {
+      "sha": "af6f3c496ffce079297b71d4a69edd10a78be7db",
+      "date": "2026-12-25"
+    },
     "tools/ansible/role-test/make-wheel.py": {
       "sha": "595eb8c168dcc3726f269ecf6ba581d76ce45cc7",
       "date": "2026-12-25"
@@ -1201,8 +1289,16 @@
       "sha": "424d4424de54e64630c6d7cb74c6d463999e9732",
       "date": "2026-12-25"
     },
+    "tools/ansible/role-test/test-bootstrap.sh": {
+      "sha": "13f9ff1a3f7fc9fcfb50e97ce299fbaa7e4417d6",
+      "date": "2026-12-25"
+    },
     "tools/ansible/role-test/test-config.sh": {
       "sha": "c6e47bbb7948edcdb0dcbfde9395bb5bbbd2448e",
+      "date": "2026-12-25"
+    },
+    "tools/ansible/role-test/test-extra-settings.sh": {
+      "sha": "13715db21918c4c038be500ae39950433067a70a",
       "date": "2026-12-25"
     },
     "tools/ansible/role-test/test-register.sh": {
@@ -1597,8 +1693,16 @@
       "sha": "ee246cc30ce9f384806d400988ea19a5ca1c21d1",
       "date": "2026-12-25"
     },
+    "tools/release/check-pypi-storage.py": {
+      "sha": "9bfe4fb25fcf2b4ef6e366b38d06058e44f66f31",
+      "date": "2026-12-25"
+    },
     "tools/release/check-wheel.py": {
       "sha": "7aeb774fb215850392f58f13d051ca94f2fe757f",
+      "date": "2026-12-25"
+    },
+    "tools/release/file-pypi-storage-issue.sh": {
+      "sha": "d445c62c968ff152e9e2a74851d041895812d2e7",
       "date": "2026-12-25"
     },
     "tools/release/stamp-dev-proxy-version.sh": {

@@ -1926,6 +1926,154 @@
     {
       "path": "ansible/roles/kerbside/tasks/bootstrap.yml",
       "author": "mikal"
+    },
+    {
+      "path": "docs/index.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/development.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/proxy-architecture.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/releasing.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/schema.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/testing.md",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/pypi-storage-check.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/dev-proxy-wheel.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "author": "mikal"
+    },
+    {
+      "path": ".github/workflows",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "AGENTS.md",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside/test_rpc_logging.py",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit/kerbside",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests/unit",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/tests",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/checks.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/main.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks/validate.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/tasks",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/meta/argument_specs.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/meta",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ansible/role-test/test-extra-settings.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ansible/role-test/test-bootstrap.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ansible/role-test/harness.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ansible/role-test",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/ansible",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/release/file-pypi-storage-issue.sh",
+      "author": "mikal"
+    },
+    {
+      "path": "rust/kerbside-proxy/README.md",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/release/check-pypi-storage.py",
+      "author": "mikal"
+    },
+    {
+      "path": "tools/release",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment/ansible.md",
+      "author": "mikal"
+    },
+    {
+      "path": "docs/deployment",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/vars/main.yml",
+      "author": "mikal"
+    },
+    {
+      "path": "ansible/roles/kerbside/vars",
+      "author": "mikal"
+    },
+    {
+      "path": "kerbside/rpc/servicer.py",
+      "author": "mikal"
+    },
+    {
+      "path": "README.md",
+      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
