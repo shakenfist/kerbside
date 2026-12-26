@@ -2054,10 +2054,6 @@
     {
       "path": "kerbside/rpc/servicer.py",
       "author": "mikal"
-    },
-    {
-      "path": "README.md",
-      "author": "mikal"
     }
   ],
   "partiallyAuditedFiles": [],
