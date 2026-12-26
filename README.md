@@ -59,6 +59,13 @@ Project reference files:
 - [AGENTS.md](https://github.com/shakenfist/kerbside/blob/develop/AGENTS.md) - AI agent guidelines for working on this codebase
 - [.claude/](https://github.com/shakenfist/kerbside/tree/develop/.claude) - Claude Code project instructions and skills (database migrations, adding source types)
 
+## Commercial support and sponsorship
+
+Paid support for Kerbside, commercial development and sponsorship are
+arranged with its maintainer, Michael Still: see
+[Work with us](https://mach33labs.com/work-with-us/). Bug reports and
+questions are welcome in the issue tracker either way.
+
 ## License
 
 Apache-2.0

@@ -143,7 +143,7 @@ dependencies = [
 [project.urls]
 "Homepage" = "https://shakenfist.com"
 "Bug Tracker" = "https://github.com/shakenfist/kerbside/issues"
-"Commercial support" = "https://mach33labs.com/work-with-us/"
+"mach33labs" = "https://mach33labs.com/projects/kerbside/"
 
 [project.scripts]
 kerbside = "kerbside.main:cli"
