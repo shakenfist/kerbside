@@ -391,7 +391,12 @@ copy lives in shakenfist/development at
     added entry *is* the stated reason, and it is reviewed as the
     decision it is, with the reason in the pull request description.
     An entry the branch did not need is as much a finding as a
-    missing one. Comment blocks over fifteen lines are ratcheted the
+    missing one. The length baseline carries 5% headroom, so growth
+    inside it leaves no baseline diff: the ratchet names such files
+    on every run, and the auditor still reads the lengths of the
+    files the diff touches. The comment-block baseline has none.
+
+    Comment blocks over fifteen lines are ratcheted the
     same way against `tools/comment-block-baseline`, so a raised or
     added entry there wants its reason in the description too.
 
@@ -529,6 +534,14 @@ canonical copy lives in shakenfist/development at
 - This does not apply to a repository whose product is its tooling,
   or to tests which sit outside a Python package.
 <!-- shared-block-end -->
+
+!!! note "In this project"
+    The two halves are `kerbside/tests/unit/tools/` (tooling tests)
+    and `kerbside/tests/unit/kerbside/` (product tests), one level
+    deeper than the block's wording; see "Running the test suite" in
+    [`docs/testing.md`](docs/testing.md). The tempest plugin's tests
+    under `tempest-plugin/kerbside_tempest_plugin/tests/` are product
+    tests of a separate releasable.
 
 <!-- shared-block: evidence-controls v1 -->
 Evidence discipline (shared block; do not edit -- the canonical
@@ -670,6 +683,12 @@ canonical copy lives in shakenfist/development at
   here, or as a plan of its own -- and leave the decision with
   the operator.
 <!-- shared-block-end -->
+
+!!! note "In this project"
+    Kerbside carries no `docs/reading-guide.md` and `README.md` links
+    none, so this block applies only once one lands; its absence is
+    not a finding while the reading-guide consistency criterion does
+    not select this repository.
 
 <!-- shared-block: diagram-discipline v1 -->
 Diagram discipline (shared block; do not edit -- the canonical

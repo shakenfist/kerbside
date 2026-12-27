@@ -967,8 +967,11 @@ repository, so they cannot move without a change on the other side.
 
 Every tracked source file over 1,500 lines is listed in
 `tools/source-size-baseline` with its current length. A listed file may
-stay that long for ever. It may not grow, and no new file may cross
-the line, unless the same pull request also edits its baseline entry.
+stay that long for ever. It may not grow more than 5% past its entry
+(the headroom, so two pull requests growing one file do not conflict
+over its line), and no new file may cross the line, unless the same
+pull request also edits its baseline entry. The comment-block baseline
+takes no headroom.
 
 The point is that a file which is already too long rarely got there in
 one pull request. It grows a few dozen lines at a time, each change
@@ -1094,7 +1097,9 @@ them disagrees with the script, or stops naming the threshold at all.
 `AGENTS.md` and this page, is held by the same test. The baseline's own
 header needs no such check: the tool rewrites it.
 `PUSH-AUDIT.md` states the 1,500-line threshold inside a shared block,
-which arrives from the same re-sync; the comment-block length in its
+which arrives from the same re-sync. A re-sync can change what the block says the
+script does without changing the number (v3 added the 5% headroom), and no test sees that,
+so each one is read for behaviour, not only for the threshold. The comment-block length in its
 "In this project" note is local prose, which a `BLOCK_THRESHOLD` bump
 must be read against by hand.
 
