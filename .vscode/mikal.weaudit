@@ -1392,15 +1392,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/lint/mutate-source-size-ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "tools/lint/shellcheck-wrap.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/lint",
       "author": "mikal"
     },
     {
@@ -1520,15 +1512,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "tools/review-tracking.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/source-size-ratchet.py",
       "author": "mikal"
     },
     {
@@ -1716,19 +1700,11 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/tools/test_source_size_ratchet.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/tools/test_tools_index.py",
       "author": "mikal"
     },
     {
       "path": "kerbside/tests/unit/tools/test_unit_test_hook.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools",
       "author": "mikal"
     },
     {
@@ -1777,10 +1753,6 @@
     },
     {
       "path": "ansible/roles/kerbside/files/kerbside-check-sources.py",
-      "author": "mikal"
-    },
-    {
-      "path": "PUSH-AUDIT.md",
       "author": "mikal"
     },
     {
@@ -1876,10 +1848,6 @@
       "author": "mikal"
     },
     {
-      "path": ".pre-commit-config.yaml",
-      "author": "mikal"
-    },
-    {
       "path": "REVIEW-STATE-TEMPLATE.md",
       "author": "mikal"
     },
@@ -1913,10 +1881,6 @@
     },
     {
       "path": "docs/index.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/development.md",
       "author": "mikal"
     },
     {
@@ -1956,23 +1920,11 @@
       "author": "mikal"
     },
     {
-      "path": "AGENTS.md",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/kerbside/test_rpc_logging.py",
       "author": "mikal"
     },
     {
       "path": "kerbside/tests/unit/kerbside",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests",
       "author": "mikal"
     },
     {

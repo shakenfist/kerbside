@@ -101,10 +101,6 @@
       "sha": "8760b9675e5b5c29bad857b57142df6262caa505",
       "date": "2026-12-25"
     },
-    ".pre-commit-config.yaml": {
-      "sha": "d8809be7f5c67c858a631c5d8ff10c3dcf9c5ba5",
-      "date": "2026-12-25"
-    },
     ".skillsaw.yaml": {
       "sha": "0134a4b361560f141eaf9f3f488bd3eba376d285",
       "date": "2026-12-25"
@@ -112,10 +108,6 @@
     ".stestr.conf": {
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
-    },
-    "AGENTS.md": {
-      "sha": "06a9917477eb37e59d1653f6780fee064f970634",
-      "date": "2026-12-25"
     },
     "ARCHITECTURE.md": {
       "sha": "f9135126f81b8e4112b1a0f82540d1dc26be14b3",
@@ -131,10 +123,6 @@
     },
     "PLAN-TEMPLATE.md": {
       "sha": "a747d4dad8f7be5e1ee5eda75414f113151b8f0f",
-      "date": "2026-12-25"
-    },
-    "PUSH-AUDIT.md": {
-      "sha": "0eb8511ccff18599c45c044e52b045a8522641af",
       "date": "2026-12-25"
     },
     "REVIEW-STATE-TEMPLATE.md": {
@@ -324,10 +312,6 @@
     "docs/deployment/order.yml": {
       "sha": "8451af6e56ae2df78a6abadfa06528f734b263c9",
       "date": "2026-11-25"
-    },
-    "docs/development.md": {
-      "sha": "011345e6b337b332265c46ada885b16c418efa86",
-      "date": "2026-12-25"
     },
     "docs/direct-qemu-harness.md": {
       "sha": "c44ac27dcad62723baa82bb6a95507a56cd6e9c2",
@@ -1005,10 +989,6 @@
       "sha": "9d53394ce9bf4f62ef40d3f930d0864545df88a2",
       "date": "2026-12-24"
     },
-    "kerbside/tests/unit/tools/test_source_size_ratchet.py": {
-      "sha": "bf566c6ca4a98cea6f4f0d977cd8e503c91b50eb",
-      "date": "2026-12-25"
-    },
     "kerbside/tests/unit/tools/test_test_layout.py": {
       "sha": "f95eaf45926c9111e418a0edd25889b6077589b2",
       "date": "2026-12-24"
@@ -1223,10 +1203,6 @@
     },
     "tests/fixtures/host-subject-renderings.json": {
       "sha": "9b41d762f7f40e864ca798ee7150058639d84a04",
-      "date": "2026-12-25"
-    },
-    "tools/README.md": {
-      "sha": "420142f034c902f612de9fcb643a2d05319c1a43",
       "date": "2026-12-25"
     },
     "tools/ansible/build-collection.sh": {
@@ -1517,10 +1493,6 @@
       "sha": "03fbbc2ebdf6c9988cbe3b4742c99b67eb076ce6",
       "date": "2026-12-25"
     },
-    "tools/lint/mutate-source-size-ratchet.py": {
-      "sha": "6069f7a39dfed93fb43ad397497b98e7de84a462",
-      "date": "2026-12-25"
-    },
     "tools/lint/shellcheck-wrap.sh": {
       "sha": "91dfd838e2ce37abea349ab60b345df0a75c29dd",
       "date": "2026-12-25"
@@ -1795,10 +1767,6 @@
     },
     "tools/source-size-exclude": {
       "sha": "2d39aba00cb7aa87356f53539bec6e61250f06cd",
-      "date": "2026-12-25"
-    },
-    "tools/source-size-ratchet.py": {
-      "sha": "9418050c80fcc4f70fb90bf3fb696818a2bba178",
       "date": "2026-12-25"
     },
     "tools/wave0-scan.sh": {
