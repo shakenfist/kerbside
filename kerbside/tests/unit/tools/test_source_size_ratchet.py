@@ -124,15 +124,15 @@ class ThresholdInStepTestCase(testtools.TestCase):
                 'so fix the documentation to match it' % (name, wanted))
 
     def test_the_headroom_is_spelled_as_documented(self):
-        """AGENTS.md, docs/development.md and PUSH-AUDIT.md say "N%" for HEADROOM_PERCENT."""
-        wanted = '%d%%' % source_size_ratchet.HEADROOM_PERCENT
-        for name in ('AGENTS.md', 'docs/development.md', 'PUSH-AUDIT.md'):
+        """AGENTS.md, docs/development.md, PUSH-AUDIT.md and the hook comment say "N%" for HEADROOM_PERCENT."""
+        wanted = re.compile(r'(?<![0-9.])%d%%' % source_size_ratchet.HEADROOM_PERCENT)
+        for name in ('AGENTS.md', 'docs/development.md', 'PUSH-AUDIT.md', '.pre-commit-config.yaml'):
             with open(os.path.join(self.root, name), encoding='utf-8') as f:
                 text = ' '.join(f.read().split())
-            self.assertIn(
-                wanted, text,
-                '%s no longer says "%s"; HEADROOM_PERCENT is re-synced from shakenfist/development, '
-                'so fix the documentation to match it' % (name, wanted))
+            self.assertTrue(
+                wanted.search(text),
+                '%s no longer says "%d%%"; HEADROOM_PERCENT is re-synced from shakenfist/development, '
+                'so fix the documentation to match it' % (name, source_size_ratchet.HEADROOM_PERCENT))
 
 
 class ExcludePatternsTestCase(testtools.TestCase):

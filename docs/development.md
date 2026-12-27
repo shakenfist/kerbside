@@ -988,7 +988,10 @@ in it rather than a flag, so that one review of the template is a
 review of every copy in the fleet. **Change it there and re-sync, never
 here** -- a copy differing by a byte is a blob somebody has to review
 again everywhere it is carried, and the `source-size-ratchet`
-consistency audit fails the repository for it.
+consistency audit fails the repository for it. The reasoning and
+measurements behind the 5% headroom live in that template directory's
+README, under "Headroom", which the script's own pointer to
+"README.md, Headroom" means.
 
 It runs in two places:
 
@@ -1102,7 +1105,8 @@ them disagrees with the script, or stops naming the threshold at all.
 header needs no such check: the tool rewrites it.
 `PUSH-AUDIT.md` states the 1,500-line threshold and the 5% headroom
 inside a shared block, which arrives from the same re-sync; the test
-holds the headroom figure in step as well. A re-sync can change what
+holds the headroom figure in step as well, here, in `AGENTS.md` and in
+the `.pre-commit-config.yaml` comment. A re-sync can change what
 the block says the script does without changing the number -- the
 headroom arrived that way -- and no test sees it, so each one is read
 for behaviour, not only for the threshold. The comment-block length in
@@ -1118,8 +1122,8 @@ holes.
 same way `tools/lint/mutate-backend-tls-claims.py` proves the documentation
 guard's. It breaks each property in turn -- in the working tree, with
 a restore that survives `SIGTERM` -- and asserts the suite notices
-each one. Fourteen mutations now; add one whenever a file starts
-spelling either threshold out, or a pattern is added to either exclude
+each one. Fifteen mutations now; add one whenever a file starts
+spelling any of the three constants out, or a pattern is added to either exclude
 file. It is a manual proof and no CI lane runs it. What
 CI enforces is the unit test.
 
