@@ -3,10 +3,11 @@
 """Prove the source size ratchet's wiring test by breaking it on purpose.
 
 A suite that passes tells you the tests pass, not that they would have
-failed. `kerbside/tests/unit/tools/test_source_size_ratchet.py` claims four
+failed. `kerbside/tests/unit/tools/test_source_size_ratchet.py` claims five
 properties: that every file spelling the 1,500-line threshold in prose
 agrees with `THRESHOLD` in `tools/source-size-ratchet.py`, that the
 files spelling the comment-block length agree with `BLOCK_THRESHOLD`,
+that the files spelling the growth band agree with `HEADROOM_PERCENT`,
 and that no pattern in `tools/source-size-exclude` or
 `tools/comment-block-exclude` has gone stale. Each mutation below
 breaks one of them, and the run asserts the suite notices.
@@ -21,8 +22,8 @@ template bump they stop matching and the run exits saying which
 mutation no longer applies, rather than reporting it as caught.
 
 Add a mutation whenever you add a file to the test's
-`_SPELLS_THE_THRESHOLD` or to its `BLOCK_THRESHOLD` tuple, or a pattern
-to either exclude file. Run it with:
+`_SPELLS_THE_THRESHOLD`, `BLOCK_THRESHOLD` or headroom tuple, or a
+pattern to either exclude file. Run it with:
 
     tools/lint/mutate-source-size-ratchet.py
 """
@@ -50,6 +51,7 @@ TOX_PYTHON = '.tox/py3/bin/python'
 TOUCHED = (
     'AGENTS.md',
     'docs/development.md',
+    'PUSH-AUDIT.md',
     '.pre-commit-config.yaml',
     '.vscode/review-scope.toml',
     'tools/comment-block-exclude',
@@ -93,6 +95,23 @@ MUTATIONS = [
     # template copy, spelled in two documents.
     ('BLOCK_THRESHOLD bumped upstream with no documentation change',
      'tools/source-size-ratchet.py', 'BLOCK_THRESHOLD = 15', 'BLOCK_THRESHOLD = 20'),
+
+    # The headroom is a third constant, spelled as a percentage in three documents and the hook comment.
+    ('HEADROOM_PERCENT bumped upstream with no documentation change',
+     'tools/source-size-ratchet.py', 'HEADROOM_PERCENT = 5', 'HEADROOM_PERCENT = 10'),
+    ('.pre-commit-config.yaml left on a stale headroom',
+     '.pre-commit-config.yaml', 'more than 5% past its', 'more than 10% past its'),
+    ('AGENTS.md left on a stale headroom',
+     'AGENTS.md', 'than 5% past it', 'than 10% past it'),
+    ('docs/development.md left on a stale headroom',
+     'docs/development.md', 'grow more than 5% past its entry', 'grow more than 10% past its entry'),
+    ('PUSH-AUDIT.md left on a stale headroom',
+     'PUSH-AUDIT.md', 'grow more than 5% past its baseline entry', 'grow more than 10% past its baseline entry'),
+
+    ('PUSH-AUDIT.md left on a stale threshold',
+     'PUSH-AUDIT.md', 'may cross 1,500, without a reviewed edit', 'may cross 1,200, without a reviewed edit'),
+    ('the headroom dropped from AGENTS.md',
+     'AGENTS.md', 'than 5% past it', 'than a little past it'),
 
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it

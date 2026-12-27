@@ -30,7 +30,7 @@ all the others by path, several being copies of its templates.
 
 | Script | What it is for | Run by |
 |--------|----------------|--------|
-| `source-size-ratchet.py` | Refuses growth in long source files and long comment blocks. A template copy: never edit it here | pre-commit, `functional-tests.yml` |
+| `source-size-ratchet.py` | Refuses growth beyond a 5% band in long source files, and any growth in long comment blocks. A template copy: never edit it here | pre-commit, `functional-tests.yml` |
 | `source-size-baseline`, `source-size-exclude` | The long files it knows about, and what it skips | read by the ratchet |
 | `comment-block-baseline`, `comment-block-exclude` | The same, for comment blocks | read by the ratchet |
 | `flake8wrap.sh` | flake8 over the tree, `HEAD`, or a set of ranges | `tox -eflake8`, `audit/wave1.sh` |
