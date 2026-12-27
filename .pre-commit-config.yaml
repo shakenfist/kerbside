@@ -98,8 +98,9 @@ repos:
   # re-sync, never here -- and the settings below are the template's
   # stanza with its comments. Every source file over 1,500 lines is
   # listed in tools/source-size-baseline with its current length, may
-  # stay that long for ever, and may not grow without a hand edit to
-  # that file: a one-line diff a reviewer cannot scroll past. Growth
+  # stay that long for ever, and may not grow more than 5% past its
+  # entry without a hand edit to that file: a one-line diff a reviewer
+  # cannot scroll past. Growth
   # across fifty diffs is exactly what a review scoped to one diff
   # cannot see. tools/source-size-exclude names the vendored tree the
   # ratchet does not measure.

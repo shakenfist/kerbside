@@ -265,9 +265,9 @@ https://www.spice-space.org/spice-protocol.html.
   The scripts at the top level are found there by path from outside this
   repository, so do not move them.
 - A source file over 1,500 lines is listed in
-  `tools/source-size-baseline` with its length and may not grow more than 5%
-  past it: taking one beyond that, or pushing a new file over the line, means editing
-  that file in the same pull request and justifying it in the
+  `tools/source-size-baseline` with its length and may not grow more
+  than 5% past it: taking one beyond that, or pushing a new file over
+  the line, means editing that file in the same pull request and justifying it in the
   description. Only the languages the ratchet counts are measured, so
   YAML, Jinja and HTML are on you rather than on the tool. A comment
   block over 15 lines is ratcheted the same way, against

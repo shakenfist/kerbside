@@ -94,6 +94,10 @@ MUTATIONS = [
     ('BLOCK_THRESHOLD bumped upstream with no documentation change',
      'tools/source-size-ratchet.py', 'BLOCK_THRESHOLD = 15', 'BLOCK_THRESHOLD = 20'),
 
+    # The headroom is a third constant, spelled as a percentage in three documents.
+    ('HEADROOM_PERCENT bumped upstream with no documentation change',
+     'tools/source-size-ratchet.py', 'HEADROOM_PERCENT = 5', 'HEADROOM_PERCENT = 10'),
+
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it
     # look like it still checks something.

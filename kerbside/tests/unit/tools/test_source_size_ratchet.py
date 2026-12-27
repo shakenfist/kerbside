@@ -123,6 +123,17 @@ class ThresholdInStepTestCase(testtools.TestCase):
                 '%s no longer says "%s"; BLOCK_THRESHOLD is re-synced from shakenfist/development, '
                 'so fix the documentation to match it' % (name, wanted))
 
+    def test_the_headroom_is_spelled_as_documented(self):
+        """AGENTS.md, docs/development.md and PUSH-AUDIT.md say "N%" for HEADROOM_PERCENT."""
+        wanted = '%d%%' % source_size_ratchet.HEADROOM_PERCENT
+        for name in ('AGENTS.md', 'docs/development.md', 'PUSH-AUDIT.md'):
+            with open(os.path.join(self.root, name), encoding='utf-8') as f:
+                text = ' '.join(f.read().split())
+            self.assertIn(
+                wanted, text,
+                '%s no longer says "%s"; HEADROOM_PERCENT is re-synced from shakenfist/development, '
+                'so fix the documentation to match it' % (name, wanted))
+
 
 class ExcludePatternsTestCase(testtools.TestCase):
     """Every pattern in tools/source-size-exclude and tools/comment-block-exclude earns its place.

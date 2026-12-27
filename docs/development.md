@@ -1003,12 +1003,16 @@ It runs in two places:
   no ratchet verdict, and the merge-queue gates treat the skipped job
   as satisfied. Do not drop the guard to regain coverage.
 
-### Growing a file past its entry
+### Growing a file past its ceiling
 
 Raise the number on that file's line in `tools/source-size-baseline`
-in the pull request that grows the file, and say in the description
-why the file should grow rather than split. Adding a file that has
-just crossed 1,500 lines is the same edit. Shrinking needs no hand
+in the pull request that takes the file more than 5% past its entry,
+and say in the description why the file should grow rather than
+split. Growth inside the band needs no edit, but every run prints it.
+A raised entry carries its own 5% band, so the entry a pull request
+writes is the floor of the next ceiling rather than a cap: a reviewer
+weighing a raise is weighing the entry plus about 5%. Adding a file
+that has just crossed 1,500 lines is the same edit. Shrinking needs no hand
 edit: `python3 -I tools/source-size-ratchet.py --update` lowers
 entries that fell and drops files that went under the threshold, and
 never raises or adds one.
@@ -1096,11 +1100,13 @@ them disagrees with the script, or stops naming the threshold at all.
 `BLOCK_THRESHOLD`, the comment-block length spelled "15 lines" in
 `AGENTS.md` and this page, is held by the same test. The baseline's own
 header needs no such check: the tool rewrites it.
-`PUSH-AUDIT.md` states the 1,500-line threshold inside a shared block,
-which arrives from the same re-sync. A re-sync can change what the block says the
-script does without changing the number (v3 added the 5% headroom), and no test sees that,
-so each one is read for behaviour, not only for the threshold. The comment-block length in its
-"In this project" note is local prose, which a `BLOCK_THRESHOLD` bump
+`PUSH-AUDIT.md` states the 1,500-line threshold and the 5% headroom
+inside a shared block, which arrives from the same re-sync; the test
+holds the headroom figure in step as well. A re-sync can change what
+the block says the script does without changing the number -- the
+headroom arrived that way -- and no test sees it, so each one is read
+for behaviour, not only for the threshold. The comment-block length in
+its "In this project" note is local prose, which a `BLOCK_THRESHOLD` bump
 must be read against by hand.
 
 The same test asserts every pattern in `tools/source-size-exclude`
@@ -1112,7 +1118,7 @@ holes.
 same way `tools/lint/mutate-backend-tls-claims.py` proves the documentation
 guard's. It breaks each property in turn -- in the working tree, with
 a restore that survives `SIGTERM` -- and asserts the suite notices
-each one. Thirteen mutations now; add one whenever a file starts
+each one. Fourteen mutations now; add one whenever a file starts
 spelling either threshold out, or a pattern is added to either exclude
 file. It is a manual proof and no CI lane runs it. What
 CI enforces is the unit test.
