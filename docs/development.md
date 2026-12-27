@@ -966,7 +966,7 @@ repository, so they cannot move without a change on the other side.
 ## Source file size
 
 Every tracked source file over 1,500 lines is listed in
-`tools/source-size-baseline` with its current length. A listed file may
+`tools/source-size-baseline` with its length. A listed file may
 stay that long for ever. It may not grow more than 5% past its entry
 (the headroom, so two pull requests growing one file do not conflict
 over its line), and no new file may cross the line, unless the same
@@ -1093,7 +1093,7 @@ exclude file is in it.
 
 ### Keeping the threshold and the prose in step
 
-`AGENTS.md`, this page, `.pre-commit-config.yaml` and
+`AGENTS.md`, this page, `PUSH-AUDIT.md`, `.pre-commit-config.yaml` and
 `.vscode/review-scope.toml` all spell 1,500 out in prose or
 configuration, while the authority is `THRESHOLD` in a file nobody
 here may edit. A template bump therefore arrives as a re-sync and
@@ -1103,14 +1103,14 @@ them disagrees with the script, or stops naming the threshold at all.
 `BLOCK_THRESHOLD`, the comment-block length spelled "15 lines" in
 `AGENTS.md` and this page, is held by the same test. The baseline's own
 header needs no such check: the tool rewrites it.
-`PUSH-AUDIT.md` states the 1,500-line threshold and the 5% headroom
-inside a shared block, which arrives from the same re-sync; the test
-holds the headroom figure in step as well, here, in `AGENTS.md` and in
-the `.pre-commit-config.yaml` comment. A re-sync can change what
-the block says the script does without changing the number -- the
-headroom arrived that way -- and no test sees it, so each one is read
-for behaviour, not only for the threshold. The comment-block length in
-its "In this project" note is local prose, which a `BLOCK_THRESHOLD` bump
+`PUSH-AUDIT.md` states the threshold and the headroom inside a shared
+block, which arrives from the same re-sync. The same test holds the 5%
+headroom figure in step there, on this page, in `AGENTS.md` and in the
+`.pre-commit-config.yaml` comment. A re-sync can change what the block
+says the script does without changing the number -- the headroom
+arrived that way -- and no test sees it, so each one is read for
+behaviour, not only for the threshold. The comment-block length in its
+"In this project" note is local prose, which a `BLOCK_THRESHOLD` bump
 must be read against by hand.
 
 The same test asserts every pattern in `tools/source-size-exclude`
