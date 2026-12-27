@@ -108,6 +108,11 @@ MUTATIONS = [
     ('PUSH-AUDIT.md left on a stale headroom',
      'PUSH-AUDIT.md', 'grow more than 5% past its baseline entry', 'grow more than 10% past its baseline entry'),
 
+    ('PUSH-AUDIT.md left on a stale threshold',
+     'PUSH-AUDIT.md', 'may cross 1,500, without a reviewed edit', 'may cross 1,200, without a reviewed edit'),
+    ('the headroom dropped from AGENTS.md',
+     'AGENTS.md', 'than 5% past it', 'than a little past it'),
+
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it
     # look like it still checks something.

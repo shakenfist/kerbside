@@ -1122,10 +1122,10 @@ holes.
 same way `tools/lint/mutate-backend-tls-claims.py` proves the documentation
 guard's. It breaks each property in turn -- in the working tree, with
 a restore that survives `SIGTERM` -- and asserts the suite notices
-each one. Fifteen mutations now; add one whenever a file starts
-spelling any of the three constants out, or a pattern is added to either exclude
-file. It is a manual proof and no CI lane runs it. What
-CI enforces is the unit test.
+each one. Twenty mutations now; add one whenever a file starts
+spelling any of the three constants out, or a pattern is added to either
+exclude file. It is a manual proof and no CI lane runs it. What CI
+enforces is the unit test.
 
 ## Paths from one machine
 

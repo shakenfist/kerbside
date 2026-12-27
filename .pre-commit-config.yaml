@@ -132,8 +132,8 @@ repos:
         # pattern that is not narrower than what the check reads.
         always_run: true
         # pre-commit shows a passing hook's output only when asked, and
-        # the headroom note this tool prints on every run is the control
-        # that replaces a baseline diff for growth inside the band.
+        # the headroom note this tool prints whenever a file sits inside
+        # the band is the control that replaces a baseline diff for growth in it.
         verbose: true
 
   # rustfmt over the proxy crate, the same `cargo fmt --all --check`

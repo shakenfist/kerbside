@@ -39,8 +39,9 @@ _SPELLS_THE_THRESHOLD = (
 # A comma-grouped four-digit number, which in these files is only
 # ever the threshold, or the threshold written without its comma. Bare
 # four-digit numbers are not matched in general because ports and byte
-# counts are spelled that way (docs/development.md has both).
-_GROUPED = re.compile(r'(?<![0-9,.])([0-9]{1,3},[0-9]{3})(?![0-9,.])')
+# counts are spelled that way (docs/development.md has both). A
+# following comma or full stop is punctuation, not part of the number.
+_GROUPED = re.compile(r'(?<![0-9,.])([0-9]{1,3},[0-9]{3})(?![0-9]|[,.][0-9])')
 
 # Comma-grouped numbers in those files which are deliberately not the
 # threshold. Empty, and that is the point: a number added here is a
