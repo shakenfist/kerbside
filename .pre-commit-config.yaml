@@ -100,10 +100,9 @@ repos:
   # listed in tools/source-size-baseline with its current length, may
   # stay that long for ever, and may not grow more than 5% past its
   # entry without a hand edit to that file: a one-line diff a reviewer
-  # cannot scroll past. Growth
-  # across fifty diffs is exactly what a review scoped to one diff
-  # cannot see. tools/source-size-exclude names the vendored tree the
-  # ratchet does not measure.
+  # cannot scroll past. Growth across fifty diffs is exactly what a
+  # review scoped to one diff cannot see. tools/source-size-exclude
+  # names the vendored tree the ratchet does not measure.
   #
   # This repository's CI runs its hooks one job at a time rather than
   # with `pre-commit run --all-files`, so the hook alone would gate
