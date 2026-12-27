@@ -207,8 +207,8 @@ is missing `kerbside.sources` and `kerbside.migrations`
 | `kerbside_api_address` | `0.0.0.0` | The address the API (gunicorn) binds. An IPv6 address may be given bare. The API is plain HTTP carrying bearer tokens, so behind a TLS-terminating proxy on the same host, set this to `127.0.0.1`. |
 | `kerbside_api_port` | `13002` | The API port. |
 | `kerbside_api_workers` | `2` | The number of gunicorn workers. |
-| `kerbside_vdi_secure_port` | `5900` | The TLS SPICE port. |
-| `kerbside_vdi_insecure_port` | `5901` | The plaintext SPICE port. |
+| `kerbside_vdi_secure_port` | `5901` | The TLS SPICE port. |
+| `kerbside_vdi_insecure_port` | `5900` | The plaintext SPICE port. |
 | `kerbside_metrics_port` | `13003` | The Prometheus metrics port. |
 | `kerbside_reserved_ports` | `[]` | Ports something else on the host uses. |
 

@@ -401,7 +401,7 @@ argument_specs:
           - The number of gunicorn workers serving Kerbside's API.
       kerbside_vdi_secure_port:
         type: int
-        default: 5900
+        default: 5901
         description:
           - >-
             The port the proxy accepts TLS SPICE connections on. Rendered as
@@ -409,7 +409,7 @@ argument_specs:
             ports, and not in kerbside_reserved_ports.
       kerbside_vdi_insecure_port:
         type: int
-        default: 5901
+        default: 5900
         description:
           - >-
             The port the proxy accepts plaintext SPICE connections on.

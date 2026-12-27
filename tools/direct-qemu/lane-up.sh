@@ -174,10 +174,10 @@ echo "[lane-up] .vv file written to ${RYLL_VV}"
 # ── Step 7: Launch ryll ───────────────────────────────────────────────────────
 
 echo "[lane-up] Launching ryll headless"
-# Confirm the SPICE proxy is listening on both the insecure (5901)
-# and TLS (5900) ports.  start-kerbside.sh only probes 5901, so a
-# silent failure during SSL context init would leave 5900 unbound
-# without us noticing.  Also confirm port 5900 actually accepts TCP
+# Confirm the SPICE proxy is listening on both the insecure (5900)
+# and TLS (5901) ports.  start-kerbside.sh only probes 5900, so a
+# silent failure during SSL context init would leave 5901 unbound
+# without us noticing.  Also confirm port 5901 actually accepts TCP
 # so we know any ryll failure is in the TLS handshake or later, not
 # at TCP refuse.
 echo "[lane-up] SPICE proxy listen state:"

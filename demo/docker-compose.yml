@@ -82,8 +82,8 @@ services:
       # below rather than the ones the proxy binds inside the container:
       # the viewer connects from the host. Remapping the publish without
       # these points virt-viewer at a port nothing is listening on.
-      KERBSIDE_PUBLIC_SECURE_PORT: ${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}
-      KERBSIDE_PUBLIC_INSECURE_PORT: ${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5901}
+      KERBSIDE_PUBLIC_SECURE_PORT: ${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5901}
+      KERBSIDE_PUBLIC_INSECURE_PORT: ${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5900}
       # Must match the subject generate-tls.sh puts in proxy-cert.pem
       # ('/C=US/O=Kerbside CI/CN=kerbside-ci'). Pinned as a literal
       # rather than derived from the certificate at runtime: this is
@@ -132,13 +132,14 @@ services:
       # it, that is what you are accepting.
       #
       # The host side is a setting because 5900 is the conventional VNC
-      # port, which a desktop may already hold (issue #750); the
-      # container side is fixed, since nothing outside reaches it.
+      # port, which a desktop may already hold (issue #750), and which
+      # is the plaintext redirect here, following qemu. The container
+      # side is fixed, since nothing outside reaches it.
       # probe-runner.sh and lane-assert.sh read the same variables, and
       # test_demo_stack.py holds every copy of the defaults in step.
       - '127.0.0.1:${KERBSIDE_DEMO_HOST_API_PORT:-13002}:13002'          # REST API and web UI
-      - '127.0.0.1:${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}:5900'      # SPICE, TLS
-      - '127.0.0.1:${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5901}:5901'    # SPICE, redirects to the TLS port
+      - '127.0.0.1:${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5901}:5901'      # SPICE, TLS
+      - '127.0.0.1:${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5900}:5900'    # SPICE, redirects to the TLS port
 
 volumes:
   db-data:

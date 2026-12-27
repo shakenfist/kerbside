@@ -304,11 +304,11 @@ and relayed through Kerbside over TLS. The viewer's title bar names
 the proxy session it is attached to. If you want to confirm the
 traffic took the TLS port rather than the plaintext one, count
 established sockets while the viewer is open — they should all be on
-5900, and none on 5901:
+5901, and none on 5900:
 
 ```bash
-ss -H -tn state established '( dport = :5900 or sport = :5900 )' | wc -l
 ss -H -tn state established '( dport = :5901 or sport = :5901 )' | wc -l
+ss -H -tn state established '( dport = :5900 or sport = :5900 )' | wc -l
 ```
 
 On a live session that prints `12` and `0`. The `-H` matters: without

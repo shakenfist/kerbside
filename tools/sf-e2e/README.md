@@ -26,7 +26,7 @@ would deploy it:
 - Kerbside REST API: the `kerbside-api` systemd unit (gunicorn) on
   `http://127.0.0.1:13002`.
 - Kerbside daemon and SPICE proxy: the `kerbside-daemon` systemd unit,
-  `PUBLIC_FQDN=127.0.0.1`, ports `5900` (secure) / `5901` (insecure).
+  `PUBLIC_FQDN=127.0.0.1`, ports `5901` (secure) / `5900` (insecure).
 - Kerbside's venv, configuration and certificate: where the role puts
   them, `/srv/kerbside/venv` and `/etc/kerbside/` (`kerbside.ini`,
   `sources.yaml`, `pki/`).

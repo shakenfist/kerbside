@@ -109,11 +109,11 @@ struct Args {
     vdi_address: String,
 
     /// Port to bind for secure (TLS) SPICE connections.
-    #[arg(long, default_value_t = 5900)]
+    #[arg(long, default_value_t = 5901)]
     secure_port: u16,
 
     /// Port to bind for insecure (redirect-to-secure) SPICE connections.
-    #[arg(long, default_value_t = 5901)]
+    #[arg(long, default_value_t = 5900)]
     insecure_port: u16,
 
     /// TLS host certificate for the proxy.

@@ -49,7 +49,7 @@ def _parse_args():
     p.add_argument('--settle-min', type=float, default=2.0)
     p.add_argument('--settle-max', type=float, default=60.0)
     p.add_argument('--stable', type=float, default=1.0)
-    p.add_argument('--client-port', type=int, default=5900,
+    p.add_argument('--client-port', type=int, default=5901,
                    help="the proxy's client-facing port, whose Send-Q must drain")
     p.add_argument('--freeze-scancode', type=lambda s: int(s, 0), default=0x58,
                    help='the scancode that freezes the activity (F12)')

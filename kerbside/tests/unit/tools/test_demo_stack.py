@@ -143,8 +143,8 @@ class DemoStackCouplingTestCase(testtools.TestCase):
 
         self.assertEqual(
             {'KERBSIDE_DEMO_HOST_API_PORT': ('13002', '13002'),
-             'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT': ('5900', '5900'),
-             'KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT': ('5901', '5901')},
+             'KERBSIDE_DEMO_HOST_SPICE_TLS_PORT': ('5901', '5901'),
+             'KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT': ('5900', '5900')},
             published,
             'every published port should be 127.0.0.1:${VAR:-default}, '
             'with the container side left alone')

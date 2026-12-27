@@ -207,18 +207,19 @@ public_fqdn = kerbside.example.com
 # The ports clients are told to connect to on public_fqdn. These can
 # differ from the vdi_* ports below when a load balancer sits in
 # front of Kerbside.
-# public_secure_port = 5900
-# public_insecure_port = 5901
+# public_secure_port = 5901
+# public_insecure_port = 5900
 
 # A unique name for this machine or container, used in logs and for
 # tracking which node owns a session.
 # node_name = kerbside
 
 # The address and ports the SPICE proxy itself binds. The insecure
-# port exists only to redirect clients to the secure one.
+# port exists only to redirect clients to the secure one. The defaults
+# follow qemu and spice-server: plaintext on 5900, TLS on 5901.
 # vdi_address = 0.0.0.0
-# vdi_secure_port = 5900
-# vdi_insecure_port = 5901
+# vdi_secure_port = 5901
+# vdi_insecure_port = 5900
 
 # Socket tuning for the SPICE proxy, in bytes. Both cap how much
 # display data the proxy's own sockets hold on a slow client link.

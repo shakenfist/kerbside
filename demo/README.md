@@ -78,7 +78,7 @@ it launches share a unix socket (`API_SOCKET_PATH`), and
 `docs/configuration.md` covers that constraint.
 
 **The TLS is genuine, and `get-console.sh` proves it rather than
-assuming it.** The proxy leg uses TLS on the published TLS port, 5900
+assuming it.** The proxy leg uses TLS on the published TLS port, 5901
 unless you move it, with a self-signed CA generated into a volume at
 first start. You do not install that CA
 anywhere: kerbside embeds it in the `.vv`, along with the certificate
@@ -174,14 +174,14 @@ does.
 Move it, and bring the `.vv` with it, in one setting:
 
 ```
-KERBSIDE_DEMO_HOST_SPICE_TLS_PORT=15900 docker compose up -d
+KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT=15900 docker compose up -d
 ```
 
 | Variable | Default | What it publishes |
 |----------|---------|-------------------|
 | `KERBSIDE_DEMO_HOST_API_PORT` | 13002 | REST API and web UI |
-| `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` | 5900 | SPICE over TLS |
-| `KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT` | 5901 | SPICE plaintext, which redirects to the TLS port |
+| `KERBSIDE_DEMO_HOST_SPICE_TLS_PORT` | 5901 | SPICE over TLS |
+| `KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT` | 5900 | SPICE plaintext, which redirects to the TLS port |
 
 Each moves the host side of the mapping only; inside the container the
 ports are unchanged. The proxy writes its advertised port into the
