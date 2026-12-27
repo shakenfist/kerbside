@@ -51,6 +51,7 @@ TOX_PYTHON = '.tox/py3/bin/python'
 TOUCHED = (
     'AGENTS.md',
     'docs/development.md',
+    'PUSH-AUDIT.md',
     '.pre-commit-config.yaml',
     '.vscode/review-scope.toml',
     'tools/comment-block-exclude',
@@ -100,6 +101,12 @@ MUTATIONS = [
      'tools/source-size-ratchet.py', 'HEADROOM_PERCENT = 5', 'HEADROOM_PERCENT = 10'),
     ('.pre-commit-config.yaml left on a stale headroom',
      '.pre-commit-config.yaml', 'more than 5% past its', 'more than 10% past its'),
+    ('AGENTS.md left on a stale headroom',
+     'AGENTS.md', 'than 5% past it', 'than 10% past it'),
+    ('docs/development.md left on a stale headroom',
+     'docs/development.md', 'grow more than 5% past its entry', 'grow more than 10% past its entry'),
+    ('PUSH-AUDIT.md left on a stale headroom',
+     'PUSH-AUDIT.md', 'grow more than 5% past its baseline entry', 'grow more than 10% past its baseline entry'),
 
     # THRESHOLD leaving four figures invalidates the comma-grouped
     # spelling the test searches for, which would otherwise make it

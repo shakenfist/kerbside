@@ -31,11 +31,12 @@ _spec.loader.exec_module(source_size_ratchet)
 _SPELLS_THE_THRESHOLD = (
     'AGENTS.md',
     'docs/development.md',
+    'PUSH-AUDIT.md',
     '.pre-commit-config.yaml',
     '.vscode/review-scope.toml',
 )
 
-# A comma-grouped four-digit number, which in these four files is only
+# A comma-grouped four-digit number, which in these files is only
 # ever the threshold, or the threshold written without its comma. Bare
 # four-digit numbers are not matched in general because ports and byte
 # counts are spelled that way (docs/development.md has both).
@@ -124,15 +125,19 @@ class ThresholdInStepTestCase(testtools.TestCase):
                 'so fix the documentation to match it' % (name, wanted))
 
     def test_the_headroom_is_spelled_as_documented(self):
-        """AGENTS.md, docs/development.md, PUSH-AUDIT.md and the hook comment say "N%" for HEADROOM_PERCENT."""
-        wanted = re.compile(r'(?<![0-9.])%d%%' % source_size_ratchet.HEADROOM_PERCENT)
+        """AGENTS.md, docs/development.md, PUSH-AUDIT.md and the hook comment say "N%" for HEADROOM_PERCENT.
+
+        Every percentage in these files is the headroom, so each one must agree, not merely one of them.
+        """
+        wanted = str(source_size_ratchet.HEADROOM_PERCENT)
         for name in ('AGENTS.md', 'docs/development.md', 'PUSH-AUDIT.md', '.pre-commit-config.yaml'):
             with open(os.path.join(self.root, name), encoding='utf-8') as f:
-                text = ' '.join(f.read().split())
-            self.assertTrue(
-                wanted.search(text),
-                '%s no longer says "%d%%"; HEADROOM_PERCENT is re-synced from shakenfist/development, '
-                'so fix the documentation to match it' % (name, source_size_ratchet.HEADROOM_PERCENT))
+                found = re.findall(r'([0-9][0-9.]*)%', f.read())
+            self.assertNotEqual([], found, '%s no longer states the headroom, so nothing holds it in step' % name)
+            self.assertEqual(
+                [], [n for n in found if n != wanted],
+                '%s states a percentage other than "%s%%"; HEADROOM_PERCENT is re-synced from '
+                'shakenfist/development, so fix the documentation to match it' % (name, wanted))
 
 
 class ExcludePatternsTestCase(testtools.TestCase):
