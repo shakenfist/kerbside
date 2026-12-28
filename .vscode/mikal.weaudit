@@ -376,14 +376,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/deployment/kolla-ansible.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/deployment/kolla-ansible.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/performance/ack-window.md",
       "author": "mikal"
     },
@@ -417,10 +409,6 @@
     },
     {
       "path": "docs/performance/transcoding-switching.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/network-ports.md",
       "author": "mikal"
     },
     {
@@ -680,10 +668,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/tests/unit/kerbside/test_proxy_supervisor.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/kerbside/test_rpc.py",
       "author": "mikal"
     },
@@ -737,10 +721,6 @@
     },
     {
       "path": "kerbside/tests/unit/tools/test_demo_lane_mode.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_demo_stack.py",
       "author": "mikal"
     },
     {
@@ -816,10 +796,6 @@
       "author": "mikal"
     },
     {
-      "path": "kerbside/config.py",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/consoletoken.py",
       "author": "mikal"
     },
@@ -873,10 +849,6 @@
     },
     {
       "path": "rust/kerbside-proxy/src/listen.rs",
-      "author": "mikal"
-    },
-    {
-      "path": "rust/kerbside-proxy/src/main.rs",
       "author": "mikal"
     },
     {
@@ -960,10 +932,6 @@
       "author": "mikal"
     },
     {
-      "path": "rust/kerbside-proxy/src",
-      "author": "mikal"
-    },
-    {
       "path": "rust/kerbside-proxy/.gitignore",
       "author": "mikal"
     },
@@ -993,10 +961,6 @@
     },
     {
       "path": "tools/demo/lane-up.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/demo/probe-runner.sh",
       "author": "mikal"
     },
     {
@@ -1061,10 +1025,6 @@
     },
     {
       "path": "tools/proxmox-e2e/drive-console.py",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/proxmox-e2e/README.md",
       "author": "mikal"
     },
     {
@@ -1136,10 +1096,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/sf-e2e/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "tools/shaped-link/guest/keydraw.c",
       "author": "mikal"
     },
@@ -1160,10 +1116,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/shaped-link/capture-quality.py",
-      "author": "mikal"
-    },
-    {
       "path": "tools/shaped-link/keydraw-latency.py",
       "author": "mikal"
     },
@@ -1173,14 +1125,6 @@
     },
     {
       "path": "tools/shaped-link/quality.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/shaped-link/run-matrix.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/shaped-link/summarise.py",
       "author": "mikal"
     },
     {
@@ -1220,10 +1164,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/ansible/role-test/shakenfist-kerbside.ini.in",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ansible/role-test/shakenfist-sources.yaml.in",
       "author": "mikal"
     },
@@ -1233,10 +1173,6 @@
     },
     {
       "path": "tools/ansible/role-test/test-register.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ansible/role-test/test-validate.sh",
       "author": "mikal"
     },
     {
@@ -1296,10 +1232,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/demo",
-      "author": "mikal"
-    },
-    {
       "path": "tools/dev/gen-protos.sh",
       "author": "mikal"
     },
@@ -1320,10 +1252,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/lane-up.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/run-host-subject-checks.sh",
       "author": "mikal"
     },
@@ -1332,23 +1260,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/direct-qemu/start-kerbside.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/start-rust-proxy.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu/verify-rust-proxy.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/direct-qemu/verify-ticket-rotation.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/direct-qemu",
       "author": "mikal"
     },
     {
@@ -1440,23 +1352,11 @@
       "author": "mikal"
     },
     {
-      "path": "tools/ovirt-e2e/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ovirt-e2e",
-      "author": "mikal"
-    },
-    {
       "path": "tools/proxmox-e2e/deploy-kerbside.sh",
       "author": "mikal"
     },
     {
       "path": "tools/proxmox-e2e/prepare-node.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/proxmox-e2e",
       "author": "mikal"
     },
     {
@@ -1485,10 +1385,6 @@
     },
     {
       "path": "tools/sf-e2e/gather-artifacts.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/sf-e2e",
       "author": "mikal"
     },
     {
@@ -1532,15 +1428,7 @@
       "author": "mikal"
     },
     {
-      "path": "tools/shaped-link",
-      "author": "mikal"
-    },
-    {
       "path": "demo/demo-env.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "demo/docker-compose.yml",
       "author": "mikal"
     },
     {
@@ -1549,18 +1437,6 @@
     },
     {
       "path": "demo/entrypoint.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "demo/get-console.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "demo/README.md",
-      "author": "mikal"
-    },
-    {
-      "path": "demo",
       "author": "mikal"
     },
     {
@@ -1592,27 +1468,11 @@
       "author": "mikal"
     },
     {
-      "path": "docs/configuration.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/direct-qemu-harness.md",
       "author": "mikal"
     },
     {
-      "path": "docs/installation.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/spice/capabilities.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/spice/spice-link-protocol.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/spice",
       "author": "mikal"
     },
     {
@@ -1740,10 +1600,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/demo-compose.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/fork-exposure.json",
       "author": "mikal"
     },
@@ -1820,22 +1676,6 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/defaults/main.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/defaults",
-      "author": "mikal"
-    },
-    {
-      "path": "etc/kerbside.conf.example",
-      "author": "mikal"
-    },
-    {
-      "path": "etc",
-      "author": "mikal"
-    },
-    {
       "path": "renovate.json",
       "author": "mikal"
     },
@@ -1849,10 +1689,6 @@
     },
     {
       "path": "REVIEW-STATE-TEMPLATE.md",
-      "author": "mikal"
-    },
-    {
-      "path": "ARCHITECTURE.md",
       "author": "mikal"
     },
     {
@@ -1884,19 +1720,11 @@
       "author": "mikal"
     },
     {
-      "path": "docs/proxy-architecture.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/releasing.md",
       "author": "mikal"
     },
     {
       "path": "docs/schema.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/testing.md",
       "author": "mikal"
     },
     {
@@ -1912,19 +1740,7 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/README.md",
-      "author": "mikal"
-    },
-    {
       "path": "kerbside/tests/unit/kerbside/test_rpc_logging.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/kerbside",
       "author": "mikal"
     },
     {
@@ -1944,14 +1760,6 @@
       "author": "mikal"
     },
     {
-      "path": "ansible/roles/kerbside/meta/argument_specs.yml",
-      "author": "mikal"
-    },
-    {
-      "path": "ansible/roles/kerbside/meta",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ansible/role-test/test-extra-settings.sh",
       "author": "mikal"
     },
@@ -1961,14 +1769,6 @@
     },
     {
       "path": "tools/ansible/role-test/harness.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ansible/role-test",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/ansible",
       "author": "mikal"
     },
     {
@@ -1989,10 +1789,6 @@
     },
     {
       "path": "docs/deployment/ansible.md",
-      "author": "mikal"
-    },
-    {
-      "path": "docs/deployment",
       "author": "mikal"
     },
     {

@@ -29,10 +29,6 @@
       "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
       "date": "2026-12-11"
     },
-    ".github/workflows/demo-compose.yml": {
-      "sha": "e0b6d5ebf71306a0c0a59c422776a2681628045e",
-      "date": "2026-12-25"
-    },
     ".github/workflows/dev-proxy-wheel.yml": {
       "sha": "3a294ec0b0e7e907cf0c1cf0c0e90c1f71a135ec",
       "date": "2026-12-25"
@@ -109,10 +105,6 @@
       "sha": "6c68d8e253a301c9792a546f9e41045aeff4f1f6",
       "date": "2026-09-26"
     },
-    "ARCHITECTURE.md": {
-      "sha": "f9135126f81b8e4112b1a0f82540d1dc26be14b3",
-      "date": "2026-12-25"
-    },
     "MANIFEST.in": {
       "sha": "042a6e2f139f8ed3c5f422ad93cfdb1cff64b1ee",
       "date": "2026-12-25"
@@ -145,10 +137,6 @@
       "sha": "16e9aad88b9806e9f15350549196dad0b28d8ec9",
       "date": "2026-11-24"
     },
-    "ansible/README.md": {
-      "sha": "cee3361b44be382d3502bc8c9ae3f9cb2586e682",
-      "date": "2026-12-25"
-    },
     "ansible/galaxy.yml": {
       "sha": "b4fdb7316db9c0a6045e6f652adcdf30cbf6bbb8",
       "date": "2026-11-24"
@@ -160,10 +148,6 @@
     "ansible/roles/kerbside/README.md": {
       "sha": "8f5a4e122fb7db92426e4dc86aa8dc78a9fed981",
       "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/defaults/main.yml": {
-      "sha": "858d869f10bab5974b5863fa15bd605cb6b32bca",
-      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/files/kerbside-check-ini.py": {
       "sha": "654ab2fceff5b0d89e55b5c41cc8666e68fb344f",
@@ -184,10 +168,6 @@
     "ansible/roles/kerbside/handlers/main.yml": {
       "sha": "8580b6ff7422b42141f9ad0357ffc8b8b434b04b",
       "date": "2026-11-24"
-    },
-    "ansible/roles/kerbside/meta/argument_specs.yml": {
-      "sha": "94ac926685100a27965db6c368cf95071881aaed",
-      "date": "2026-12-25"
     },
     "ansible/roles/kerbside/meta/main.yml": {
       "sha": "f7411e72d46330e00fc8896b60e6ee8813c9900a",
@@ -249,24 +229,12 @@
       "sha": "064ee131e8740b1858f1e38d98ea74b9ee26832d",
       "date": "2026-12-25"
     },
-    "demo/README.md": {
-      "sha": "5aceefcc0fe801c67661ca7e8c1eabd817039fc9",
-      "date": "2026-12-25"
-    },
     "demo/demo-env.sh": {
       "sha": "620eccff1f9bed4b60feeeb40cf6323a5ba4756c",
       "date": "2026-12-25"
     },
-    "demo/docker-compose.yml": {
-      "sha": "d931a06e9efa6e10cabe9a8d81ee4e80bb5c1d73",
-      "date": "2026-12-25"
-    },
     "demo/entrypoint.sh": {
       "sha": "e40b6415a14cd88dce8f054de2356c64ced1bb6d",
-      "date": "2026-12-25"
-    },
-    "demo/get-console.sh": {
-      "sha": "0ea2a8ff7b6590e3009eca6bccb45030a314fcd8",
       "date": "2026-12-25"
     },
     "demo/kerbside-demo-env": {
@@ -285,10 +253,6 @@
       "sha": "78514c2afb47e97e928655faa78dc70c92fb9f57",
       "date": "2026-09-27"
     },
-    "docs/configuration.md": {
-      "sha": "54447e9384f60f346fa340400f60382ff1479c20",
-      "date": "2026-12-25"
-    },
     "docs/console-sources.md": {
       "sha": "25a594b86b47ac3e9155d5097bc7bc7584b1445a",
       "date": "2026-12-24"
@@ -300,10 +264,6 @@
     "docs/deployment/containers.md": {
       "sha": "8a94c8e368df533dcd836efdc9114218a6f68bbd",
       "date": "2026-12-23"
-    },
-    "docs/deployment/kolla-ansible.md": {
-      "sha": "9643031d6eda6874ce9b3501b5ad21c9ce1ba9df",
-      "date": "2026-12-20"
     },
     "docs/deployment/manual.md": {
       "sha": "adf8e4fb248f9951414d29a8566c9ef9ced24b08",
@@ -320,14 +280,6 @@
     "docs/index.md": {
       "sha": "4a17a63f21ccc9fcfeb3fdfe673a6d7d84ec8505",
       "date": "2026-12-25"
-    },
-    "docs/installation.md": {
-      "sha": "1ee28cde6b2baa9f975fab8ba120712d6150d8b1",
-      "date": "2026-12-25"
-    },
-    "docs/network-ports.md": {
-      "sha": "372bcdb092b829bef5b2f772428d9dbae9fa3a83",
-      "date": "2026-12-23"
     },
     "docs/performance/ack-window.md": {
       "sha": "0716ff0957edb3dee87dd6764679b3aed646bafd",
@@ -381,10 +333,6 @@
       "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
       "date": "2026-12-23"
     },
-    "docs/proxy-architecture.md": {
-      "sha": "b903b68492de3b493a3918de4ae1b814c6bfa920",
-      "date": "2026-12-25"
-    },
     "docs/releasing.md": {
       "sha": "8f64912c4d64dc410ade0ca9c87492468ace8091",
       "date": "2026-12-25"
@@ -421,10 +369,6 @@
       "sha": "0bcdfd3b59f71bfddfbdd6eeb78738ced94dce39",
       "date": "2026-09-18"
     },
-    "docs/spice/spice-link-protocol.md": {
-      "sha": "9eca9859285b7ab970bb21b81647eb3a8eda66ed",
-      "date": "2026-12-25"
-    },
     "docs/spice/usb-redirection.md": {
       "sha": "fb19b4f045b178cd38da346940a25f6f29a64c0e",
       "date": "2026-09-18"
@@ -432,10 +376,6 @@
     "docs/spice/vd-agent-protocol.md": {
       "sha": "c07088c165daeb718be4b23db70c3007215adc22",
       "date": "2026-09-18"
-    },
-    "docs/testing.md": {
-      "sha": "d1f8abdd7d601e58b874cb1fce312ce007b9aa6d",
-      "date": "2026-12-25"
     },
     "docs/use-cases/multi-cloud.md": {
       "sha": "2cc7f1230da57c86714e716a99d5a44fb3e63070",
@@ -472,10 +412,6 @@
     "etc/example-static-sources.yaml": {
       "sha": "558621b0e5ee59b1a61c784a96ea9f7281d3dcd1",
       "date": "2026-08-18"
-    },
-    "etc/kerbside.conf.example": {
-      "sha": "ecbaf5ee7932b5c55d18ed5ccdac73be89aef73b",
-      "date": "2026-12-25"
     },
     "etc/kolla-ci-globals-overlay.yml": {
       "sha": "5767de6b3958a1b4dea221cc8a2efcf8465c7129",
@@ -540,10 +476,6 @@
     "kerbside/api/templates/sources.html": {
       "sha": "d6ce604a68f8f9ea81fe26b9cc28e2657c4a9fe6",
       "date": "2026-12-23"
-    },
-    "kerbside/config.py": {
-      "sha": "dfc444f77b38b6e70d08fb4e8e2bd47e299a682c",
-      "date": "2026-12-24"
     },
     "kerbside/consoletoken.py": {
       "sha": "bbccd91f9c822bcc0d15732b11b95ad40f9deba6",
@@ -797,10 +729,6 @@
       "sha": "013f0b01f676a520ccff0085a772c842241683c4",
       "date": "2026-12-25"
     },
-    "kerbside/tests/unit/kerbside/test_proxy_supervisor.py": {
-      "sha": "e324df49bb882d26df71424b468c19afa05ab13a",
-      "date": "2026-12-24"
-    },
     "kerbside/tests/unit/kerbside/test_rpc.py": {
       "sha": "a07a3ad6a13672644ec24aef3027f8697f8500c4",
       "date": "2026-12-24"
@@ -879,10 +807,6 @@
     },
     "kerbside/tests/unit/tools/test_demo_lane_mode.py": {
       "sha": "23cecf2751dedfc9a75807a88897c7e95349e4af",
-      "date": "2026-12-24"
-    },
-    "kerbside/tests/unit/tools/test_demo_stack.py": {
-      "sha": "a40492278627dad1e3ea3f3c6bddfc091a7a68f5",
       "date": "2026-12-24"
     },
     "kerbside/tests/unit/tools/test_developer_paths.py": {
@@ -1077,10 +1001,6 @@
       "sha": "301964bf0c8a679b980505afea061716f2ef295e",
       "date": "2026-12-24"
     },
-    "rust/kerbside-proxy/src/main.rs": {
-      "sha": "43b7436568a5b01e2f56193294970987ab94652f",
-      "date": "2026-12-24"
-    },
     "rust/kerbside-proxy/src/metrics.rs": {
       "sha": "3c55d7f5ff82f1854da16503002da2580cd3a070",
       "date": "2026-12-24"
@@ -1245,10 +1165,6 @@
       "sha": "595eb8c168dcc3726f269ecf6ba581d76ce45cc7",
       "date": "2026-12-25"
     },
-    "tools/ansible/role-test/shakenfist-kerbside.ini.in": {
-      "sha": "12c4c6287dcb1b89bea9bdae15bd18a6913b17d6",
-      "date": "2026-12-25"
-    },
     "tools/ansible/role-test/shakenfist-sources.yaml.in": {
       "sha": "424d4424de54e64630c6d7cb74c6d463999e9732",
       "date": "2026-12-25"
@@ -1267,10 +1183,6 @@
     },
     "tools/ansible/role-test/test-register.sh": {
       "sha": "8117fdf801f6ead3b08cefcc80cc9a26be6968c5",
-      "date": "2026-12-25"
-    },
-    "tools/ansible/role-test/test-validate.sh": {
-      "sha": "c57743fb42a9d704465fdae7b0c535b9b942db4a",
       "date": "2026-12-25"
     },
     "tools/ansible/role-test/write-bootstrap-vars.py": {
@@ -1337,10 +1249,6 @@
       "sha": "fce1ae3c99096a8a4a30741ec93e75d070a02319",
       "date": "2026-12-25"
     },
-    "tools/demo/probe-runner.sh": {
-      "sha": "96b4882cf9ab142196352c48de12547b1737a0a4",
-      "date": "2026-12-24"
-    },
     "tools/demo/redact-artifacts.sh": {
       "sha": "78f56099919a462cf1437f721aa2691f475bbc70",
       "date": "2026-12-24"
@@ -1367,10 +1275,6 @@
     },
     "tools/direct-qemu/lane-down.sh": {
       "sha": "0cc437aa1a7731ccae2be073477437acf10b7470",
-      "date": "2026-12-25"
-    },
-    "tools/direct-qemu/lane-up.sh": {
-      "sha": "40f4d4d893a1ffedd682b0cce549b53f5c414368",
       "date": "2026-12-25"
     },
     "tools/direct-qemu/mock-grpc-server.py": {
@@ -1417,21 +1321,9 @@
       "sha": "c29f535fd4e6c659a7b9a1656eeaab59465d992e",
       "date": "2026-12-24"
     },
-    "tools/direct-qemu/start-kerbside.sh": {
-      "sha": "078cc2e6a0d807107d1154cb795d77bf212218c7",
-      "date": "2026-12-25"
-    },
     "tools/direct-qemu/start-qemu.sh": {
       "sha": "0d24d6af793794add41ad833b960ae9214d87c73",
       "date": "2026-12-24"
-    },
-    "tools/direct-qemu/start-rust-proxy.sh": {
-      "sha": "b9d577a09c66a57507ac11e0231edddd5857275c",
-      "date": "2026-12-25"
-    },
-    "tools/direct-qemu/verify-rust-proxy.sh": {
-      "sha": "baed545e6967d8436016c85940e7440373afd490",
-      "date": "2026-12-25"
     },
     "tools/direct-qemu/verify-terminate-live.sh": {
       "sha": "ad344ca4713fbee4c2139b3504ed1ae3ca88ab6e",
@@ -1525,10 +1417,6 @@
       "sha": "28613099b9663bdb439cad0c995d141901ff09d3",
       "date": "2026-12-25"
     },
-    "tools/ovirt-e2e/README.md": {
-      "sha": "eac8862614d9bec2dbc382e1188d44a4f95ce7f9",
-      "date": "2026-12-25"
-    },
     "tools/ovirt-e2e/create-ovirt-vnc-vm.py": {
       "sha": "2c02d1975f1bced63723b9d670a73e934d0a663a",
       "date": "2026-12-25"
@@ -1572,10 +1460,6 @@
     "tools/pin-indirect-dependencies.sh": {
       "sha": "241b462c281d6e33fa1d4023d15762a95d69112a",
       "date": "2026-08-06"
-    },
-    "tools/proxmox-e2e/README.md": {
-      "sha": "980b576eb2ad63b4f8ffff199aad8c08802e3b5b",
-      "date": "2026-12-24"
     },
     "tools/proxmox-e2e/account_commands.py": {
       "sha": "3d5385e1d7888e8a2a35c2606035b206e515cf8e",
@@ -1681,10 +1565,6 @@
       "sha": "fcadd30b9cea7aec8c747c7f43ef1864bc01bbef",
       "date": "2026-12-25"
     },
-    "tools/sf-e2e/README.md": {
-      "sha": "abb030fc4ffd4e3d4a1e003d0d20f68d783c1664",
-      "date": "2026-12-24"
-    },
     "tools/sf-e2e/build-wheels.sh": {
       "sha": "aa63073cdb535d5824eaeba86c19ed92f9116124",
       "date": "2026-12-25"
@@ -1729,10 +1609,6 @@
       "sha": "e1db7b27f66a213ae9082850ddbfdddb37a55b71",
       "date": "2026-12-24"
     },
-    "tools/shaped-link/capture-quality.py": {
-      "sha": "547fb1fc658f7a139d6d888235caf865f0a8473b",
-      "date": "2026-12-24"
-    },
     "tools/shaped-link/guest/keydraw.c": {
       "sha": "965fb73c677049ede52ab32558efbfd65947da3f",
       "date": "2026-12-24"
@@ -1749,17 +1625,9 @@
       "sha": "38fc4146bbfff7ef282452098055502ac055fc0c",
       "date": "2026-12-24"
     },
-    "tools/shaped-link/run-matrix.sh": {
-      "sha": "8815904436b10f847daa5d2da8aea29ee63131bd",
-      "date": "2026-12-24"
-    },
     "tools/shaped-link/ryll-surface-drawn-rect.patch": {
       "sha": "8eda7d5376c022fe7003cf276e5c58715edfb51e",
       "date": "2026-12-25"
-    },
-    "tools/shaped-link/summarise.py": {
-      "sha": "8b2bccdfb120539823b07c4b1a2710a8428e41bd",
-      "date": "2026-12-24"
     },
     "tools/shaped-link/test_quality.py": {
       "sha": "1124971756dc366389f7b275f102fa0af85da8fe",
