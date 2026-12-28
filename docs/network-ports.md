@@ -20,8 +20,9 @@ give gunicorn. 13002 is the value used by the demo, the CI lanes and
 the examples in these docs. Put TLS in front of it in production (see
 [installation.md](installation.md#what-a-running-kerbside-needs)).
 
-These two defaults were the other way around in releases up to and
-including 0.10.0, which put TLS on 5900 and the redirect on 5901. A
+These two defaults were the other way around in releases before the
+one carrying this change, which put TLS on 5900 and the redirect on
+5901 (see [Upgrading past the SPICE port swap](installation.md#upgrading-past-the-spice-port-swap)). A
 deployment that wants the old numbering back sets `VDI_SECURE_PORT`
 and `PUBLIC_SECURE_PORT` to 5900 and both insecure settings to 5901;
 nothing else has to change, because every `.vv` names whichever pair
