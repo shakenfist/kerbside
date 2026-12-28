@@ -359,6 +359,17 @@ copy lives in shakenfist/development at
   a marker whose reason is only brevity or convenience, is a finding.
 <!-- shared-block-end -->
 
+!!! note "In this project"
+    The tree predates this block and already holds embedded
+    programs: Python in shell heredocs under `tools/` (`sf-e2e`,
+    `ovirt-e2e`, `proxmox-e2e`, `kolla-e2e`, `direct-qemu`, `demo`,
+    `wave0-scan.sh`) and `python3 -c` strings in `tools/` and
+    `demo/` (`gitleaks-scan.sh`, `ci/check-required-checks.sh`,
+    `get-console.sh`, `entrypoint.sh`). Those are backlog, not
+    findings against whichever branch next touches the file. A site
+    the diff adds, or an embedded program the diff changes, needs
+    the `audit-ok` marker or a move into a file of its own.
+
 <!-- shared-block: source-file-size v3 -->
 Source file size (shared block; do not edit -- the canonical
 copy lives in shakenfist/development at
