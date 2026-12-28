@@ -106,8 +106,8 @@ kerbside_source_build_packages:
 kerbside_api_address: "0.0.0.0"
 kerbside_api_port: 13002
 kerbside_api_workers: 2
-kerbside_vdi_secure_port: 5900
-kerbside_vdi_insecure_port: 5901
+kerbside_vdi_secure_port: 5901
+kerbside_vdi_insecure_port: 5900
 kerbside_metrics_port: 13003
 kerbside_reserved_ports: []
 

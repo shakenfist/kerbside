@@ -201,7 +201,7 @@ case_5_ports() {
     validate_fails 'Two Kerbside ports on localhost are equal' \
         "$(write_vars equal-ports '{"kerbside_metrics_port": 5900}')"
     assert_validate_refused
-    assert_output_has 'kerbside_vdi_secure_port=5900'
+    assert_output_has 'kerbside_vdi_insecure_port=5900'
 }
 
 case_6_partial_overrides() {

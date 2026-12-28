@@ -23,7 +23,7 @@ graph TD
     hv["Hypervisors<br/>(Shaken Fist, OpenStack,<br/>oVirt, static)"]
 
     browser -->|"HTTP(S) :13002<br/>(gunicorn --bind)"| kerbside
-    client -->|"TLS :5900 (all sessions)<br/>plaintext :5901<br/>(NEED_SECURED only)"| proxy
+    client -->|"TLS :5901 (all sessions)<br/>plaintext :5900<br/>(NEED_SECURED only)"| proxy
     prom -->|"HTTP :13003<br/>(loopback)"| proxy
     kerbside <-->|"SQL :3306"| db
     kerbside -->|"discovery, token<br/>validation"| clouds
@@ -99,7 +99,7 @@ connection). Rather than accessing the database directly, it consults the
 control-plane gRPC service (component 2) over the unix socket for
 authorization and channel/audit bookkeeping, and it reuses the ryll
 `shakenfist-spice-protocol` crate for the SPICE wire format. It binds the
-secure (5900) and insecure (5901) VDI ports — the insecure port issues a
+secure (5901) and insecure (5900) VDI ports — the insecure port issues a
 `need_secured` redirect to TLS and relays nothing — and exposes its own Prometheus `/metrics`
 endpoint on `--metrics-address` (default loopback, config
 `PROMETHEUS_METRICS_ADDRESS`) rather than the public VDI address, since the

@@ -233,7 +233,7 @@ def ack_stats(rep_dirs, rate_mbit):
         stalled = (ack_series(b, 'stalled_seconds_total')
                    - ack_series(a, 'stalled_seconds_total'))
         socks = parse_ss(os.path.join(d, 'ss.txt'), s0, s1)
-        client = {k: v for k, v in socks.items() if k[0].endswith(':5900')}
+        client = {k: v for k, v in socks.items() if k[0].endswith(':5901')}
         size = rtt = float('nan')
         if client:
             disp = max(client.values(), key=lambda x: x[-1]['bytes_acked'])
@@ -478,7 +478,7 @@ def case_stats(rep_dirs):
         if m0 is not None and m1 is not None:
             relayed.append((m1 - m0) * 8 / (t1 - t0) / 1e6)
         socks = parse_ss(os.path.join(d, 'ss.txt'), t0, t1)
-        client = {k: v for k, v in socks.items() if k[0].endswith(':5900')}
+        client = {k: v for k, v in socks.items() if k[0].endswith(':5901')}
         backend = {k: v for k, v in socks.items() if k[1].endswith(':5910')}
         qemu = {k: v for k, v in socks.items() if k[0].endswith(':5910')}
         if client:

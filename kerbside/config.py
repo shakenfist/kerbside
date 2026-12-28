@@ -178,7 +178,7 @@ class Config(BaseSettings):
             'base of the exchange URL, so set it explicitly when the public '
             'URL differs in scheme, port, or path.'))
     PUBLIC_SECURE_PORT: int = Field(
-        5900,
+        5901,
         description=(
             'Port secure connections should connect to on the PUBLIC_FQDN. This '
             'can be different from VDI_SECURE_PORT if there is a load balancing '
@@ -186,7 +186,7 @@ class Config(BaseSettings):
         )
     )
     PUBLIC_INSECURE_PORT: int = Field(
-        5901,
+        5900,
         description=(
             'Port insecure connections should connect to on the PUBLIC_FQDN. This '
             'can be different from VDI_INSECURE_PORT if there is a load balancing '
@@ -201,17 +201,19 @@ class Config(BaseSettings):
         '0.0.0.0',
         description='The IPv4 address to bind the SPICE proxy to.')
     VDI_SECURE_PORT: int = Field(
-        5900,
+        5901,
         description=(
             'Port to bind to for secure SPICE connections on the node '
-            'running Kerbside'
+            'running Kerbside. The default follows qemu and spice-server, '
+            'which put plaintext SPICE on 5900 and TLS on 5901'
         )
     )
     VDI_INSECURE_PORT: int = Field(
-        5901,
+        5900,
         description=(
             'Port to bind to for insecure SPICE connections on the node '
-            'running Kerbside'
+            'running Kerbside. Only the NEED_SECURED redirect is served '
+            'here; see docs/network-ports.md'
         )
     )
 

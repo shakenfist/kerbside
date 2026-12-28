@@ -16,8 +16,8 @@ def _fake_config(verbose=False, notsent_lowat=None, backend_rcvbuf=None,
     """A stand-in for the pydantic config carrying just the launch fields."""
     return types.SimpleNamespace(
         VDI_ADDRESS='0.0.0.0',
-        VDI_SECURE_PORT=5900,
-        VDI_INSECURE_PORT=5901,
+        VDI_SECURE_PORT=5901,
+        VDI_INSECURE_PORT=5900,
         PROXY_HOST_CERT_PATH='/etc/pki/CA/certs/proxy.pem',
         PROXY_HOST_CERT_KEY_PATH='/etc/pki/CA/certs/proxy-key.pem',
         CACERT_PATH='/etc/pki/CA/ca-cert.pem',
@@ -38,8 +38,8 @@ class BuildProxyArgvTestCase(testtools.TestCase):
         self.assertEqual([
             '/bin/kerbside-proxy',
             '--vdi-address', '0.0.0.0',
-            '--secure-port', '5900',
-            '--insecure-port', '5901',
+            '--secure-port', '5901',
+            '--insecure-port', '5900',
             '--cert', '/etc/pki/CA/certs/proxy.pem',
             '--cert-key', '/etc/pki/CA/certs/proxy-key.pem',
             '--cacert', '/etc/pki/CA/ca-cert.pem',

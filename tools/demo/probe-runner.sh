@@ -97,8 +97,8 @@ if ! LISTENERS="$(list_listeners)"; then
     echo "  being free; if the stack fails to bind, start here."
 else
     for port in "${KERBSIDE_DEMO_HOST_API_PORT:-13002}" \
-                "${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5900}" \
-                "${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5901}"; do
+                "${KERBSIDE_DEMO_HOST_SPICE_TLS_PORT:-5901}" \
+                "${KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT:-5900}"; do
         HOLDER="$(echo "${LISTENERS}" \
             | awk -v p=":${port}\$" '$4 ~ p {print; exit}')"
         if [ -n "${HOLDER}" ]; then

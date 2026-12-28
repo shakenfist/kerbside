@@ -158,8 +158,8 @@ jobs:
       # container port is meant: inside the container the proxy still
       # binds 5900/5901 and gunicorn 13002, whatever these say.
       KERBSIDE_DEMO_HOST_API_PORT: '23002'
-      KERBSIDE_DEMO_HOST_SPICE_TLS_PORT: '15900'
-      KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT: '15901'
+      KERBSIDE_DEMO_HOST_SPICE_TLS_PORT: '15901'
+      KERBSIDE_DEMO_HOST_SPICE_PLAIN_PORT: '15900'
 
       # The one place the mode is decided, read by the pair-proxy step's
       # guard below and inherited by tools/demo/lane-up.sh.

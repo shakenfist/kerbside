@@ -72,7 +72,7 @@ export KERBSIDE_SQL_URL='mysql://kerbside:kerbside@127.0.0.1/kerbside'
 export KERBSIDE_PROMETHEUS_METRICS_PORT='13009'
 # Proxy .vv configuration: point ryll at localhost on the standard SPICE ports.
 # PUBLIC_FQDN is the host ryll will connect to; PUBLIC_SECURE_PORT and
-# PUBLIC_INSECURE_PORT default to 5900/5901 and do not need to be overridden.
+# PUBLIC_INSECURE_PORT default to 5901/5900 and do not need to be overridden.
 export KERBSIDE_PUBLIC_FQDN='127.0.0.1'
 # PROXY_HOST_SUBJECT must match the CN/subject of proxy-cert.pem as generated
 # by generate-tls.sh (subj '/C=US/O=Kerbside CI/CN=kerbside-ci').
@@ -176,12 +176,12 @@ echo "[start-kerbside] kerbside REST API up on port ${API_PORT}"
 # ── Wait for the SPICE proxy to accept connections ────────────────────────────
 #
 # The proxy endpoint (/console/proxy/...) generates a .vv that points ryll
-# at the SPICE proxy on VDI_SECURE_PORT (default 5900) and
-# VDI_INSECURE_PORT (default 5901).  Poll VDI_INSECURE_PORT (5901) so that
+# at the SPICE proxy on VDI_SECURE_PORT (default 5901) and
+# VDI_INSECURE_PORT (default 5900).  Poll VDI_INSECURE_PORT (5900) so that
 # we know the proxy listener is up before lane-up.sh fetches the .vv and
 # hands it to ryll.
 #
-SPICE_PROXY_PORT="${KERBSIDE_VDI_INSECURE_PORT:-5901}"
+SPICE_PROXY_PORT="${KERBSIDE_VDI_INSECURE_PORT:-5900}"
 echo "[start-kerbside] Waiting for SPICE proxy on port ${SPICE_PROXY_PORT}..."
 rc=0
 wait_for_port "${SPICE_PROXY_PORT}" 30 "${DAEMON_PID}" || rc=$?

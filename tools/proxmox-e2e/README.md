@@ -36,7 +36,7 @@ thing.
 ```mermaid
 flowchart TD
     ryll["ryll --headless<br/>(a second displaces the first)"]
-    proxy["kerbside proxy (on the runner)<br/>127.0.0.1:5901 (plaintext)<br/>127.0.0.1:5900 (TLS, proxy CA)"]
+    proxy["kerbside proxy (on the runner)<br/>127.0.0.1:5900 (plaintext)<br/>127.0.0.1:5901 (TLS, proxy CA)"]
     api["PVE API, node_fqdn:8006<br/>POST spiceproxy with the documented token,<br/>once per session"]
     spiceproxy["PVE spiceproxy, node_fqdn:3128<br/>HTTP CONNECT to the minted connect host"]
     qemu["qemu's SPICE TLS port on the node<br/>verified against the node's root CA,<br/>subject pinned to the node's pve-ssl.pem subject"]

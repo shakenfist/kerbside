@@ -154,7 +154,7 @@ docker compose exec -T kerbside bash -c '
 #
 # Hence two halves, over two ports that are not the same number. The
 # host half is the advertisement a viewer depends on; the handshake
-# runs in the container against 5900, because the publish moves only
+# runs in the container against 5901, because the publish moves only
 # the host side and the advertised port reaches nothing in there. It
 # checks the .vv's CA and expected subject, as remote-viewer does.
 # check_hostname is off because SPICE identifies a server by
@@ -163,13 +163,13 @@ docker compose exec -T kerbside bash -c '
 echo '[demo] Verifying the TLS leg...'
 # Ask docker what is published rather than reading the setting: compose
 # honours demo/.env and an override file, which this shell never sees.
-want_port="$(docker compose port kerbside 5900 | sed 's/.*://')"
+want_port="$(docker compose port kerbside 5901 | sed 's/.*://')"
 if [ -z "${want_port}" ]; then
-    echo '[demo] docker compose reports no published port for 5900.' >&2
+    echo '[demo] docker compose reports no published port for 5901.' >&2
     exit 1
 fi
 advertised_port="$(sed -n 's/^tls-port=//p' "${OUTPUT}" | tr -d '\r')"
-want_plain="$(docker compose port kerbside 5901 | sed 's/.*://')"
+want_plain="$(docker compose port kerbside 5900 | sed 's/.*://')"
 advertised_plain="$(sed -n 's/^port=//p' "${OUTPUT}" | tr -d '\r')"
 if [ "${advertised_port}" != "${want_port}" ] \
         || [ "${advertised_plain}" != "${want_plain}" ]; then
@@ -179,7 +179,7 @@ if [ "${advertised_port}" != "${want_port}" ] \
          "would be pointed at the wrong port on this host." >&2
     exit 1
 fi
-docker compose exec -T -e PROBE_PORT=5900 kerbside python3 -c '
+docker compose exec -T -e PROBE_PORT=5901 kerbside python3 -c '
 import os, re, socket, ssl, sys
 
 vv = sys.stdin.read()

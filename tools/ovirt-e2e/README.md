@@ -56,7 +56,7 @@ Different hosts, same port numbers.
 ```mermaid
 flowchart TD
     ryll["ryll --headless"]
-    proxy["kerbside proxy (on the runner)<br/>127.0.0.1:5901 (plaintext)<br/>127.0.0.1:5900 (TLS, proxy CA)"]
+    proxy["kerbside proxy (on the runner)<br/>127.0.0.1:5900 (plaintext)<br/>127.0.0.1:5901 (TLS, proxy CA)"]
     plain["hypervisor 10.0.2.2:5900"]
     secure["hypervisor 10.0.2.2:5901<br/>TLS: verified against the engine CA,<br/>subject pinned to O=local,CN=ovirt.local"]
     qemu["qemu on the oVirt host<br/>authenticated with a fresh<br/>engine-issued graphics-console ticket"]
