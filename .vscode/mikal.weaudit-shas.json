@@ -845,10 +845,6 @@
       "sha": "f429ed372ce58e5fbfd930a0897f6895ab277675",
       "date": "2026-12-24"
     },
-    "kerbside/tests/unit/tools/test_plan_range.py": {
-      "sha": "befa83e1aa186193fd90191be55532e6015d55ab",
-      "date": "2026-12-25"
-    },
     "kerbside/tests/unit/tools/test_proxmox_e2e_tools.py": {
       "sha": "e60b4fe42cf7f8a64c3c5bc758e609da133c8231",
       "date": "2026-12-24"
@@ -1185,10 +1181,6 @@
       "sha": "d1186e8bd87d22be22c01f750b5ca315cc579317",
       "date": "2026-12-25"
     },
-    "tools/audit/plan-range.sh": {
-      "sha": "0fcb19b2c1aaa76e3677d44458f663a80854ab51",
-      "date": "2026-12-24"
-    },
     "tools/audit/wave1.sh": {
       "sha": "6020e3ddf6870c2dfcdc35de9acca13707a88f4e",
       "date": "2026-12-25"
@@ -1363,10 +1355,6 @@
     },
     "tools/lib/ssh.sh": {
       "sha": "12efa473a3c37625cf53af1a76425a0b26d5385e",
-      "date": "2026-12-25"
-    },
-    "tools/lint/check-backend-tls-claims.py": {
-      "sha": "dd4b9d09d731f8d125521b7d94c0886891d30c88",
       "date": "2026-12-25"
     },
     "tools/lint/mutate-backend-tls-claims.py": {

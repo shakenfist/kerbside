@@ -952,10 +952,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/audit/plan-range.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/demo/install-docker.sh",
       "author": "mikal"
     },
@@ -1208,10 +1204,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/audit",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ci/check-bound-runners.py",
       "author": "mikal"
     },
@@ -1293,10 +1285,6 @@
     },
     {
       "path": "tools/lib",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/lint/check-backend-tls-claims.py",
       "author": "mikal"
     },
     {
@@ -1537,10 +1525,6 @@
     },
     {
       "path": "kerbside/tests/unit/tools/test_nightly_watchdog.py",
-      "author": "mikal"
-    },
-    {
-      "path": "kerbside/tests/unit/tools/test_plan_range.py",
       "author": "mikal"
     },
     {
