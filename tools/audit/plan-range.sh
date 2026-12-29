@@ -14,12 +14,12 @@
 # parent to the last. A plan's work is what its merges landed, and the
 # span between them is not that: it also holds every other commit that
 # touched a file the plan touched, and the path set cannot exclude
-# those, because they are changes to the very paths it scopes to. The
-# audit of PLAN-use-case-docs.md credited the plan with 991 added
-# Python lines against the 758 its merges landed, 233 of them issue
-# #132's secret-redaction tests, which three judgment agents then
-# reviewed as the plan's own work. "$sha^1..$sha" is exactly what one
-# merge landed, so the union over the merges is exactly the plan's.
+# those, because they are changes to the very paths it scopes to. One
+# plan's audit was credited with 991 added Python lines against the
+# 758 its merges landed, 233 of them issue #132's secret-redaction
+# tests, which three judgment agents then reviewed as that plan's own
+# work (#491). "$sha^1..$sha" is exactly what one merge landed, so the
+# union over the merges is exactly the plan's.
 #
 # Prints exactly two lines to stdout, each an `export` statement, so
 # the caller can do:
