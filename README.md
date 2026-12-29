@@ -49,6 +49,7 @@ directory:
 - [Proxy Architecture](https://github.com/shakenfist/kerbside/blob/develop/docs/proxy-architecture.md) - Internal proxy design, state machine, and firewall
 - [Database Schema](https://github.com/shakenfist/kerbside/blob/develop/docs/schema.md) - Tables, columns, and relationships
 - [SPICE Protocol Documentation](https://github.com/shakenfist/kerbside/blob/develop/docs/index.md#spice-protocol-documentation) - Protocol fundamentals, link handshake, per-channel message formats, compression, capabilities, USB redirection, and the VD agent protocol (under `docs/spice/`)
+- [Reading Guide](https://github.com/shakenfist/kerbside/blob/develop/docs/reading-guide.md) - An order to read the code in, from the daemon's entry point through to the Rust proxy, and what to look at in each file
 - [Development](https://github.com/shakenfist/kerbside/blob/develop/docs/development.md) - Migrations, building and packaging the Rust proxy, dependency pinning, review tracking, source file size, vendored web assets, and debugging
 - [Testing](https://github.com/shakenfist/kerbside/blob/develop/docs/testing.md) - Running the test suite, CI tiers and lane mechanics, Ryll harnesses, the oVirt console probe, Tempest, and load-test images
 - [Releasing](https://github.com/shakenfist/kerbside/blob/develop/docs/releasing.md) - Cutting a release, dev releases, and the PyPI, Galaxy and GitHub setup behind them
