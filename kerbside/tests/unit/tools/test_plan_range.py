@@ -135,8 +135,8 @@ class PlanRangeTestCase(testtools.TestCase):
         inside the span between the plan's first and last merge, and
         path scoping cannot exclude it, because it is a change to the
         path being scoped to. Auditing it credits the plan with work it
-        did not do, which happened: PLAN-use-case-docs.md's audit read
-        991 added Python lines against the 758 its merges landed.
+        did not do, which happened: one plan's audit read 991 added
+        Python lines against the 758 its merges landed (#491).
         """
         exports = self.exports(self.run_script(self.first, self.last))
 

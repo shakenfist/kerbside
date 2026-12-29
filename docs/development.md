@@ -156,6 +156,72 @@ Section labels are the directory name title-cased (`spice/` shows
 as "Spice"), and a directory's pages are always listed before its
 subdirectories. Neither can be overridden from this repository yet.
 
+## Use-case pages
+
+`docs/use-cases/` holds one page per cloud or topology, answering
+"is this for me?" rather than "what are the config keys?". They are
+indexed under their own *Use Cases* heading in
+[index.md](index.md#use-cases), listed before the operator
+documentation, because a prospective operator reads the first
+question before the second. They live in a subdirectory rather than
+flat in `docs/` because seven of them flat would bury the reference
+material.
+
+Every page carries the same six `##` headings, byte-identical and in
+the same order: Value proposition, How it works, How to set it up,
+User interaction model, Status and limitations, See also. `ovirt.md`
+is the one to copy, and a new page is checked against it with
+
+```shell
+diff <(grep '^## ' docs/use-cases/ovirt.md) \
+     <(grep '^## ' docs/use-cases/<new>.md)
+```
+
+Prose wraps at 64 columns, narrower than the rest of `docs/`, and
+*How it works* opens with a mermaid `flowchart TD`. Let a section
+that is genuinely short be short -- *How to set it up* for a
+topology page is a `sources.yaml` with more than one entry in it,
+which is a paragraph and not a procedure. Padding it to match the
+cloud pages is worse than the asymmetry.
+
+**Status and limitations is a table of what is *not* proven**, with
+the columns `Limitation | Detail` and one row per claim. Not a prose
+paragraph: a row either still applies or gets deleted, where a
+paragraph rots quietly. Each detail says why it is a limitation and
+cites the file or lane that makes it one, and the first row is the
+most serious rather than the most recently discovered.
+
+**The page owns the argument; the reference page owns the options.**
+[console-sources.md](console-sources.md) documents every source
+option and field, and a use-case page that restates one creates two
+copies of a security-relevant description that disagree within a
+release. So the page states the shape of the flow and what it means
+for where trust sits, then links the reference section for the
+per-option and per-failure-mode detail. Where the framing itself is
+on the reference page, it *moves* rather than being written twice.
+
+That rule has one trap, and it has been fallen into: **declining to
+describe a mechanism is not licence to deny it exists.** A page
+written not to restate the Shaken Fist token exchange said instead
+that the verification path does not call Shaken Fist, which the
+signing-key rotation refetch in `kerbside/sf_token.py` makes false,
+and the false sentence was load-bearing for both the availability
+argument and the offline-verification security property. Where an
+exception is material, name that it exists and link to it.
+
+**A gap is recorded as a limitation, never as a recommendation.**
+Where Kerbside does not solve something -- per-office placement
+against OpenStack needs the user routed to their local instance, and
+nothing here does that -- the page says so in the limitations table
+and stops. Proposing DNS geo-routing or a load balancer Kerbside has
+never been tested with is how a use-case page turns into untested
+advice. "Not solved here" is the honest answer and the one that does
+not rot.
+
+Any sentence about the Kerbside-to-hypervisor leg is guarded: see
+"Documentation checks" in [testing.md](testing.md) before writing
+one.
+
 ## Review tracking
 
 Kerbside receives periodic whole-file human review in addition to the

@@ -35,10 +35,10 @@ so the word would exempt the whole page. Such a page states the real
 condition in the existing vocabulary instead: a tunnel `without` a
 subject is refused, and a VM is reached `only` through the proxy.
 
-Five consecutive phases of PLAN-use-case-docs.md stated that leg more
-strongly than the code supports, and three of the five were caught by
-review rather than by writing. This is the tripwire for the sixth. It
-is not a proof that the prose is right.
+Five consecutive phases of the use-case documentation work stated that
+leg more strongly than the code supports, and three of the five were
+caught by review rather than by writing. This is the tripwire for the
+sixth. It is not a proof that the prose is right.
 
 The limit, concretely. It works on blocks -- a bullet, a paragraph or
 a table row -- and a block naming its condition anywhere satisfies it,
@@ -159,15 +159,15 @@ SENTENCE_END = re.compile(r'(?<=[.!?])\s+')
 # oVirt row claiming "host-subject pinned TLS to the hypervisor" two
 # lines from the page where that claim had just been qualified).
 #
-# Deliberately not every file under docs/. That was tried, and the
-# other seventeen produce six hits of which one is a real claim: a
-# filename (verify-terminate-live.sh) matches the crypto vocabulary, a
-# task being "pinned forever" matches the pinning vocabulary, and a
-# list of Target fields matches both. Silencing five false positives by
+# Deliberately not every file under docs/. That was tried: 6 hits over
+# 17 extra files when this was written, 18 over 31 on 2026-12-29, and
+# almost all false -- a filename (verify-terminate-live.sh) matches
+# the crypto vocabulary, a task "pinned forever" matches the pinning
+# vocabulary, a list of Target fields matches both. Silencing that by
 # tuning the regexes is how a guard stops catching anything, which is
-# the failure this check already exists to prevent. The one real hit,
-# docs/proxy-architecture.md:62 on the Shaken Fist scrape-time subject,
-# is tracked as issue #472 rather than left to a plan section.
+# the failure this check already exists to prevent. Its one real hit,
+# docs/proxy-architecture.md:62 on the Shaken Fist scrape-time
+# subject, was fixed as issue #472.
 #
 # The deployment pages under docs/deployment/ are in scope because they
 # describe TLS material, which is where an unconditional backend-TLS

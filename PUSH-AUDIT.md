@@ -103,11 +103,11 @@ contiguous span from the first merge to the last is not a
 plan's work**: it also holds every other commit that
 touched a file the plan touched, and `AUDIT_PATHS` cannot
 exclude those, because they are changes to the paths it
-scopes to. `PLAN-use-case-docs.md`'s audit read 991 added
-Python lines against the 758 its merges landed, 233 of them
-another change's tests, which three judgment agents then
-reviewed as the plan's own work (#491). Do not replace the
-list with a span to make a range tidier.
+scopes to. One plan's audit read 991 added Python lines
+against the 758 its merges landed, 233 of them another
+change's tests, which three judgment agents then reviewed as
+that plan's own work (#491). Do not replace the list with a
+span to make a range tidier.
 
 Give the merge SHAs oldest-first, so the ranges are
 audited and reported in landing order. The script rejects
