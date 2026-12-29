@@ -1716,10 +1716,6 @@
       "author": "mikal"
     },
     {
-      "path": "docs/releasing.md",
-      "author": "mikal"
-    },
-    {
       "path": "docs/schema.md",
       "author": "mikal"
     },
@@ -1729,10 +1725,6 @@
     },
     {
       "path": ".github/workflows/dev-proxy-wheel.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/release.yml",
       "author": "mikal"
     },
     {

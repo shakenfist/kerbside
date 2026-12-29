@@ -77,10 +77,6 @@
       "sha": "68328c1232b4e49142b09fd293dff63e738e7d5e",
       "date": "2026-12-25"
     },
-    ".github/workflows/release.yml": {
-      "sha": "2978953f511b4a63093df5da8c89895ffff430cc",
-      "date": "2026-12-25"
-    },
     ".github/workflows/rust.yml": {
       "sha": "e24300fadbcce583b7057d620b7217dca89bca08",
       "date": "2026-12-25"
@@ -328,10 +324,6 @@
     "docs/performance/transcoding-switching.md": {
       "sha": "571799aea284cc84104d3cbd2993eaf51b8ebe5c",
       "date": "2026-12-23"
-    },
-    "docs/releasing.md": {
-      "sha": "8f64912c4d64dc410ade0ca9c87492468ace8091",
-      "date": "2026-12-25"
     },
     "docs/schema.md": {
       "sha": "a7d1d2cd4ae1cb8250603c7cad2e1162c5b0ceaf",
