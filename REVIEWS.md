@@ -45,7 +45,6 @@ for how this works, including how to verify the attestations.
 | .stestr.conf | mikal | 2026-09-26 | 6c68d8e253a3 | - |
 | MANIFEST.in | mikal | 2026-12-25 | 042a6e2f139f | - |
 | MERGE-TEMPLATE.md | mikal | 2026-12-25 | 31956c72656e | - |
-| PLAN-TEMPLATE.md | mikal | 2026-12-25 | a747d4dad8f7 | - |
 | REVIEW-STATE-TEMPLATE.md | mikal | 2026-12-25 | 51f5d9b55c0d | - |
 | SECURITY.md | mikal | 2026-12-25 | b92a61a97bcd | - |
 | alembic.ini | mikal | 2026-09-26 | 0f1d2d9085e5 | - |
@@ -426,5 +425,6 @@ for how this works, including how to verify the attestations.
 | tools/shaped-link/ryll-surface-drawn-rect.patch | mikal | 2026-12-25 | 8eda7d5376c0 | - |
 | tools/shaped-link/test_quality.py | mikal | 2026-12-24 | 1124971756dc | - |
 | tools/source-size-exclude | mikal | 2026-12-25 | 2d39aba00cb7 | - |
+| tools/source-size-ratchet.py | mikal | 2026-12-29 | 815fb268f3f2 | development@d93cabb24b19 |
 | tools/wave0-scan.sh | mikal | 2026-12-25 | b737d40e50ba | - |
 | tox.ini | mikal | 2026-12-25 | 43dd276bda87 | - |

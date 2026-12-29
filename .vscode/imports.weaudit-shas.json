@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "files": {
+    "tools/source-size-ratchet.py": {
+      "sha": "815fb268f3f20db5e8430d9436fb91906861e3d9",
+      "date": "2026-12-29",
+      "imported": {
+        "repo": "shakenfist/development",
+        "reviewer": "mikal",
+        "path": "templates/source-size-ratchet/source-size-ratchet.py",
+        "commit": "d93cabb24b1977910605ae1c1f0d00eed7b5f97a",
+        "verified": true
+      }
+    }
+  }
+}
