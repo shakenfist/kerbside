@@ -97,6 +97,66 @@ from percent-encoding `@`, `/`, `#` or `!` in a database password -- is
 escaped for Alembic automatically. No special handling is needed in the
 configuration.
 
+## Common development tasks
+
+These are the paths through the code that get walked most often.
+Database migrations have their own section above, and the Rust proxy
+its own below.
+
+### Adding a new source type
+
+1. Create a new file in `kerbside/sources/`.
+2. Inherit from `BaseSource` (see `kerbside/sources/base.py`).
+3. Implement `__call__()` to yield console entries.
+4. Register the type in `kerbside/sources/__init__.py`'s
+   `driver_class()`. The scrape loop and both minting paths look
+   drivers up there, so a class that is not added is never
+   instantiated -- and nothing else reports its absence.
+5. If the platform issues per-session SPICE tickets, set
+   `MINTS_TICKETS = True` and implement `mint_console_ticket()`. See
+   `kerbside/sources/base.py` and
+   [proxy-architecture.md](proxy-architecture.md#minting-a-backend-ticket-during-authorization).
+
+Document the new `type:` and its options in
+[console-sources.md](console-sources.md), which is the reference an
+operator reads. The `add-source-type` Claude skill walks the whole
+workflow.
+
+### Adding a new API endpoint
+
+1. Create a Flask-RESTful Resource class in `kerbside/api.py`.
+2. Add the route in the `api.add_resource()` section.
+3. Decorate authenticated endpoints with `@jwt_required()`.
+4. Return both HTML and JSON responses where appropriate.
+
+### Changing the gRPC contract
+
+The `KerbsideProxy` control-plane service is defined in
+`kerbside/rpc/kerbside.proto`. The generated Python stubs are
+committed alongside it, so after editing the proto regenerate them:
+
+```bash
+tox -egenprotos   # tools/dev/gen-protos.sh: grpc_tools.protoc + import fixups
+```
+
+Implement handlers in `kerbside/rpc/servicer.py`; the server is hosted
+over a unix socket by `kerbside/rpc/server.py`, started from
+`daemon_run`. Keep the runtime pair (`grpcio`, `protobuf`) and the
+generator pair (`grpcio-tools`, `mypy-protobuf`) pinned in lockstep, or
+regeneration stops being deterministic -- the Rust side has the same
+rule for its own generator, under "Building the Rust proxy" below. A
+proto change also moves the contract hash, which means the daemon and
+the proxy are upgraded together.
+
+### Modifying SPICE protocol handling
+
+SPICE wire-format parsing lives in the Rust proxy, which reuses ryll's
+`shakenfist-spice-protocol` crate (an exact crates.io pin in
+`Cargo.toml`); the L1 firewall grammar is in
+`rust/kerbside-proxy/src/allowlist.rs`. The protocol reference is under
+[spice/](spice/protocol-overview.md), and the external source of truth
+is <https://www.spice-space.org/spice-protocol.html>.
+
 ## Diagrams in the documentation
 
 Diagrams in `docs/` are [mermaid](https://mermaid.js.org/) fenced

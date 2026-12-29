@@ -153,55 +153,35 @@ on relaying a session the API has terminated, and nothing else about it
 looks different. The design, and the simpler ones it replaced, are in
 [Session termination](docs/proxy-architecture.md#session-termination-dropping-in-flight-connections).
 
-**Graceful drain on shutdown.** On SIGTERM,
-`shutdown_signal` stops the proxy's listeners from accepting new
-connections, cancels every live session via the same `SessionRegistry`
-(`terminate_all`), then waits up to a 10-second deadline for the active
-connection count to reach zero before the process exits — sized below the
-daemon's 15-second SIGTERM-to-SIGKILL window so a supervised restart drains
-in-flight sessions rather than abruptly cutting them.
+**Graceful drain on shutdown.** On SIGTERM the proxy stops accepting,
+cancels every live session, and waits up to 10 seconds for the active
+connection count to reach zero -- deliberately inside the daemon's
+15-second SIGTERM-to-SIGKILL window above it, so a supervised restart
+drains rather than cuts. See
+[Graceful drain on shutdown](docs/proxy-architecture.md#graceful-drain-on-shutdown).
 
-The relay is inspection-first: every framed SPICE message is passed through
-a `Policy` (the `Policy`/`Verdict` seam) before being forwarded. That seam
-is a real, **enforcing** application-level SPICE firewall, on by default.
-`EnforcingPolicy` (`policy.rs`) consults:
+**The relay is inspection-first,** and that is the component's defining
+property: every framed SPICE message passes through a `Policy` before
+being forwarded, so the proxy is an enforcing application-level SPICE
+firewall and not a pipe. It checks message grammar per channel and
+direction against a compiled-in allowlist (L1) and resource limits --
+message sizes, throughput, idle reads (L0). Python owns and tunes the
+policy and the Rust proxy only enforces it: the policy arrives
+per-connection in the `AuthorizeConnection` reply rather than as a
+proxy flag, which is why a policy change needs no proxy restart. A
+warn-only mode forwards and logs what it would otherwise terminate, so
+a deployment can be validated against its real traffic first. Verdicts
+are a Prometheus metric and one audit event per connection, never one
+per message. The rules, why each is what it is, and what remains future
+work are in [The SPICE Firewall](docs/proxy-architecture.md#the-spice-firewall).
 
-- **L1 (message grammar)**: a compiled-in per-channel, per-direction
-  message-type allowlist (`allowlist.rs`), derived from the ryll
-  `shakenfist-spice-protocol` name tables unioned with the SPICE
-  common-base opcodes. A disallowed type on a modeled channel (main,
-  display, inputs, cursor, playback, and usbredir/port/webdav via the
-  spicevmc tables) terminates the session; record/smartcard/tunnel have no
-  modeled grammar, so the shipped default denies them at the channel gate;
-  they get observe-only handling instead of a type-based terminate only
-  when a deployment names them in `FIREWALL_PERMITTED_CHANNELS`.
-- **L0 (resource limits)**: per-(channel, direction) message-size caps
-  (tight on the inputs/cursor client directions, generous elsewhere, both
-  below the relay's unconditional 16 MiB absolute frame guard), a
-  rate/throughput ceiling (disabled by default), a 15-minute idle-read
-  timeout, and client-side TCP keepalive.
-
-**Two concurrency bounds, one either side of authorization.** Admission to
-the client handshake is bounded globally and per source address
-(`limits.rs`) and refuses over either bound, while the session cap is taken
-once the control plane has authorized the connection and queues instead.
-Splitting them keeps an unauthenticated peer from pinning the session cap by
-stalling, and makes the refusals countable. See
+**Two concurrency bounds, one either side of authorization.** Admission
+to the client handshake is bounded globally and per source address and
+refuses over either bound; the session cap is taken after the control
+plane authorizes and queues instead. Splitting them stops an
+unauthenticated peer pinning the session cap by stalling, and makes the
+refusals countable. See
 [what a connection may hold before it is authorized](docs/proxy-architecture.md#what-a-connection-may-hold-before-it-is-authorized).
-
-Policy is delivered per-connection over gRPC in the `AuthorizeConnection`
-reply (`FirewallPolicy`, in `kerbside.proto`): Python continues to own and
-tune policy (enforcement mode, permitted channels); the Rust proxy only
-enforces it. A channel type the policy does not permit is denied before relay.
-An `EnforcementMode::WarnOnly` mode downgrades every blocking verdict to
-forward-and-log (`action=observed` in both the metric and the audit
-summary) instead of terminating, so an operator can validate a
-deployment's real traffic against the firewall before switching it to the
-default `Enforce` mode. Verdicts are exported as the Prometheus metric
-`kerbside_proxy_firewall_verdicts_total{channel,direction,rule,action}` and
-coalesced into a single audit event per connection (never one per
-message). L2 body validation, session recording, and L3 rewriting remain
-future work.
 
 ### 4. API Layer (`api.py`)
 

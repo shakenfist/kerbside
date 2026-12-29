@@ -61,62 +61,12 @@ accumulated diff, not over the last phase alone;
 
 ## Common tasks
 
-### Adding a new source type
-
-1. Create a new file in `kerbside/sources/`
-2. Inherit from `BaseSource` (see `sources/base.py`)
-3. Implement `__call__()` to yield console entries
-4. Register the type in `kerbside/sources/__init__.py:driver_class()`
-   — the scrape loop and both minting paths look drivers up there, so
-   a class that is not added is never instantiated
-5. If the platform issues per-session SPICE tickets, set
-   `MINTS_TICKETS = True` and implement `mint_console_ticket()` (see
-   `sources/base.py` and `docs/proxy-architecture.md`)
-
-The `add-source-type` Claude skill walks the full workflow.
-
-### Adding a new API endpoint
-
-1. Create a Flask-RESTful Resource class in `api.py`
-2. Add the route in the `api.add_resource()` section
-3. Use `@jwt_required()` decorator for authenticated endpoints
-4. Return both HTML and JSON responses where appropriate
-
-### Adding database migrations
-
-```bash
-alembic revision -m "description_of_changes"
-# Edit the generated file in kerbside/migrations/versions/
-alembic upgrade head
-```
-
-The `add-database-migration` Claude skill covers the model and
-documentation updates that go with it.
-
-### Changing the gRPC contract
-
-The `KerbsideProxy` control-plane service is defined in
-`kerbside/rpc/kerbside.proto`. After editing it, regenerate the
-checked-in Python stubs (they are committed alongside the `.proto`):
-
-```bash
-tox -egenprotos   # runs tools/dev/gen-protos.sh (grpc_tools.protoc + import fixups)
-```
-
-Implement RPC handlers in `kerbside/rpc/servicer.py`; the server is
-hosted over a unix socket by `kerbside/rpc/server.py` (started from
-`daemon_run`). Keep `grpcio`/`protobuf` (runtime) and
-`grpcio-tools`/`mypy-protobuf` (tox genprotos deps) pinned in lockstep
-so regeneration is deterministic.
-
-### Modifying SPICE protocol handling
-
-SPICE wire-format parsing lives in the Rust proxy, which reuses the ryll
-`shakenfist-spice-protocol` crate (an exact crates.io pin in `Cargo.toml`);
-the L1 firewall grammar is in `rust/kerbside-proxy/src/allowlist.rs`.
-The protocol reference is under [`docs/spice/`](docs/spice/), and the
-external source of truth is
-https://www.spice-space.org/spice-protocol.html.
+The step-by-step paths -- adding a source type, adding an API
+endpoint, changing the gRPC contract, touching SPICE wire-format
+handling -- are "Common development tasks" in
+[`docs/development.md`](docs/development.md), beside the database
+migration and Rust proxy sections they lead into. Two of them have a
+Claude skill as well: `add-source-type` and `add-database-migration`.
 
 ## Things that will bite you
 
