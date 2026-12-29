@@ -29,6 +29,44 @@ issues, and confirms the push.
 gates moved from cargo to tox and the style greps made
 Python-flavoured. Run them, do not re-derive them.
 
+<!-- shared-block: audit-range-rule v1 -->
+Audit range (shared block; do not edit -- the canonical copy lives
+in shakenfist/development at
+`templates/shared-blocks/audit-range-rule.md`):
+
+- Fetch first. The default range runs from the remote-tracking
+  default branch to `HEAD`, with three dots. Never diff against a
+  local branch: a stale one silently adds other people's work to the
+  audit.
+- Write each command's range as
+  `"${AUDIT_RANGE:-origin/<default-branch>...HEAD}"`, with this
+  repository's default branch spelled out. A bare `$AUDIT_RANGE`
+  that is unset leaves `git diff` comparing the working tree with
+  the index, which is empty on a clean checkout, so every check
+  passes over nothing.
+- Work that has already landed is outside the default range. Audit
+  it from its recorded landings: `<sha>^1..<sha>` for a merge
+  commit, `<first>^..<last>` for commits that landed directly. Read
+  several landings one at a time and pool the findings, or read the
+  union of their diffs. Never use one span from the first landing to
+  the last: it also holds unrelated work.
+- A sub-agent's shell inherits nothing. Give every reviewer the
+  resolved range, or a patch file made from it, including when
+  another document sends a reviewer to a brief in this file.
+- Every review reports the insertions and deletions it read. An
+  empty diff, or totals that do not match the range, means the work
+  was not audited, not that it passed.
+<!-- shared-block-end -->
+
+**The wave scripts have their own default.**
+`tools/audit/wave1.sh` and `tools/audit/wave2-mechanical.sh` read
+`AUDIT_RANGE` and `AUDIT_PATHS` from the environment. With
+`AUDIT_RANGE` unset they use the local `develop...HEAD` wherever a
+local `develop` exists, so fetch and set
+`AUDIT_RANGE=origin/develop...HEAD` for them. Wave 1 also passes
+over an explicit range whose diff is empty, such as `HEAD...HEAD`:
+read that as not audited.
+
 ## Wave 1: Mechanical checks
 
 Run the consolidated script (one approval):
@@ -79,14 +117,9 @@ a `print()` in a test cannot trip the check and so can
 never need one. Every other style check is advisory and
 does not change the exit code.
 
-Because those checks are diff-based, a branch whose work
-has already merged to `develop` gets an empty diff and a
-vacuous pass. Both `tools/audit/wave1.sh` and
-`tools/audit/wave2-mechanical.sh` hard-code that default;
-both now also read `AUDIT_RANGE` and `AUDIT_PATHS` from
-the environment, so auditing an accumulated range — as a
-master plan's push-audit phase does — is exporting those
-instead of editing either script.
+To audit an accumulated range, as a master plan's
+push-audit phase does, export `AUDIT_RANGE` and
+`AUDIT_PATHS` rather than editing either script.
 `tools/audit/plan-range.sh` derives both from a plan's
 merge commits, naming every merge rather than just the
 ends:
@@ -138,8 +171,9 @@ style questions need a sub-agent to read code:
 
 **Brief for sub-agent (only if wave 1 passes):**
 
-Check `git diff develop...HEAD` for adherence to project
-conventions in `AGENTS.md`:
+Check the diff, `git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`
+(the management session replaces this with the resolved
+range), for adherence to project conventions in `AGENTS.md`:
 
 - SPICE protocol handling: lives in the Rust proxy
   (`rust/kerbside-proxy/`), with packet grammar from
@@ -223,7 +257,8 @@ TODO/FIXME comments, broad excepts, asserts, and new
 dependencies. Take that report as input.
 
 Add the judgment-level review on the diff
-(`git diff develop...HEAD`):
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`; the
+management session replaces this with the resolved range):
 
 - **Duplicated code:** Are there significant blocks of
   duplicated logic that the mechanical scan can't see?
@@ -502,8 +537,9 @@ fix before push) or advisory (can address later).
 
 **Brief for sub-agent:**
 
-Review the diff (`git diff develop...HEAD`) for test
-coverage:
+Review the diff, `git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`
+(the management session replaces this with the resolved
+range), for test coverage:
 
 - Does every new public function, endpoint, or SPICE
   packet path have test coverage?
@@ -626,8 +662,10 @@ Report findings as a bullet list grouped by file.
 **Brief for sub-agent:**
 
 Check that documentation matches the current code
-state. Read the diff (`git diff develop...HEAD`) and
-verify:
+state. Read the diff,
+`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"` (the
+management session replaces this with the resolved range),
+and verify:
 
 <!-- shared-block: readme-discipline v2 -->
 README discipline (shared block; do not edit -- the canonical
@@ -804,7 +842,9 @@ gaps found" is a valid answer.
 
 **Brief for sub-agent:**
 
-Security review of the diff (`git diff develop...HEAD`).
+Security review of the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`; the
+management session replaces this with the resolved range).
 This requires careful judgment — read the actual code,
 not just the diff summary.
 
