@@ -196,7 +196,8 @@ for name in shared keep flip doomed; do
 done
 record "$SEED" 'base'
 BASE=$(git -C "$SEED" rev-parse HEAD)
-git -C "$SEED" tag v0.1.0
+# A plain ref, because an adopter may keep the tagging command to its release scripts.
+git -C "$SEED" update-ref refs/tags/v0.1.0 HEAD
 
 branch one
 echo one >> "$SEED/shared.txt"

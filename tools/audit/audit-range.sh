@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#
+
 # Decides which commits a push audit reads, and reads them. Copied byte for
 # byte from shakenfist/development's templates/audit-range/, whose README.md
 # documents the interface. Change it there, not in a copy.
@@ -11,7 +11,8 @@
 #   export AUDIT_RANGE
 #
 # It must never answer with nothing, or with less than the whole, where it
-# means "I could not tell": an audit of nothing looks clean. Needs bash 4.4.
+# means "I could not tell": an audit of nothing looks clean.
+# Needs bash 4.4 and GNU coreutils.
 
 # The two ways of failing to resolve, clear of the statuses git, bash and
 # timeout use themselves.

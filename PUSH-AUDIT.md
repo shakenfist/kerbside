@@ -118,6 +118,11 @@ Both scripts read `AUDIT_RANGE` from the environment, through
 separated by whitespace, and every check covers all of them
 and nothing that lies between them.
 
+The default branch is whichever one `origin` has, read from
+`refs/remotes/origin/HEAD`. A clone without that ref asks the
+remote each time, so it needs the network. Run
+`git remote set-head origin -a` once to record it.
+
 To audit work that has landed, as a master plan's push-audit
 phase does, give the script the plan's merges, in the order
 they landed:
@@ -157,7 +162,10 @@ at once.
 File content is read from the last commit in the range, so
 uncommitted changes are not audited, and both scripts warn
 when there are some. The two tox gates are the exception:
-they run on the files as they are checked out.
+they run on the files as they are checked out. When there are
+several ranges, that last commit also holds whatever landed
+between them. If wave 1 says that a marker exempted a
+`print()`, check that the audited work added the marker.
 
 The `git diff` commands in the briefs below take one range.
 When there are several, run them once for each.
