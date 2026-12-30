@@ -1192,18 +1192,6 @@
       "author": "mikal"
     },
     {
-      "path": "tools/audit/audit-scope.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/audit/wave1.sh",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/audit/wave2-mechanical.sh",
-      "author": "mikal"
-    },
-    {
       "path": "tools/ci/check-bound-runners.py",
       "author": "mikal"
     },
@@ -1401,10 +1389,6 @@
     },
     {
       "path": "tools/source-size-exclude",
-      "author": "mikal"
-    },
-    {
-      "path": "tools/comment-block-exclude",
       "author": "mikal"
     },
     {
@@ -1633,10 +1617,6 @@
     },
     {
       "path": ".claude",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/functional-tests.yml",
       "author": "mikal"
     },
     {

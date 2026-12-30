@@ -41,10 +41,6 @@
       "sha": "b9b3936053b8685ef0ae47f656b2f35aa62ba637",
       "date": "2026-10-05"
     },
-    ".github/workflows/functional-tests.yml": {
-      "sha": "9fbf478f9144cfdcda91b084d6bfcf8d37cd0a67",
-      "date": "2026-12-25"
-    },
     ".github/workflows/mermaid-lint.yml": {
       "sha": "b03b52d15c5486cd099dd93c8e75876a03e4fb1f",
       "date": "2026-12-20"
@@ -1177,18 +1173,6 @@
       "sha": "c9627e31cf0fa7c8111a9d7ba8a2e5dc580bf861",
       "date": "2026-12-25"
     },
-    "tools/audit/audit-scope.sh": {
-      "sha": "d1186e8bd87d22be22c01f750b5ca315cc579317",
-      "date": "2026-12-25"
-    },
-    "tools/audit/wave1.sh": {
-      "sha": "6020e3ddf6870c2dfcdc35de9acca13707a88f4e",
-      "date": "2026-12-25"
-    },
-    "tools/audit/wave2-mechanical.sh": {
-      "sha": "c43e1f04ac35a2fadb2c80491cb37ecf3f1f25f3",
-      "date": "2026-12-25"
-    },
     "tools/check-bidi.sh": {
       "sha": "ea49772b88ff3027b29a79149814af4c0ca262e9",
       "date": "2026-12-24"
@@ -1207,10 +1191,6 @@
     },
     "tools/ci/check-required-checks.sh": {
       "sha": "292b75694c9a69425cbc654afd73726f75bc6e37",
-      "date": "2026-12-25"
-    },
-    "tools/comment-block-exclude": {
-      "sha": "6af6b972d5f4045ee2a690a7530d68ad1711d6ce",
       "date": "2026-12-25"
     },
     "tools/demo/install-docker.sh": {
