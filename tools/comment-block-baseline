@@ -44,9 +44,6 @@
 17 17 tempest-plugin/kerbside_tempest_plugin/tests/scenario/test_sextant_scenario.py
 30 30 tools/ansible/build-collection.sh
 31 31 tools/ansible/ci-check-ansible-collection.sh
-39 39 tools/audit/plan-range.sh
-33 33 tools/audit/wave1.sh
-18 18 tools/audit/wave2-mechanical.sh
 16 16 tools/ci/check-required-checks.sh
 41 41 tools/demo/install-docker.sh
 43 22 tools/demo/lane-assert.sh

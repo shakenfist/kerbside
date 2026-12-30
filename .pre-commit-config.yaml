@@ -213,14 +213,14 @@ repos:
         #     which loads it by path: it is not importable
         #   tools/README.md                     test_tools_index.py, which
         #     reads the rest of tools/ but is re-run only for the index
-        #   tools/lib/                          test_shell_libs.py, which also
-        #     reads the consumers: an inline copy regrown in one of them is
-        #     caught in CI, not here
+        #   tools/lib/                          test_shell_libs.py. A copy
+        #     regrown inline in a consumer is caught in CI, not here
+        #   tools/audit/                        test_audit_waves.py
         #   tools/ansible/role-test/            test_role_test_checks.py
         #   .pre-commit-config.yaml             test_developer_paths.py, which
         #     reads the developer-paths pattern out of it
         files: >-
-          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/lib/|tools/README\.md$|tools/ansible/role-test/|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
+          ^(kerbside/|tempest-plugin/|ansible/|\.github/workflows/|\.github/actionlint\.yaml$|\.pre-commit-config\.yaml$|tools/ci/check-bound-runners\.py$|tools/audit/|tools/lib/|tools/README\.md$|tools/ansible/role-test/|tools/ovirt-e2e/precache-image\.py$|tests/fixtures/host-subject-renderings\.json$)
         pass_filenames: false
         # shell and markdown are in here because tools/lib/,
         # tools/ansible/role-test/ and tools/README.md are mostly neither

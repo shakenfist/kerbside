@@ -73,14 +73,14 @@ Sourcing or importing one of these does nothing until a function is called.
 
 ## audit/
 
-The scriptable parts of [`PUSH-AUDIT.md`](../PUSH-AUDIT.md), run by hand.
+The scriptable parts of [`PUSH-AUDIT.md`](../PUSH-AUDIT.md).
 
-| Script | What it is for |
-|--------|----------------|
-| `wave1.sh` | The lint and test gates |
-| `wave2-mechanical.sh` | The searches, whose findings a person judges |
-| `plan-range.sh` | Works out the ranges and paths of a plan which has already merged |
-| `audit-scope.sh` | Sourced by the two waves: which ranges and paths they read |
+| Script | What it is for | Run by |
+|--------|----------------|--------|
+| `wave1.sh` | The lint and test gates, and the style checks which can fail an audit | hand |
+| `wave2-mechanical.sh` | The searches, whose findings a person judges | hand |
+| `audit-range.sh` | Decides which commits the two waves read, and reads them. Run directly, turns a plan's merges into an `AUDIT_RANGE`. A template copy: never edit it here | the two waves, hand |
+| `test-audit-range.sh` | Its tests. A template copy as well | `functional-tests.yml` |
 
 ## dev/
 

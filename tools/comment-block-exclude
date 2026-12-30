@@ -22,6 +22,8 @@ kerbside/api/static/sfui/
 .github/workflows/pr-re-review.yml
 .github/workflows/pr-retest.yml
 .github/workflows/prune-reviews.yml
+tools/audit/audit-range.sh
+tools/audit/test-audit-range.sh
 tools/ci-prune-reviews.sh
 tools/mermaid-lint.sh
 tools/pin-indirect-dependencies-apt.sh
