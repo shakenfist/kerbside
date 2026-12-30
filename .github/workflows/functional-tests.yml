@@ -434,6 +434,13 @@ jobs:
           . /tmp/venv-test/bin/activate
           tox -eshellcheck
 
+      # Builds its own repositories, so it needs neither the network nor this
+      # checkout's history. What it checks depends on the versions of git and
+      # bash, so it runs here as well as in shakenfist/development.
+      - name: Test the audit range script
+        timeout-minutes: 5
+        run: tools/audit/test-audit-range.sh
+
       # skillsaw lints the agent context -- AGENTS.md and the skills
       # under .claude/skills/ -- for malformed frontmatter, embedded
       # credentials and invisible-unicode smuggling. The pre-commit hook
