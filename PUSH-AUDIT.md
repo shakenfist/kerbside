@@ -58,15 +58,6 @@ in shakenfist/development at
   was not audited, not that it passed.
 <!-- shared-block-end -->
 
-**The wave scripts have their own default.**
-`tools/audit/wave1.sh` and `tools/audit/wave2-mechanical.sh` read
-`AUDIT_RANGE` and `AUDIT_PATHS` from the environment. With
-`AUDIT_RANGE` unset they use the local `develop...HEAD` wherever a
-local `develop` exists, so fetch and set
-`AUDIT_RANGE=origin/develop...HEAD` for them. Wave 1 also passes
-over an explicit range whose diff is empty, such as `HEAD...HEAD`:
-read that as not audited.
-
 ## Wave 1: Mechanical checks
 
 Run the consolidated script (one approval):
@@ -78,19 +69,18 @@ tools/audit/wave1.sh
 It performs (and exits non-zero on any failure):
 
 - `tox -eflake8` (the project's lint gate, also run by CI),
-  over the python files in `AUDIT_RANGE` rather than over
-  the last commit of whatever is checked out. The bare
-  `tox -eflake8` CI gate still lints `HEAD~1..HEAD`; the
-  audit passes `-RANGE` with the ranges it is auditing,
-  and falls back to `-HEAD` only when the default range
-  cannot be resolved
+  over the python files the audited range changed, rather
+  than the last commit of whatever is checked out, which is
+  what the bare `tox -eflake8` CI gate lints. An empty
+  default range has no files to give it, so it lints every
+  tracked python file instead
 - `tox -epy3` (the unit test suite via stestr)
 - Mechanical style checks: no raw `print()` in non-test
   source (logging only), no bare `except:` clauses, no
   `except Exception:` without a re-raise or a logged
-  message, advisory long-line check on Python files in
-  the diff over `AUDIT_RANGE`, and an advisory check for
-  trailing whitespace on touched lines
+  message, advisory long-line check on the Python files
+  the range changed, and an advisory check for trailing
+  whitespace on touched lines
 
 Exit codes:
 
@@ -102,62 +92,75 @@ Exit codes:
 | 3    | raw `print()` added in non-test code |
 | 4    | bare `except:` added in source       |
 | 5    | could not reach the repository root  |
-| 6    | an explicitly-set `AUDIT_RANGE` does not resolve |
+| 6    | the audit range is bad, could not be read, or holds no commits |
 
 Codes 3 and 4 are the only fatal style checks, and both
-inspect **only lines added** relative to `AUDIT_RANGE`
-(`develop...HEAD` by default), so pre-existing intentional
-prints — the config and logging bootstrap, the `kerbside`
-CLI — do not trip them. A `print()` may still be added
-deliberately if its file carries the marker comment
-`audit-allow-print`, and the marker is read only from the
-files the check itself inspects: a test file naming it,
-including this one's own tests, grants no exemption, since
-a `print()` in a test cannot trip the check and so can
-never need one. Every other style check is advisory and
-does not change the exit code.
-
-To audit an accumulated range, as a master plan's
-push-audit phase does, export `AUDIT_RANGE` and
-`AUDIT_PATHS` rather than editing either script.
-`tools/audit/plan-range.sh` derives both from a plan's
-merge commits, naming every merge rather than just the
-ends:
-
-```
-eval "$(tools/audit/plan-range.sh <merge-sha> [<merge-sha> ...])"
-```
-
-`AUDIT_RANGE` holds one range or several separated by
-whitespace, and every check covers the union of them.
-`plan-range.sh` emits one range per merge, `<sha>^1..<sha>`,
-because that is exactly what the merge landed. **A single
-contiguous span from the first merge to the last is not a
-plan's work**: it also holds every other commit that
-touched a file the plan touched, and `AUDIT_PATHS` cannot
-exclude those, because they are changes to the paths it
-scopes to. One plan's audit read 991 added Python lines
-against the 758 its merges landed, 233 of them another
-change's tests, which three judgment agents then reviewed as
-that plan's own work (#491). Do not replace the list with a
-span to make a range tidier.
-
-Give the merge SHAs oldest-first, so the ranges are
-audited and reported in landing order. The script rejects
-a reversed list, along with a SHA that is not on `develop`
-or has no first parent, an empty derived path set, and a
-path carrying whitespace, a glob metacharacter or a
-quoting character — each of which would otherwise make the
-audit inspect the wrong content and pass. Where both
-`develop` and `origin/develop` resolve it uses the newer,
-since a stale local ref rejects a merge that has landed
-(#638). An `AUDIT_RANGE` set explicitly is fatal when any
-of its ranges does not resolve, or when it is nothing but
-whitespace (wave 1 exit 6, wave 2 exit 1); the default
-range stays advisory.
+inspect **only lines added** in the audited range, so
+pre-existing intentional prints — the config and logging
+bootstrap, the `kerbside` CLI — do not trip them. A
+`print()` may still be added deliberately if its file
+carries the marker comment `audit-allow-print`, and the
+marker is read only from the files the check itself
+inspects: a test file naming it, including this one's own
+tests, grants no exemption, since a `print()` in a test
+cannot trip the check and so can never need one. Every
+other style check is advisory and does not change the exit
+code.
 
 If wave 1 fails, fix the cause and re-run before
 spending on wave 2.
+
+### Which commits are audited
+
+Both scripts read `AUDIT_RANGE` from the environment, through
+`tools/audit/audit-range.sh`. Unset, it is
+`origin/develop...HEAD`. Set, it is one range or several
+separated by whitespace, and every check covers all of them
+and nothing that lies between them.
+
+To audit work that has landed, as a master plan's push-audit
+phase does, give the script the plan's merges, in the order
+they landed:
+
+```
+AUDIT_RANGE="$(tools/audit/audit-range.sh <merge-sha> [<merge-sha> ...])" || exit 1
+export AUDIT_RANGE
+```
+
+Keep those as two lines: `export` on the first would hide a
+failure. The script prints one range for each merge, and
+refuses a commit that is not a merge, one that did not land
+on `origin/develop`, and merges out of order. For commits
+that landed without a merge, write `<first>^..<last>` by
+hand.
+
+**Do not replace the list with one span from the first merge
+to the last.** It also holds every other change that landed
+in between. One plan's audit read 991 added Python lines
+against the 758 its merges landed, 233 of them another
+change's tests, which three judgment agents then reviewed as
+that plan's own work (#491).
+
+Both scripts exit 6 before their first check if any range
+names something that is not a commit here, has its ends
+reversed, or changes nothing, or if the default branch
+cannot be found. The message says what to write instead. A
+landing that changed nothing is left out of the list, and
+recorded as read and empty.
+
+A default range that changes nothing means the branch has
+nothing on it, or has already landed. Wave 1 still runs its
+two tox gates, over the whole tree, and then exits 6, as no
+commit was audited. Wave 2 has nothing to report and exits 6
+at once.
+
+File content is read from the last commit in the range, so
+uncommitted changes are not audited, and both scripts warn
+when there are some. The two tox gates are the exception:
+they run on the files as they are checked out.
+
+The `git diff` commands in the briefs below take one range.
+When there are several, run them once for each.
 
 ### Style conformance — judgment portion
 
@@ -221,7 +224,8 @@ tools/audit/wave2-mechanical.sh
 ```
 
 It reports (does not block; never exits non-zero on
-findings):
+findings, only with wave 1's codes 5 and 6 when there is
+nothing it can report on):
 
 - TODO / FIXME / HACK / XXX in changed source files.
 - Newly added `# noqa` annotations and what they

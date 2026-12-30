@@ -1,71 +1,83 @@
 #!/usr/bin/env bash
 # wave2-mechanical.sh — pre-push audit, scriptable parts of wave 2 (kerbside).
 #
-# Adapted from shakenfist/ryll/tools/audit/wave2-mechanical.sh for a
-# Python codebase. Reports findings as plain text; never exits
-# non-zero on findings. Read the output and decide what to fix, then
-# spawn the judgment agents (2a code-quality, 2b tests, 2c docs,
-# 2d security).
+# Reports findings as plain text, and never fails because of one. Read the
+# output and decide what to fix, then spawn the judgment agents (2a
+# code-quality, 2b tests, 2c docs, 2d security).
 #
-# Usage: tools/audit/wave2-mechanical.sh   (run from the worktree root)
+# Usage: tools/audit/wave2-mechanical.sh
 #
-# AUDIT_RANGE and AUDIT_PATHS may be set in the environment to audit
-# an accumulated range instead of a live branch -- a branch whose
-# work has already merged to develop otherwise diffs empty and every
-# report below prints "(none)". AUDIT_RANGE holds one range or several
-# separated by whitespace, and every report below covers the union of
-# them; tools/audit/plan-range.sh derives both, one range per merge a
-# plan landed. Defaults, unset: AUDIT_RANGE=develop...HEAD,
-# AUDIT_PATHS='' (no path restriction) -- today's behaviour exactly.
+# AUDIT_RANGE says which commits to audit: PUSH-AUDIT.md describes it.
+#
+# Exit status: 0 if everything was reported, and otherwise
+#   5  could not reach the repository root
+#   6  the audit range is bad, could not be read, or holds no commits
 
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-cd "$REPO_ROOT" || exit 1
-
-# shellcheck source=tools/audit/audit-scope.sh
-. "$SCRIPT_DIR/audit-scope.sh"
+cd "$REPO_ROOT" || exit 5
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 
-if [ "$AUDIT_UNRESOLVED" = "1" ]; then
-    if [ "$AUDIT_RANGE_EXPLICIT" = "1" ]; then
-        echo "FAIL: AUDIT_RANGE '$AUDIT_UNRESOLVED_RANGE' does not resolve" >&2
-        exit 1
-    fi
-    echo "cannot resolve '$AUDIT_UNRESOLVED_RANGE'; nothing to diff"
-    exit 0
+# A failed read leaves nothing to search, which reads as "(none)".
+unreadable() {
+    echo "FAIL: could not read the audited range" >&2
+    exit 6
+}
+
+# Not `command | head || echo "(none)"`: that takes head's status, so the
+# fallback never runs.
+report() {
+    if [[ -n "$1" ]]; then echo "$1"; else echo "(none)"; fi
+    echo
+}
+
+# The paths the range touched, deleted ones included.
+touched() {
+    audit_range_diff --name-only -- "$@"
+}
+
+# shellcheck source=tools/audit/audit-range.sh
+. "$SCRIPT_DIR/audit-range.sh"
+audit_range_resolve || exit 6
+# Every report below reads the range, so without one there is nothing to run.
+if ((${#AUDIT_RANGE_MEMBERS[@]} == 0)); then
+    echo "FAIL: no commits were audited" >&2
+    exit 6
 fi
 
+PY_DIFF=$(audit_range_diff -- '*.py') || unreadable
+
 bold "=== wave 2a: TODO / FIXME / HACK / XXX in changed files ==="
-# These two still work through the trailing grep's own exit status,
-# but capture and branch like every other section: relying on what
-# happens to be last in the pipeline is how the three sections above
-# lost their fallback in the first place.
-HITS=$(audit_paths_for '\.py$' \
-    | xargs -r grep -nH -E '\b(TODO|FIXME|HACK|XXX)\b' 2>/dev/null \
-    | grep -v 'docs/plans/' || true)
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+mapfile -d '' -t files < <(audit_range_files '*.py')
+wait "$!" || unreadable
+HITS=''
+for file in "${files[@]}"; do
+    content=$(audit_range_show "$file") || unreadable
+    found=$(grep -nH --label="$file" -E '\b(TODO|FIXME|HACK|XXX)\b' <<< "$content" \
+        | grep -v 'docs/plans/' || true)
+    HITS+="${found:+${HITS:+$'\n'}$found}"
+done
+report "$HITS"
 
 bold "=== wave 2a: new # noqa annotations in changed files ==="
-HITS=$(audit_diff_for '\.py$' | grep -E '^\+.*# noqa' || true)
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+HITS=$(grep -E '^\+.*# noqa' <<< "$PY_DIFF" || true)
+report "$HITS"
 
 bold "=== wave 2b: new test count vs python files changed ==="
-NEW_TESTS=$(audit_diff_for '\.py$' \
-    | grep -cE '^\+[[:space:]]*def test_' || true)
+NEW_TESTS=$(grep -cE '^\+[[:space:]]*def test_' <<< "$PY_DIFF" || true)
 echo "new test_ functions: $NEW_TESTS"
-NEW_PY=$(audit_paths_for '\.py$' | grep -vc '_pb2' || true)
+CHANGED=$(touched '*.py' ':!*_pb2*') || unreadable
+NEW_PY=$(sort -u <<< "$CHANGED" | grep -c . || true)
 echo "python files changed (excl. generated pb2): $NEW_PY"
 echo
 
 bold "=== wave 2c: doc files touched in changed set ==="
-DOCS=$(audit_paths_for '^(README\.md|ARCHITECTURE\.md|AGENTS\.md|docs/)' || true)
+DOCS=$(touched README.md ARCHITECTURE.md AGENTS.md docs) || unreadable
 if [[ -n "$DOCS" ]]; then
-    echo "$DOCS"
+    sort -u <<< "$DOCS"
 else
     echo "WARNING: no documentation files touched. Did the changes merit doc updates?"
 fi
@@ -73,36 +85,26 @@ echo
 
 bold "=== wave 2d: security smoke ==="
 echo "new broad 'except Exception' blocks (review: re-raise or logged?):"
-# Capture rather than piping straight to head: a pipeline's status is
-# the last command's, so `... | head -20 || echo "(none)"` never fires
-# the fallback and an empty section is indistinguishable from one that
-# failed to run.
-HITS=$(audit_diff_for '\.py$' \
-    | grep -nE '^\+[[:space:]]*except Exception' | head -20 || true)
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+HITS=$(grep -nE '^\+[[:space:]]*except Exception' <<< "$PY_DIFF" | head -20 || true)
+report "$HITS"
 
 echo "new assert statements in non-test code (stripped under python -O):"
-HITS=$(audit_diff_for '\.py$' ':!*/tests/*' \
-    | grep -nE '^\+[[:space:]]*assert ' | head -20 || true)
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+DIFF=$(audit_range_diff -- '*.py' ':!*/tests/*') || unreadable
+HITS=$(grep -nE '^\+[[:space:]]*assert ' <<< "$DIFF" | head -20 || true)
+report "$HITS"
 
 echo "dependency changes (pyproject.toml / bindep.txt) — surface for security review:"
-HITS=$(audit_diff_for '^(pyproject\.toml|bindep\.txt)$' \
-    | grep -E '^[+-]' | grep -viE '^[+-]{3} ' | head -40 || true)
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+DIFF=$(audit_range_diff -- pyproject.toml bindep.txt) || unreadable
+HITS=$(grep -E '^[+-]' <<< "$DIFF" | grep -viE '^[+-]{3} ' | head -40 || true)
+report "$HITS"
 
 echo "new alembic revisions — surface for migration review:"
-# audit_paths_for ends in `|| true`, so it always exits 0 and a bare
-# `|| echo "(none)"` after it is dead code. Capture and branch, as
-# every other section that cannot rely on a trailing grep does.
-HITS=$(audit_paths_for '^kerbside/migrations/versions/.*\.py$')
-[[ -n "$HITS" ]] && echo "$HITS" || echo "(none)"
-echo
+CHANGED=$(touched 'kerbside/migrations/versions/*.py') || unreadable
+report "$(sort -u <<< "$CHANGED")"
 
 bold "=== wave 2 mechanical complete ==="
+audit_range_summary || exit 6
+echo
 echo "now spawn agents for the judgment-needing parts:"
 echo "  2a: code quality / missed abstractions / DB lifecycle"
 echo "  2b: test coverage"
