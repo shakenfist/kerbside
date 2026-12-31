@@ -1,6 +1,28 @@
 {
   "version": 1,
   "files": {
+    "tools/audit/audit-range.sh": {
+      "sha": "e7575ce064e73c80c57e223de27f151eacf03ab8",
+      "date": "2026-12-31",
+      "imported": {
+        "repo": "shakenfist/development",
+        "reviewer": "mikal",
+        "path": "templates/audit-range/audit-range.sh",
+        "commit": "eff64771022f9b03c35ceb8d5396defb9582a9a0",
+        "verified": true
+      }
+    },
+    "tools/audit/test-audit-range.sh": {
+      "sha": "06361b93bd20fa0d4ab173c081eb7e847a8f3482",
+      "date": "2026-12-31",
+      "imported": {
+        "repo": "shakenfist/development",
+        "reviewer": "mikal",
+        "path": "templates/audit-range/test-audit-range.sh",
+        "commit": "eff64771022f9b03c35ceb8d5396defb9582a9a0",
+        "verified": true
+      }
+    },
     "tools/source-size-ratchet.py": {
       "sha": "815fb268f3f20db5e8430d9436fb91906861e3d9",
       "date": "2026-12-29",
