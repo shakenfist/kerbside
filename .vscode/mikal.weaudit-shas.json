@@ -25,14 +25,6 @@
       "sha": "8eb6ce35adc025a06a3d1ee940b8e28300134f16",
       "date": "2026-12-24"
     },
-    ".github/workflows/codeql-analysis.yml": {
-      "sha": "c1c25910fd75bef3b566e8251c8dca1381fc3de9",
-      "date": "2026-12-11"
-    },
-    ".github/workflows/dev-proxy-wheel.yml": {
-      "sha": "3a294ec0b0e7e907cf0c1cf0c0e90c1f71a135ec",
-      "date": "2026-12-25"
-    },
     ".github/workflows/direct-qemu-functional.yml": {
       "sha": "a0068f375cd4e423cdab3e0131caa84d549392ce",
       "date": "2026-12-25"
@@ -61,24 +53,8 @@
       "sha": "dab99349ea1867e984ae0e5fc73f70ec00cb519b",
       "date": "2026-10-05"
     },
-    ".github/workflows/proxmox-functional.yml": {
-      "sha": "95149b95309d775e21de9f40fc47ff35be62dba0",
-      "date": "2026-12-25"
-    },
-    ".github/workflows/prune-reviews.yml": {
-      "sha": "e26503ce741b47a1e1fa6edceae8ab710619ac54",
-      "date": "2026-12-11"
-    },
     ".github/workflows/pypi-storage-check.yml": {
       "sha": "68328c1232b4e49142b09fd293dff63e738e7d5e",
-      "date": "2026-12-25"
-    },
-    ".github/workflows/rust.yml": {
-      "sha": "e24300fadbcce583b7057d620b7217dca89bca08",
-      "date": "2026-12-25"
-    },
-    ".github/workflows/sf-e2e-functional.yml": {
-      "sha": "f423567e7eedf21903d001b30ac275e4854a62f9",
       "date": "2026-12-25"
     },
     ".gitignore": {

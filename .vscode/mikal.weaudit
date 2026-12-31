@@ -352,19 +352,11 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/codeql-analysis.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".github/workflows/pin-indirect-dependencies.yml",
       "author": "mikal"
     },
     {
       "path": ".github/workflows/pr-re-review.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/prune-reviews.yml",
       "author": "mikal"
     },
     {
@@ -1624,10 +1616,6 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/proxmox-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": ".dockerignore",
       "author": "mikal"
     },
@@ -1652,19 +1640,11 @@
       "author": "mikal"
     },
     {
-      "path": ".github/workflows/sf-e2e-functional.yml",
-      "author": "mikal"
-    },
-    {
       "path": "MERGE-TEMPLATE.md",
       "author": "mikal"
     },
     {
       "path": "MANIFEST.in",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/rust.yml",
       "author": "mikal"
     },
     {
@@ -1685,10 +1665,6 @@
     },
     {
       "path": ".github/workflows/pypi-storage-check.yml",
-      "author": "mikal"
-    },
-    {
-      "path": ".github/workflows/dev-proxy-wheel.yml",
       "author": "mikal"
     },
     {
