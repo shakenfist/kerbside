@@ -12,7 +12,7 @@
 #
 # It must never answer with nothing, or with less than the whole, where it
 # means "I could not tell": an audit of nothing looks clean.
-# Needs bash 4.4 and GNU coreutils.
+# Needs bash 4.4, git, GNU coreutils and sed.
 
 # The two ways of failing to resolve, clear of the statuses git, bash and
 # timeout use themselves.
